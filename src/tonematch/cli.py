@@ -1,4 +1,4 @@
-"""Línea de comandos: `tonematch analyze` y `tonematch compare`."""
+"""Línea de comandos: `tonematch analyze`, `tonematch compare` y `tonematch serve`."""
 
 from __future__ import annotations
 
@@ -7,38 +7,47 @@ import json
 import sys
 from pathlib import Path
 
-from tonematch.analysis.compare import average_profiles, compare
-from tonematch.analysis.features import AnalysisError, analyze
-from tonematch.audio.io import AudioLoadError, load_audio
-from tonematch.recommend.rules import suggest
+from tonematch.analysis.features import AnalysisError
+from tonematch.audio.io import AudioLoadError
 from tonematch.report import to_json, to_markdown
-
-
-def _profile(path: str, start: float | None, end: float | None):
-    audio = load_audio(path, start_s=start, end_s=end)
-    return analyze(audio.samples, audio.sample_rate)
+from tonematch.service import Segment, profile_file, run_comparison
 
 
 def cmd_analyze(args: argparse.Namespace) -> int:
-    profile = _profile(args.file, args.start, args.end)
+    profile = profile_file(args.file, Segment(args.start, args.end))
     print(json.dumps(profile.to_dict(), indent=2, ensure_ascii=False))
     return 0
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
-    mine = _profile(args.mine, args.start, args.end)
-    refs = [_profile(r, args.ref_start, args.ref_end) for r in args.reference]
-    reference = average_profiles(refs)
-    diff = compare(mine, reference)
-    suggestions = suggest(diff)
+    result = run_comparison(
+        args.mine,
+        args.reference,
+        mine_segment=Segment(args.start, args.end),
+        reference_segment=Segment(args.ref_start, args.ref_end),
+    )
     sources = {"mine": args.mine, "reference": args.reference}
-
-    print(to_markdown(diff, suggestions, sources))
+    print(to_markdown(result.diff, result.suggestions, sources))
     if args.json:
         Path(args.json).write_text(
-            to_json(mine, reference, diff, suggestions, sources), encoding="utf-8"
+            to_json(result.mine, result.reference, result.diff, result.suggestions, sources),
+            encoding="utf-8",
         )
         print(f"\nInforme JSON guardado en {args.json}")
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from tonematch.web.server import serve
+
+    try:
+        serve(port=args.port, open_browser=not args.no_browser)
+    except OSError as exc:
+        print(
+            f"Error: no se pudo abrir el puerto {args.port} ({exc}). Prueba con --port 8766.",
+            file=sys.stderr,
+        )
+        return 2
     return 0
 
 
@@ -68,6 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
     c.add_argument("--json", help="ruta donde guardar el informe JSON")
     c.set_defaults(func=cmd_compare)
+
+    s = sub.add_parser("serve", help="Abre la interfaz web local en el navegador.")
+    s.add_argument("--port", type=int, default=8765, help="puerto local (por defecto 8765)")
+    s.add_argument(
+        "--no-browser", action="store_true", help="no abrir el navegador automáticamente"
+    )
+    s.set_defaults(func=cmd_serve)
     return p
 
 
@@ -75,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (AudioLoadError, AnalysisError) as exc:
+    except (AudioLoadError, AnalysisError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 

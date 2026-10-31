@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tonematch"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compara tu tono de guitarra con el de una canción y sugiere ajustes para tu pedalera Zoom."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,9 @@ tonematch = "tonematch.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+tonematch = ["web/static/*", "catalog/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -15,6 +15,7 @@ pip install -e ".[dev]"     # instalar en modo desarrollo
 pytest                      # tests (deben pasar antes de cada commit)
 ruff check . && ruff format --check .
 tonematch compare --mine mi.wav --reference ref.wav --json informe.json
+tonematch serve             # interfaz web local en http://127.0.0.1:8765
 ```
 
 ## Reglas del proyecto
@@ -25,7 +26,8 @@ tonematch compare --mine mi.wav --reference ref.wav --json informe.json
    contradice este archivo, se propone un ADR.
 2. **Capas separadas** (ver `docs/architecture.md`): `analysis/` no conoce
    controles de amplificador; `recommend/` no lee archivos ni llama a la red;
-   `cli.py` solo orquesta.
+   `cli.py` y `web/server.py` solo orquestan, ambos a través de `service.py`.
+   La interfaz web (`web/static/`) no calcula medidas: solo muestra el informe.
 3. **Medir con DSP, no con un LLM** (ADR-0002). Si se usa un LLM, recibe el
    informe JSON y el catálogo, nunca el audio.
 4. **Convención de signos:** las diferencias son `referencia − mía`.
@@ -44,11 +46,17 @@ tonematch compare --mine mi.wav --reference ref.wav --json informe.json
    de ToneLib; leer el estado del pedal por MIDI.
 10. **Secretos** (claves de API) solo en variables de entorno, nunca en el
     repo.
-11. **Idioma:** documentación, mensajes de la CLI y comentarios en español;
+11. **Web local:** el servidor escucha solo en `127.0.0.1`, no guarda audios
+    y sirve estáticos por lista blanca. Sin dependencias nuevas ni build de
+    frontend salvo ADR. Nombres de archivo en la UI siempre con
+    `textContent`.
+12. **Idioma:** documentación, mensajes de la CLI y comentarios en español;
     identificadores de código en inglés.
 
 ## Al terminar una tarea
 
 - `pytest` y `ruff` en verde.
+- Si tocaste `web/static/`, probar el flujo en el navegador a 1280 px y a
+  390 px de ancho.
 - Actualizar la sección 14 ("real") y 17 (historial) de la feature.
 - Si cambió algo de arquitectura, actualizar `docs/architecture.md`.

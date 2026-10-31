@@ -4,7 +4,7 @@ Compara el sonido de tu guitarra con el de una canción y te dice qué perillas
 mover en tu pedalera para acercarte. Pensado para la **Zoom G1X Four**, pero el
 análisis sirve para cualquier equipo.
 
-> Estado: v0.1, experimental. El análisis funciona; los umbrales todavía se
+> Estado: v0.2, experimental. El análisis funciona; los umbrales todavía se
 > están calibrando con grabaciones reales (ver
 > [F0001](docs/features/F0001-comparacion-offline.md)).
 
@@ -14,25 +14,44 @@ análisis sirve para cualquier equipo.
    [Moises](https://moises.ai) o [Demucs](https://github.com/adefossez/demucs))
    o un cover donde la guitarra se escuche sola.
 2. **Grábate** tocando el mismo fragmento con tu patch actual.
-3. **Compara:**
+3. **Compara** desde el navegador:
 
    ```bash
-   tonematch compare --mine mi_toma.wav --reference original_guitarra.wav cover1.wav \
-       --start 12 --end 40 --ref-start 61 --ref-end 89
+   tonematch serve
    ```
 
+   Se abre `http://127.0.0.1:8765` con tres vistas:
+
+   - **Subir:** elige tu grabación y una o más referencias desde tu PC (o
+     arrástralas) y, si quieres, el fragmento a comparar.
+   - **Informe:** qué perillas mover y en qué orden, la diferencia por banda,
+     tu perfil de frecuencias frente al de la referencia y cómo se comparan
+     saturación, brillo y dinámica. Puedes descargar el informe en JSON.
+   - **Iteraciones:** cómo baja la diferencia toma a toma con las mismas
+     referencias (se guarda en tu navegador).
+
 4. **Aplica** uno o dos cambios en ToneLib-Zoom o en el pedal, vuelve a grabar
-   y compara otra vez.
+   y sube la nueva toma.
+
+Todo corre en tu computadora: los audios no salen de ella y se borran al
+terminar cada análisis.
+
+### Desde la terminal
+
+```bash
+tonematch compare --mine mi_toma.wav --reference original_guitarra.wav cover1.wav \
+    --start 12 --end 40 --ref-start 61 --ref-end 89 --json informe.json
+```
 
 Ejemplo de salida:
 
 ```
 ## Cambios sugeridos
 
-1. Subir Gain ~20 puntos. La referencia suena más saturada (planitud x2.40).
+1. Subir Gain ~20 puntos. La referencia suena más saturada (planitud x4,80).
    Ajusta esto primero y vuelve a comparar antes de tocar la ecualización.
-2. Subir Middle ~30 puntos. La referencia tiene 4.6 dB más en la banda 'mid'.
-3. Bajar Bass ~20 puntos. La referencia tiene 2.9 dB menos en la banda 'low'.
+2. Subir Middle ~30 puntos. A tu grabación le faltan 4,6 dB en los medios (0,8–2 kHz).
+3. Bajar Bass ~20 puntos. Tienes 2,9 dB de más en los graves (80–250 Hz).
 ```
 
 ## Instalación
@@ -45,7 +64,11 @@ cd tonematch
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
+tonematch serve
 ```
+
+En Windows, si `tonematch` no se reconoce, usa `python -m tonematch.cli serve`.
+Si el puerto 8765 está ocupado: `tonematch serve --port 8766`.
 
 ## Consejos para grabar
 

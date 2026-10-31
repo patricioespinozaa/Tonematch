@@ -1,0 +1,128 @@
+"""Tests de integración del servidor local (F0007): servidor real en un puerto libre."""
+
+import json
+import threading
+import urllib.error
+import urllib.request
+import uuid
+
+import numpy as np
+import pytest
+from scipy.io import wavfile
+
+from tests.conftest import SR, chord_like
+from tonematch.web.server import make_server
+
+
+@pytest.fixture(scope="module")
+def base_url():
+    server = make_server(port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+    server.server_close()
+
+
+def _wav(tmp_path, name, samples):
+    path = tmp_path / name
+    wavfile.write(path, SR, samples)
+    return path.read_bytes()
+
+
+def _multipart(fields: dict, files: list[tuple[str, str, bytes]]) -> tuple[bytes, str]:
+    boundary = uuid.uuid4().hex
+    parts = []
+    for k, v in fields.items():
+        parts.append(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        )
+    for field, filename, data in files:
+        parts.append(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'
+            f"Content-Type: audio/wav\r\n\r\n".encode()
+            + data
+            + b"\r\n"
+        )
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
+def _post(base_url, fields, files):
+    body, ctype = _multipart(fields, files)
+    req = urllib.request.Request(
+        f"{base_url}/api/compare", data=body, method="POST", headers={"Content-Type": ctype}
+    )
+    try:
+        with urllib.request.urlopen(req) as res:
+            return res.status, json.loads(res.read())
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read())
+
+
+def test_index_and_assets_are_served(base_url):
+    for path, ctype in [("/", "text/html"), ("/app.js", "javascript"), ("/app.css", "text/css")]:
+        with urllib.request.urlopen(base_url + path) as res:
+            assert res.status == 200
+            assert ctype in res.headers["Content-Type"]
+
+
+def test_unknown_path_is_404(base_url):
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        urllib.request.urlopen(base_url + "/../pyproject.toml")
+    assert exc.value.code == 404
+
+
+def test_compare_returns_report_with_summary(base_url, tmp_path):
+    mine = _wav(tmp_path, "mia.wav", chord_like(brightness=0.8))
+    ref1 = _wav(tmp_path, "r1.wav", chord_like(brightness=2.0, drive=8.0))
+    ref2 = _wav(tmp_path, "r2.wav", chord_like(brightness=1.8, drive=6.0))
+    status, report = _post(
+        base_url,
+        {"start": "0", "end": "1,5"},
+        [
+            ("mine", "mi toma.wav", mine),
+            ("reference", "original.wav", ref1),
+            ("reference", "cover.wav", ref2),
+        ],
+    )
+    assert status == 200, report
+    assert report["report_version"] == "0.2"
+    assert report["sources"] == {"mine": "mi toma.wav", "reference": ["original.wav", "cover.wav"]}
+    assert set(report["diff"]["band_db"]) == {"low", "low_mid", "mid", "high_mid", "presence"}
+    assert report["summary"]["suggestion_count"] == len(report["suggestions"]) > 0
+    assert report["suggestions"][0]["control"] == "Gain"
+
+
+def test_missing_reference_is_400(base_url, tmp_path):
+    mine = _wav(tmp_path, "mia.wav", chord_like())
+    status, body = _post(base_url, {}, [("mine", "mia.wav", mine)])
+    assert status == 400
+    assert body["detail"] == "Falta al menos una referencia."
+
+
+def test_silence_reports_file_name_without_internal_prefix(base_url, tmp_path):
+    mine = _wav(tmp_path, "mia.wav", np.zeros(SR * 2, dtype=np.float32))
+    ref = _wav(tmp_path, "r.wav", chord_like())
+    status, body = _post(base_url, {}, [("mine", "mia.wav", mine), ("reference", "r.wav", ref)])
+    assert status == 400
+    assert body["detail"].startswith("mia.wav:")
+    assert "silencio" in body["detail"]
+
+
+def test_unsupported_format_is_400(base_url, tmp_path):
+    ref = _wav(tmp_path, "r.wav", chord_like())
+    status, body = _post(
+        base_url, {}, [("mine", "notas.txt", b"hola"), ("reference", "r.wav", ref)]
+    )
+    assert status == 400
+    assert "formato no admitido" in body["detail"]
+
+
+def test_inverted_segment_is_400(base_url, tmp_path):
+    w = _wav(tmp_path, "a.wav", chord_like())
+    status, body = _post(
+        base_url, {"start": "5", "end": "2"}, [("mine", "a.wav", w), ("reference", "b.wav", w)]
+    )
+    assert status == 400
+    assert "mayor que el inicio" in body["detail"]

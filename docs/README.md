@@ -30,6 +30,7 @@ un documento se descarta.
 | ID | título | estado | módulo |
 |---|---|---|---|
 | [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | en curso | análisis · recomendaciones · CLI |
+| [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
 
 ### Hoja de ruta (aún sin documento)
 
@@ -40,6 +41,7 @@ un documento se descarta.
 | F0004 | Recomendaciones con LLM a partir del informe JSON y el catálogo | F0001, F0002 |
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
 | F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
+| F0008 | Reproducción A/B y selección del fragmento sobre la forma de onda | F0007 |
 
 ## Fixes
 
