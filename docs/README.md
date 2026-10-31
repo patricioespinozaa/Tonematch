@@ -1,0 +1,67 @@
+# Documentación de tonematch
+
+Índice único de documentos. Cada PR que crea un documento agrega su fila aquí.
+
+## Estructura
+
+| carpeta | qué contiene | prefijo | plantilla |
+|---|---|---|---|
+| `features/` | diseño y registro de cada funcionalidad, antes de implementarla | `F0001` | [`features/_TEMPLATE.md`](features/_TEMPLATE.md) |
+| `fixes/` | corrección de comportamientos incorrectos ya en `main` | `B0001` | [`fixes/_TEMPLATE.md`](fixes/_TEMPLATE.md) |
+| `audits/` | revisiones con alcance definido y sus hallazgos | `A0001` | [`audits/_TEMPLATE.md`](audits/_TEMPLATE.md) |
+| `adr/` | decisiones que afectan a todo el proyecto | `ADR-0001` | [`adr/_TEMPLATE.md`](adr/_TEMPLATE.md) |
+| `research/` | investigaciones previas a construir algo | `R0001` | [`research/_TEMPLATE.md`](research/_TEMPLATE.md) |
+| `architecture.md` | cómo está organizado el código y por qué | — | — |
+
+**Numeración:** cada prefijo tiene su propia secuencia; el siguiente número es
+el más alto de su tabla más uno. Los números no se reutilizan, ni siquiera si
+un documento se descarta.
+
+**Cuándo crear qué:**
+
+- ¿Algo nuevo que hará el programa? → feature.
+- ¿Algo que ya hace, pero mal? → fix (si es trivial, basta el commit).
+- ¿No sé si se puede o cómo? → investigación, luego feature.
+- ¿Una regla que afecta a todo el código? → ADR.
+- ¿Revisar el estado de algo existente? → auditoría.
+
+## Features
+
+| ID | título | estado | módulo |
+|---|---|---|---|
+| [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | en curso | análisis · recomendaciones · CLI |
+
+### Hoja de ruta (aún sin documento)
+
+| ID reservado | idea | depende de |
+|---|---|---|
+| F0002 | Catálogo del G1X Four en JSON y mapeo de controles genéricos a parámetros reales | F0001 |
+| F0003 | Separar la guitarra de una mezcla con Demucs, con caché | F0001 |
+| F0004 | Recomendaciones con LLM a partir del informe JSON y el catálogo | F0001, F0002 |
+| F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
+| F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
+
+## Fixes
+
+| ID | título | severidad | estado |
+|---|---|---|---|
+| — | — | — | — |
+
+## Auditorías
+
+| ID | título | fecha | estado |
+|---|---|---|---|
+| — | — | — | — |
+
+## ADRs
+
+| ID | decisión | estado |
+|---|---|---|
+| [ADR-0001](adr/ADR-0001-comparacion-offline-primero.md) | Comparar archivos antes que audio en vivo | aceptado |
+| [ADR-0002](adr/ADR-0002-heuristica-antes-que-llm.md) | Medir con DSP y decidir con reglas; el LLM después | aceptado |
+
+## Investigaciones
+
+| ID | pregunta | estado |
+|---|---|---|
+| R0001 (reservado) | ¿Se puede leer/escribir un patch del G1X Four por SysEx de forma segura? | pendiente |

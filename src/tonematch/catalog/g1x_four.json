@@ -1,0 +1,34 @@
+{
+  "_comment": "Esqueleto del catálogo (F0002). Completar transcribiendo desde ToneLib-Zoom con TU firmware. Solo nombres y rangos: no copiar textos ni imágenes de Zoom/ToneLib.",
+  "device": "Zoom G1X Four",
+  "firmware": "COMPLETAR",
+  "max_effects_per_patch": 5,
+  "categories": {
+    "amp": [
+      {
+        "name": "EJEMPLO_AMP",
+        "params": {
+          "Gain": [0, 100],
+          "Bass": [0, 100],
+          "Middle": [0, 100],
+          "Treble": [0, 100],
+          "Presence": [0, 100],
+          "Level": [0, 150]
+        },
+        "generic_controls": {
+          "Bass": "Bass",
+          "Middle": "Middle",
+          "Treble": "Treble",
+          "Presence": "Presence",
+          "Gain": "Gain"
+        }
+      }
+    ],
+    "drive": [],
+    "dynamics": [],
+    "filter": [],
+    "modulation": [],
+    "delay": [],
+    "reverb": []
+  }
+}

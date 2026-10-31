@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+data/
+
+# Audio: nunca subir grabaciones ni pistas con derechos de autor
+samples/*
+!samples/README.md
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+
+# Salidas y caché
+informes/
+.cache/
+*.report.json
+
+# Secretos
+.env
