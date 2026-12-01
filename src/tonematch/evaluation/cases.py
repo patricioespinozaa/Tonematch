@@ -1,0 +1,238 @@
+"""Casos de evaluación con respuesta conocida.
+
+Cada caso fabrica "mi toma" y una o más referencias con la misma guitarra
+sintética y patches conocidos, y declara qué debería sugerirse y qué no.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from tonematch.evaluation.fx import Amp
+from tonematch.evaluation.synth import performance
+
+EQ_CONTROLS = {"bass", "middle", "treble", "presence"}
+ALL_CONTROLS = EQ_CONTROLS | {"gain", "compressor", "graphic_eq", "reverb", "delay", "modulation"}
+DB_PER_10_POINTS = 1.5  # misma convención que la calibración por defecto
+TAKE_SECONDS = 12.0  # fragmento corto pero realista (se recomiendan 20-60 s)
+
+
+@dataclass(frozen=True)
+class Case:
+    name: str
+    description: str
+    mine: Amp
+    refs: tuple[Amp, ...]
+    pattern: str = "riff"
+    ref_transpose: int = 0
+    expect: dict[str, str] = field(default_factory=dict)  # control_id -> "subir"/"bajar"
+    allow: frozenset[str] = frozenset()  # extras tolerados
+    eq_truth_db: dict[str, float] = field(default_factory=dict)  # para medir error en puntos
+    effect_truth: dict[str, float] = field(default_factory=dict)  # p. ej. {"delay_ms": 375}
+    seconds: float | None = None  # duración de la toma (None = TAKE_SECONDS)
+    known_limit: str | None = None  # limitación documentada: no cuenta como fallo
+
+    def render(self, seconds: float | None = None) -> tuple[np.ndarray, list[np.ndarray]]:
+        seconds = seconds or self.seconds or TAKE_SECONDS
+        mine = self.mine(performance(self.pattern, seed=1, seconds=seconds))
+        refs = [
+            amp(
+                performance(
+                    self.pattern, seed=10 + i, transpose=self.ref_transpose, seconds=seconds
+                )
+            )
+            for i, amp in enumerate(self.refs)
+        ]
+        return mine, refs
+
+    @property
+    def forbidden(self) -> set[str]:
+        return ALL_CONTROLS - set(self.expect) - set(self.allow)
+
+    def truth_points(self, control: str) -> float:
+        return float(np.clip(self.eq_truth_db.get(control, 0.0) / DB_PER_10_POINTS * 10, -40, 40))
+
+
+BASE = Amp(drive_db=6)
+EQ_AFTER_DRIVE = frozenset(EQ_CONTROLS | {"graphic_eq", "compressor"})
+
+CASES: list[Case] = [
+    Case(
+        "eq_middle_up",
+        "Referencia con +6 dB de medios",
+        BASE,
+        (Amp(drive_db=6, middle_db=6),),
+        expect={"middle": "subir"},
+        allow=frozenset({"graphic_eq"}),
+        eq_truth_db={"middle": 6},
+    ),
+    Case(
+        "eq_bass_down",
+        "Referencia con −6 dB de graves (tomas de 24 s)",
+        BASE,
+        (Amp(drive_db=6, bass_db=-6),),
+        seconds=24,
+        expect={"bass": "bajar"},
+        allow=frozenset({"graphic_eq"}),
+        eq_truth_db={"bass": -6},
+    ),
+    Case(
+        "eq_bass_down_short",
+        "Referencia con −6 dB de graves (tomas de 12 s)",
+        BASE,
+        (Amp(drive_db=6, bass_db=-6),),
+        expect={"bass": "bajar"},
+        allow=frozenset({"graphic_eq"}),
+        eq_truth_db={"bass": -6},
+        known_limit="Con 12 s, la variación entre tomas por debajo de 250 Hz es del mismo orden "
+        "que un shelf de −6 dB: no se sugiere nada (evidencia ≈ 1,9 σ). Con 24 s sí.",
+    ),
+    Case(
+        "eq_treble_up",
+        "Referencia con +6 dB de agudos",
+        BASE,
+        (Amp(drive_db=6, treble_db=6),),
+        expect={"treble": "subir"},
+        allow=frozenset({"graphic_eq", "presence"}),
+        eq_truth_db={"treble": 6},
+    ),
+    Case(
+        "eq_presence_down",
+        "Referencia con −6 dB de presencia",
+        BASE,
+        (Amp(drive_db=6, presence_db=-6),),
+        expect={"presence": "bajar"},
+        allow=frozenset({"graphic_eq", "treble"}),
+        eq_truth_db={"presence": -6},
+    ),
+    Case(
+        "eq_combo",
+        "Referencia con +4,5 dB de graves y −4,5 dB de agudos",
+        BASE,
+        (Amp(drive_db=6, bass_db=4.5, treble_db=-4.5),),
+        expect={"bass": "subir", "treble": "bajar"},
+        allow=frozenset({"graphic_eq", "presence"}),
+        eq_truth_db={"bass": 4.5, "treble": -4.5},
+    ),
+    Case(
+        "drive_up",
+        "Referencia mucho más saturada (riff)",
+        Amp(drive_db=3),
+        (Amp(drive_db=24),),
+        expect={"gain": "subir"},
+        allow=EQ_AFTER_DRIVE,
+    ),
+    Case(
+        "drive_down",
+        "Referencia mucho más limpia (riff)",
+        Amp(drive_db=24),
+        (Amp(drive_db=3),),
+        expect={"gain": "bajar"},
+        allow=EQ_AFTER_DRIVE,
+    ),
+    Case(
+        "drive_up_chords",
+        "Referencia más saturada (acordes)",
+        Amp(drive_db=3),
+        (Amp(drive_db=24),),
+        pattern="chords",
+        expect={"gain": "subir"},
+        allow=EQ_AFTER_DRIVE,
+    ),
+    Case(
+        "compression",
+        "Referencia con compresor",
+        BASE,
+        (Amp(drive_db=6, comp=True),),
+        pattern="staccato",
+        expect={"compressor": "subir"},
+        allow=frozenset({"graphic_eq"}),
+    ),
+    Case(
+        "reverb_more",
+        "Referencia con reverb de 1,8 s (staccato)",
+        BASE,
+        (Amp(drive_db=6, reverb_rt60=1.8),),
+        pattern="staccato",
+        expect={"reverb": "subir"},
+        allow=frozenset({"graphic_eq", "compressor"}),
+        effect_truth={"reverb_s": 1.8},
+    ),
+    Case(
+        "delay",
+        "Referencia con delay de 375 ms",
+        BASE,
+        (Amp(drive_db=6, delay_ms=375),),
+        pattern="staccato",
+        expect={"delay": "subir"},
+        allow=frozenset({"graphic_eq", "reverb", "compressor"}),
+        effect_truth={"delay_ms": 375},
+    ),
+    Case(
+        "delay_legato",
+        "Delay de 375 ms con riff ligado (notas cada 250 ms)",
+        BASE,
+        (Amp(drive_db=6, delay_ms=375),),
+        expect={"delay": "subir"},
+        allow=frozenset(EQ_CONTROLS | {"graphic_eq", "reverb", "compressor"}),
+        known_limit="Las repeticiones quedan tapadas por las notas siguientes: la autocorrelación de "
+        "ataques no se distingue del ritmo del riff. Hace falta espacio entre notas.",
+    ),
+    Case(
+        "delay_with_reverb",
+        "Delay de 375 ms junto con reverb de 1,8 s (staccato)",
+        BASE,
+        (Amp(drive_db=6, delay_ms=375, reverb_rt60=1.8),),
+        pattern="staccato",
+        expect={"delay": "subir", "reverb": "subir"},
+        allow=frozenset(EQ_CONTROLS | {"graphic_eq", "compressor"}),
+        known_limit="La reverb larga suaviza los ataques de las repeticiones: el pico aparece en el "
+        "retardo correcto pero con fuerza ≈ 0,12 (umbral 0,25). La reverb sí se detecta.",
+    ),
+    Case(
+        "tremolo",
+        "Referencia con trémolo a 5 Hz (acordes sostenidos)",
+        BASE,
+        (Amp(drive_db=6, tremolo_hz=5),),
+        pattern="sustained",
+        expect={"modulation": "subir"},
+        allow=frozenset({"graphic_eq", "compressor"}),
+        effect_truth={"modulation_hz": 5},
+    ),
+    Case(
+        "chorus",
+        "Referencia con chorus a 1 Hz (acordes sostenidos)",
+        BASE,
+        (Amp(drive_db=6, chorus_hz=1.0),),
+        pattern="sustained",
+        expect={"modulation": "subir"},
+        allow=frozenset(EQ_CONTROLS | {"graphic_eq"}),
+    ),
+    Case("same_tone_other_take", "Mismo patch, otra toma: no debe sugerir nada", BASE, (BASE,)),
+    Case(
+        "same_tone_other_octave",
+        "Mismo patch, una octava más arriba: no debe tocar la EQ",
+        BASE,
+        (BASE,),
+        ref_transpose=12,
+        allow=frozenset({"graphic_eq"}),
+    ),
+    Case(
+        "same_tone_chords",
+        "Mismo patch con acordes, otra toma: no debe sugerir nada",
+        BASE,
+        (BASE,),
+        pattern="chords",
+    ),
+    Case(
+        "refs_disagree",
+        "Dos referencias coinciden en +6 dB de medios y discrepan en agudos",
+        BASE,
+        (Amp(drive_db=6, middle_db=6, treble_db=5), Amp(drive_db=6, middle_db=6, treble_db=-5)),
+        expect={"middle": "subir"},
+        allow=frozenset({"graphic_eq", "presence"}),
+        eq_truth_db={"middle": 6},
+    ),
+]

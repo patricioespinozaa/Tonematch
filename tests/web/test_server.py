@@ -11,12 +11,20 @@ import pytest
 from scipy.io import wavfile
 
 from tests.conftest import SR, chord_like
+from tonematch.evaluation.fx import Amp
+from tonematch.evaluation.synth import performance
+from tonematch.recommend.calibration import Calibration
 from tonematch.web.server import make_server
 
 
 @pytest.fixture(scope="module")
-def base_url():
-    server = make_server(port=0)
+def calibration_path(tmp_path_factory):
+    return tmp_path_factory.mktemp("cal") / "calibration.json"
+
+
+@pytest.fixture(scope="module")
+def base_url(calibration_path):
+    server = make_server(port=0, calibration_path=calibration_path)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{server.server_address[1]}"
@@ -87,11 +95,13 @@ def test_compare_returns_report_with_summary(base_url, tmp_path):
         ],
     )
     assert status == 200, report
-    assert report["report_version"] == "0.2"
+    assert report["report_version"] == "0.3"
+    assert len(report["curve"]["diff_db"]) == 20
+    assert "effects" in report and "calibration" in report
     assert report["sources"] == {"mine": "mi toma.wav", "reference": ["original.wav", "cover.wav"]}
     assert set(report["diff"]["band_db"]) == {"low", "low_mid", "mid", "high_mid", "presence"}
     assert report["summary"]["suggestion_count"] == len(report["suggestions"]) > 0
-    assert report["suggestions"][0]["control"] == "Gain"
+    assert report["suggestions"][0]["control_id"] == "gain"
 
 
 def test_missing_reference_is_400(base_url, tmp_path):
@@ -126,3 +136,35 @@ def test_inverted_segment_is_400(base_url, tmp_path):
     )
     assert status == 400
     assert "mayor que el inicio" in body["detail"]
+
+
+def test_learning_from_previous_take_saves_calibration(base_url, tmp_path, calibration_path):
+    ref = _wav(
+        tmp_path, "ref.wav", Amp(drive_db=6, middle_db=7.5)(performance("riff", seed=9, seconds=12))
+    )
+    take1 = _wav(tmp_path, "t1.wav", Amp(drive_db=6)(performance("riff", seed=1, seconds=12)))
+    status, first = _post(base_url, {}, [("mine", "t1.wav", take1), ("reference", "ref.wav", ref)])
+    assert status == 200
+    take2 = _wav(
+        tmp_path, "t2.wav", Amp(drive_db=6, middle_db=7.5)(performance("riff", seed=2, seconds=12))
+    )
+    learn = json.dumps(
+        {
+            "previous_mine_curve": first["curve"]["mine_db"],
+            "applied": [{"control_id": "middle", "points": 30}],
+        }
+    )
+    status, second = _post(
+        base_url, {"learn": learn}, [("mine", "t2.wav", take2), ("reference", "ref.wav", ref)]
+    )
+    assert status == 200, second
+    assert second["calibration"]["learned_now"]["middle"] > 1.5
+    assert Calibration.load(calibration_path).observations["middle"] >= 1
+
+
+def test_invalid_learn_data_is_400(base_url, tmp_path):
+    w = _wav(tmp_path, "a.wav", chord_like())
+    status, body = _post(
+        base_url, {"learn": "{no json"}, [("mine", "a.wav", w), ("reference", "b.wav", w)]
+    )
+    assert status == 400 and "aprendizaje" in body["detail"]

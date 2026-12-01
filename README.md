@@ -4,9 +4,9 @@ Compara el sonido de tu guitarra con el de una canción y te dice qué perillas
 mover en tu pedalera para acercarte. Pensado para la **Zoom G1X Four**, pero el
 análisis sirve para cualquier equipo.
 
-> Estado: v0.2, experimental. El análisis funciona; los umbrales todavía se
-> están calibrando con grabaciones reales (ver
-> [F0001](docs/features/F0001-comparacion-offline.md)).
+> Estado: v0.3, experimental. Validado con una evaluación de respuesta conocida
+> (17/17 casos, sin falsos positivos; ver
+> [F0009](docs/features/F0009-analisis-v2.md)). Falta validarlo con grabaciones reales.
 
 ## Cómo funciona
 
@@ -48,10 +48,12 @@ Ejemplo de salida:
 ```
 ## Cambios sugeridos
 
-1. Subir Gain ~20 puntos. La referencia suena más saturada (planitud x4,80).
-   Ajusta esto primero y vuelve a comparar antes de tocar la ecualización.
-2. Subir Middle ~30 puntos. A tu grabación le faltan 4,6 dB en los medios (0,8–2 kHz).
-3. Bajar Bass ~20 puntos. Tienes 2,9 dB de más en los graves (80–250 Hz).
+1. Subir Gain ~20 puntos [confianza alta]. La referencia está más saturada: sus picos
+   están 8,6 dB más recortados y sus notas sostienen más. Ajusta esto primero.
+2. Subir Middle ~35 puntos [confianza baja]. Explica ~5,3 dB de menos en la zona de
+   Middle (medios, 400 Hz–1,2 kHz). Revísalo después de ajustar el Gain.
+3. Reverb (decay ≈ 1,9 s) [confianza media]. La cola entre notas de la referencia dura
+   ~1,9 s y la tuya es seca.
 ```
 
 ## Instalación
@@ -76,34 +78,79 @@ Si el puerto 8765 está ocupado: `tonematch serve --port 8766`.
   sala y el parlante cambian mucho el resultado. Salida de auriculares del
   pedal → entrada de una interfaz de audio, o la salida USB de audio si tu
   configuración la permite.
-- **Usa acordes o riffs**, no notas sueltas: la medida de saturación es más
-  fiable con varias notas a la vez.
-- **Recorta el mismo pasaje** en ambos archivos (`--start/--end` y
-  `--ref-start/--ref-end`).
-- **Varias referencias** (original + covers) se promedian y reducen el efecto
-  de restos de otros instrumentos.
+- **Usa fragmentos de 20 a 60 s.** Con menos de ~15 s las diferencias entre
+  tomas en los graves son del mismo orden que un cambio de Bass.
+- **Toca el mismo pasaje y en la misma octava** que la referencia. Si no, verás
+  un aviso y la ecualización se vuelve mucho más prudente.
+- **Incluye alguna pausa y alguna nota larga** si quieres que se midan reverb,
+  delay y modulación (en un riff ligado no se pueden separar del ritmo).
+- **Varias referencias** (original + covers) se combinan con la mediana: lo que
+  tienen en común pesa; en lo que discrepan no se sugiere nada.
 
-## Qué mide
+## Qué mide y cómo decide
 
-| medida | qué indica | controles relacionados |
+| medida | cómo | para qué |
 |---|---|---|
-| Energía en 5 bandas (80 Hz–10 kHz) | balance graves/medios/agudos | Bass, Middle, Treble, Presence |
-| Centroide espectral | brillo general | Treble, Presence, tono de la guitarra |
-| Planitud espectral | cantidad de saturación | Gain, pedales de drive |
-| Factor de cresta | compresión y dinámica | Compresor, Gain |
+| Curva espectral | 20 tercios de octava, mediana por trama, con su incertidumbre | ecualización |
+| Saturación | recorte de picos (factor de cresta) confirmado por el sustain o la inarmonicidad | Gain |
+| Dinámica | ataque, sustain y rango de nivel por nota | compresor |
+| Reverb | caída de la cola entre notas (RT60 estimado) | reverb |
+| Delay | repeticiones en la autocorrelación de los ataques | delay |
+| Modulación | oscilación de volumen o de afinación dentro de notas largas | trémolo, chorus |
+
+La ecualización se decide **ajustando** la curva con modelos de Bass, Middle,
+Treble y Presence, perilla por perilla, y solo se sugiere lo que supera dos
+errores típicos de la medida. Lo que ninguna perilla explica aparece como
+**EQ gráfico**. El orden es siempre: Gain → compresor → EQ → efectos.
+
+## Calibración: que aprenda de tu equipo
+
+Por defecto se asume que 10 puntos de una perilla mueven 1,5 dB. Tu equipo
+puede ser distinto, y hay dos formas de medirlo:
+
+- **Automática:** en el informe, marca **Aplicado** en las perillas que
+  muevas. Al subir la toma siguiente con las mismas referencias, tonematch
+  mide cuánto cambió realmente el sonido y ajusta la escala.
+- **Barrido:** graba el mismo riff con una perilla en varias posiciones:
+
+  ```bash
+  tonematch calibrate --control middle --take mid30.wav=30 --take mid50.wav=50 \
+      --take mid70.wav=70 --profile "MS 800"
+  ```
+
+Se guarda en `~/.tonematch/calibration.json` (solo números, nunca audio).
+Usa `--profile` para tener una calibración por amplificador.
+
+## Evaluación
+
+```bash
+tonematch evaluate
+```
+
+Genera tomas sintéticas con cambios conocidos (EQ, saturación, compresor,
+reverb, delay, trémolo, chorus, otra toma, otra octava, referencias en
+desacuerdo) y comprueba qué sugiere el algoritmo. Resultado actual: 17/17
+casos, 0 falsos positivos y 3,3 puntos de error medio en EQ (la versión 0.2
+obtenía 3/17, con 14 falsos positivos y 21 puntos de error).
 
 ## Limitaciones
 
 - No clona un sonido: la mezcla, el doblado de guitarras y la masterización
   del disco no se reproducen con un pedal. El objetivo es acercarse.
 - Tu guitarra y tus pastillas importan tanto como el patch.
-- Todavía no detecta reverb, delay ni modulación.
-- Los "puntos de perilla" son orientativos hasta tener el catálogo del pedal.
+- Validado con audio sintético; falta validarlo con grabaciones reales.
+- Un limitador de mastering en la referencia puede parecer "más saturación".
+- Limitaciones conocidas (medidas en la evaluación): un cambio de Bass de
+  6 dB no se detecta con tomas de 12 s (sí con 24 s); el delay no se detecta
+  con notas ligadas ni junto con una reverb larga.
+- Las formas de las perillas son genéricas hasta tener el catálogo del pedal
+  (F0002); la calibración corrige la escala, no la forma.
 
 ## Hoja de ruta
 
 Catálogo del G1X Four, separación automática con Demucs, recomendaciones con
-LLM, escritura al pedal por MIDI y modo en vivo. Detalle en
+LLM, escritura al pedal por MIDI, modo en vivo y evaluación con grabaciones
+reales. Detalle en
 [`docs/README.md`](docs/README.md).
 
 ## Contribuir
