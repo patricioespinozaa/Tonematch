@@ -1,14 +1,17 @@
-"""Caso de uso "comparar": lo comparten la CLI y la interfaz web."""
+"""Caso de uso "comparar": lo comparten la CLI, la interfaz web y la evaluación."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from tonematch.analysis.compare import ToneDiff, average_profiles, compare
+import numpy as np
+
+from tonematch.analysis.compare import ToneDiff, compare
 from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
 from tonematch.audio.io import load_audio
-from tonematch.recommend.rules import Suggestion, suggest
+from tonematch.recommend.calibration import Calibration
+from tonematch.recommend.engine import Recommendation, Suggestion, recommend
 
 
 @dataclass(frozen=True)
@@ -17,18 +20,34 @@ class Segment:
     end_s: float | None = None
 
 
-WHOLE_FILE = Segment()  # sin recorte; Segment es inmutable, se puede compartir
-
-
 @dataclass(frozen=True)
+class LearnInput:
+    """Toma anterior con las mismas referencias y las perillas EQ que se movieron desde entonces."""
+
+    previous_mine_curve: list[float]
+    applied_points: dict[str, float]  # con signo, p. ej. {"middle": 30, "bass": -20}
+    other_changes: bool = False  # se movió Gain/compresor/EQ gráfico: no se aprende
+
+
+@dataclass
 class ComparisonResult:
     mine: ToneProfile
-    reference: ToneProfile
+    references: list[ToneProfile]
     diff: ToneDiff
-    suggestions: list[Suggestion]
+    recommendation: Recommendation
+    calibration: Calibration
+    learned: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def suggestions(self) -> list[Suggestion]:
+        return self.recommendation.suggestions
+
+    @property
+    def reference(self) -> ToneProfile:
+        return self.references[0]
 
 
-def profile_file(path: str | Path, segment: Segment = WHOLE_FILE) -> ToneProfile:
+def profile_file(path: str | Path, segment: Segment = Segment()) -> ToneProfile:
     audio = load_audio(path, start_s=segment.start_s, end_s=segment.end_s)
     try:
         return analyze(audio.samples, audio.sample_rate)
@@ -36,12 +55,45 @@ def profile_file(path: str | Path, segment: Segment = WHOLE_FILE) -> ToneProfile
         raise AnalysisError(f"{Path(path).name}: {exc}") from exc
 
 
+def _finish(
+    mine: ToneProfile,
+    refs: list[ToneProfile],
+    calibration: Calibration | None,
+    learn: LearnInput | None,
+) -> ComparisonResult:
+    cal = calibration or Calibration()
+    learned: dict[str, float] = {}
+    if learn and not learn.other_changes and len(learn.previous_mine_curve) == len(mine.curve_db):
+        learned = cal.learn_from_takes(
+            learn.previous_mine_curve, mine.curve_db, learn.applied_points
+        )
+    diff = compare(mine, refs)
+    return ComparisonResult(mine, refs, diff, recommend(diff, cal), cal, learned)
+
+
+def compare_arrays(
+    mine: np.ndarray,
+    refs: list[np.ndarray],
+    sample_rate: int,
+    *,
+    calibration: Calibration | None = None,
+    learn: LearnInput | None = None,
+) -> ComparisonResult:
+    if not refs:
+        raise ValueError("Se necesita al menos una referencia.")
+    return _finish(
+        analyze(mine, sample_rate), [analyze(r, sample_rate) for r in refs], calibration, learn
+    )
+
+
 def run_comparison(
     mine_path: str | Path,
     reference_paths: list[str | Path],
     *,
-    mine_segment: Segment = WHOLE_FILE,
-    reference_segment: Segment = WHOLE_FILE,
+    mine_segment: Segment = Segment(),
+    reference_segment: Segment = Segment(),
+    calibration: Calibration | None = None,
+    learn: LearnInput | None = None,
 ) -> ComparisonResult:
     """Analiza tu grabación y las referencias, las compara y genera sugerencias.
 
@@ -50,6 +102,5 @@ def run_comparison(
     if not reference_paths:
         raise ValueError("Se necesita al menos una referencia.")
     mine = profile_file(mine_path, mine_segment)
-    reference = average_profiles([profile_file(p, reference_segment) for p in reference_paths])
-    diff = compare(mine, reference)
-    return ComparisonResult(mine, reference, diff, suggest(diff))
+    refs = [profile_file(p, reference_segment) for p in reference_paths]
+    return _finish(mine, refs, calibration, learn)

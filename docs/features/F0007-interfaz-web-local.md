@@ -295,3 +295,4 @@ recalibrarán junto con F0001 §11.
 |---|---|---|---|
 | 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | creado a partir del diseño de vistas |
 | 2026-10-30 | 1.0 | p.bastian.2021@gmail.com | implementado; 24 tests y prueba en navegador |
+| 2026-10-31 | 1.1 | p.bastian.2021@gmail.com | F0009: curva de diferencia, efectos, avisos, confianza, calibración y aprendizaje desde "Aplicado" |

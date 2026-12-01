@@ -8,7 +8,6 @@ build/
 dist/
 .pytest_cache/
 .ruff_cache/
-data/
 
 # Audio: nunca subir grabaciones ni pistas con derechos de autor
 samples/*

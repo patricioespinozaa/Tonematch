@@ -11,7 +11,7 @@ const BANDS = [
 const HISTORY_KEY = "tonematch.history.v1";
 const MAX_TAKES_SHOWN = 6;
 
-const state = { mine: null, refs: [], report: null, applied: new Set() };
+const state = { mine: null, refs: [], report: null, applied: new Set(), takeId: null };
 const $ = (sel) => document.querySelector(sel);
 
 /* ---------- utilidades ---------- */
@@ -168,6 +168,8 @@ async function onSubmit(e) {
     const v = e.target.elements[key].value.trim();
     if (v) form.append(key, v);
   }
+  const learn = learnPayload(state.refs.map((f) => f.name));
+  if (learn) form.append("learn", learn);
   setProgress(true);
   try {
     const res = await fetch("/api/compare", { method: "POST", body: form });
@@ -175,7 +177,7 @@ async function onSubmit(e) {
     if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
     state.report = data;
     state.applied = new Set();
-    saveTake(data);
+    state.takeId = saveTake(data);
     renderReport();
     location.hash = "#informe";
   } catch (err) {
@@ -189,6 +191,9 @@ async function onSubmit(e) {
 
 /* ---------- 2 · informe ---------- */
 
+const CONTROL_ORDER = { gain: 0, compressor: 1, bass: 2, middle: 3, treble: 4, presence: 5 };
+const EQ_IDS = new Set(["bass", "middle", "treble", "presence"]);
+
 function renderReport() {
   const r = state.report;
   $("#report-empty").hidden = !!r;
@@ -199,19 +204,37 @@ function renderReport() {
   $("#sources").replaceChildren(
     el("span", {}, el("span", { class: "swatch swatch--mine" }), "Tú: ", el("span", { class: "mono" }, r.sources.mine)),
     el("span", {}, el("span", { class: "swatch swatch--ref" }),
-      refs.length > 1 ? `Referencia (promedio de ${refs.length}): ` : "Referencia: ",
+      refs.length > 1 ? `Referencia (mediana de ${refs.length}): ` : "Referencia: ",
       el("span", { class: "mono" }, refs.join(", "))));
 
+  $("#warnings").replaceChildren(...(r.warnings || []).map((w) =>
+    el("div", { class: "card card--warn", role: "status" },
+      el("span", { class: "warn__icon" }, svg('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>', 20)),
+      el("p", {}, w))));
+
   const s = r.summary;
+  const distance = s.distance_db ?? s.mean_abs_db;
   $("#kpis").replaceChildren(
     kpi("Cambios sugeridos", el("span", {}, String(s.suggestion_count))),
-    kpi("Diferencia media por banda", el("span", {}, nf1.format(s.mean_abs_db), " ", el("small", {}, "dB"))),
+    kpi("Distancia de tono", el("span", {}, nf1.format(distance), " ", el("small", {}, "dB"))),
+    kpi("Corregible con perillas", el("span", {}, s.explained_pct != null ? nf0.format(s.explained_pct) : "—", " ", el("small", {}, "%"))),
     kpi("Empieza por", el("span", {}, s.first_control ? s.first_control.split(" (")[0] : "Nada que cambiar"), true));
 
   renderSuggestions(r.suggestions);
-  renderDiverging(r.diff.band_db, s.band_threshold_db);
+  if (r.curve) renderCurve(r.curve);
+  $("#curve-section").hidden = !r.curve;
+  renderDiverging(r.diff.band_db, s.band_thresholds_db || {}, s.band_threshold_db);
   renderProfile(r.mine.band_levels_db, r.reference.band_levels_db);
   renderMeters(r);
+  renderEffects(r.effects);
+  $("#notes").replaceChildren(...(r.notes || []).map((n) => el("li", {}, n)));
+  $("#notes").hidden = !(r.notes || []).length;
+  const cal = r.calibration;
+  $("#calibration-line").textContent = !cal ? "" : cal.calibrated
+    ? `Escalas calibradas para tu equipo (perfil "${cal.profile}"): `
+      + Object.entries(cal.scales_db_per_10).map(([k, v]) => `${k} ${nf1.format(v)} dB/10 pts`).join(" · ")
+      + (Object.keys(cal.learned_now || {}).length ? " · actualizado con esta toma" : "")
+    : "Escalas por defecto (1,5 dB cada 10 puntos). Marca \"Aplicado\" en las perillas que muevas: la próxima toma ajusta la calibración a tu equipo.";
 }
 
 function kpi(label, value, text = false) {
@@ -225,14 +248,15 @@ function renderSuggestions(list) {
   $("#no-changes").hidden = list.length > 0;
   $("#suggestions").replaceChildren(...list.map((sg, i) => {
     const up = sg.action === "subir";
-    const amount = sg.knob_delta ? `${sg.action} ~${sg.knob_delta} puntos` : sg.action;
+    const amount = sg.knob_delta ? `${sg.action} ~${sg.knob_delta} puntos` : (sg.value ? `${sg.action} · ${sg.value}` : sg.action);
     const li = el("li", { class: `sugg${i === 0 ? " sugg--first" : ""}${state.applied.has(i) ? " is-applied" : ""}` },
       el("span", { class: "sugg__num" }, String(sg.priority)),
       el("div", { class: "sugg__body" },
         el("div", { class: "sugg__main" },
           el("div", { class: "sugg__title" },
             el("span", { class: "sugg__control" }, sg.control),
-            el("span", { class: `chip ${up ? "chip--up" : "chip--down"}` }, svg(up ? ICON_UP : ICON_DOWN, 14), amount)),
+            el("span", { class: `chip ${up ? "chip--up" : "chip--down"}` }, svg(up ? ICON_UP : ICON_DOWN, 14), amount),
+            sg.confidence ? el("span", { class: `conf conf--${sg.confidence}` }, `confianza ${sg.confidence}`) : null),
           el("p", { class: "sugg__reason" }, sg.reason)),
         el("label", { class: "check" },
           el("input", {
@@ -240,6 +264,7 @@ function renderSuggestions(list) {
             onchange: (e) => {
               e.target.checked ? state.applied.add(i) : state.applied.delete(i);
               li.classList.toggle("is-applied", e.target.checked);
+              persistApplied();
             },
           }),
           "Aplicado")));
@@ -247,20 +272,63 @@ function renderSuggestions(list) {
   }));
 }
 
-function renderDiverging(bandDb, threshold) {
+/* Curva en tercios de octava: diferencia ± incertidumbre y lo que explican las perillas. */
+function renderCurve(c) {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 800, H = 280, L = 44, R = 12, T = 14, B = 34;
+  const node = (tag, attrs = {}) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+  const xs = (f) => L + (Math.log2(f / 90) / Math.log2(9000 / 90)) * (W - L - R);
+  const top = Math.max(6, Math.ceil(Math.max(...c.diff_db.map((v, i) => Math.abs(v) + c.sigma_db[i] * 0.5)) / 3) * 3);
+  const ys = (v) => T + ((top - Math.max(-top, Math.min(top, v))) / (2 * top)) * (H - T - B);
+  const svgEl = node("svg", { viewBox: `0 0 ${W} ${H}`, class: "curve", role: "img" });
+  svgEl.setAttribute("aria-label", "Diferencia por tercio de octava: " + c.centers_hz.map((f, i) => `${f} Hz ${signed(c.diff_db[i])} dB`).join(", "));
+
+  for (let v = -top; v <= top; v += top / 2) {
+    svgEl.append(node("line", { x1: L, x2: W - R, y1: ys(v), y2: ys(v), class: v === 0 ? "curve__zero" : "curve__grid" }));
+    const t = node("text", { x: L - 8, y: ys(v) + 4, class: "curve__label", "text-anchor": "end" });
+    t.textContent = v === 0 ? "0" : signed(v).replace(",0", "");
+    svgEl.append(t);
+  }
+  for (const [f, label] of [[100, "100"], [250, "250"], [500, "500"], [1000, "1k"], [2000, "2k"], [4000, "4k"], [8000, "8k"]]) {
+    const t = node("text", { x: xs(f), y: H - 10, class: "curve__label", "text-anchor": "middle" });
+    t.textContent = label;
+    svgEl.append(t);
+  }
+  const up = c.centers_hz.map((f, i) => `${xs(f)},${ys(c.diff_db[i] + c.sigma_db[i])}`);
+  const down = c.centers_hz.map((f, i) => `${xs(f)},${ys(c.diff_db[i] - c.sigma_db[i])}`).reverse();
+  svgEl.append(node("polygon", { points: [...up, ...down].join(" "), class: "curve__band" }));
+  svgEl.append(node("polyline", { points: c.centers_hz.map((f, i) => `${xs(f)},${ys(c.fit_db[i])}`).join(" "), class: "curve__fit" }));
+  svgEl.append(node("polyline", { points: c.centers_hz.map((f, i) => `${xs(f)},${ys(c.diff_db[i])}`).join(" "), class: "curve__diff" }));
+  c.centers_hz.forEach((f, i) => {
+    const dot = node("circle", { cx: xs(f), cy: ys(c.diff_db[i]), r: 4, class: c.weight[i] < 0.3 ? "curve__dot curve__dot--weak" : "curve__dot" });
+    const title = node("title");
+    title.textContent = `${f} Hz: ${signed(c.diff_db[i])} dB ± ${nf1.format(c.sigma_db[i])}`;
+    dot.append(title);
+    svgEl.append(dot);
+  });
+  $("#curve").replaceChildren(svgEl);
+}
+
+function renderDiverging(bandDb, thresholds, fallback) {
   const values = BANDS.map((b) => bandDb[b.key]);
   const maxAbs = Math.max(8, Math.ceil(Math.max(...values.map(Math.abs)) / 4) * 4);
   const half = maxAbs / 2;
-  $("#bands-caption").textContent = `referencia − tú, en dB · la zona sombreada (±${nf0.format(threshold)} dB) no requiere cambios`;
-  const zone = (threshold / maxAbs) * 0.5;
+  const th = (k) => thresholds[k] ?? fallback ?? 2;
+  $("#bands-caption").textContent = "referencia − tú, en dB · la zona sombreada es la incertidumbre de cada banda: dentro de ella no hace falta cambiar nada";
 
   const rows = BANDS.map((b) => {
     const v = bandDb[b.key];
-    const out = Math.abs(v) >= threshold;
+    const t = th(b.key);
+    const zone = (t / maxAbs) * 0.5;
+    const out = Math.abs(v) >= t;
     const w = (Math.abs(v) / maxAbs) * 0.5;
     const left = v >= 0 ? 0.5 : 0.5 - w;
     return el("div", { class: "dv-row" },
-      el("div", {}, el("div", { class: "dv-label__name" }, b.name), el("div", { class: "dv-label__hint" }, b.hint)),
+      el("div", {}, el("div", { class: "dv-label__name" }, b.name), el("div", { class: "dv-label__hint" }, `${b.hint} · ±${nf1.format(t)}`)),
       el("div", { class: "dv-track" },
         el("div", { class: "dv-zone", style: `left:${pct(0.5 - zone)};width:${pct(zone * 2)}` }),
         el("div", { class: "dv-axis" }),
@@ -292,44 +360,64 @@ function renderProfile(mine, ref) {
 }
 
 function meter({ name, mine, ref, text, tone, ends }) {
+  const missing = mine == null || ref == null;
   return el("div", { class: "meter" },
     el("div", { class: "meter__head" },
       el("span", { class: "meter__name" }, name),
       el("span", { class: `meter__value${tone ? ` is-${tone}` : ""}` }, text)),
     el("div", { class: "meter__track" },
-      el("div", { class: "meter__mark meter__mark--mine", style: `left:${pct(mine)}`, title: "Tú" }),
-      el("div", { class: "meter__mark meter__mark--ref", style: `left:${pct(ref)}`, title: "Referencia" })),
+      missing ? null : el("div", { class: "meter__mark meter__mark--mine", style: `left:${pct(mine)}`, title: "Tú" }),
+      missing ? null : el("div", { class: "meter__mark meter__mark--ref", style: `left:${pct(ref)}`, title: "Referencia" })),
     el("div", { class: "meter__ends" }, ...ends.map((e) => el("span", {}, e))));
 }
 
 function renderMeters(r) {
-  const d = r.diff;
-  // Escalas logarítmicas orientativas; se recalibrarán con audio real (F0001 §11).
-  const sat = (f) => (Math.log10(Math.max(f, 1e-6)) + 3.5) / 3;            // 3e-4 … 0,3
-  const bright = (c) => Math.log10(c / 200) / Math.log10(4000 / 200);      // 200 Hz … 4 kHz
-  const dyn = (c) => (c - 3) / 17;                                          // 3 … 20 dB
-
-  const ratio = d.flatness_ratio;
-  const satText = ratio >= 1.3 ? `referencia ×${nf1.format(ratio)} · subir Gain`
-    : ratio <= 1 / 1.3 ? `referencia ×${nf2.format(ratio)} · bajar Gain` : "similar";
-  const crestText = Math.abs(d.crest_db) < r.summary.band_threshold_db ? `${signed(d.crest_db)} dB · sin cambio`
-    : d.crest_db < 0 ? `${signed(d.crest_db)} dB · más compresión` : `${signed(d.crest_db)} dB · menos compresión`;
+  // Escalas orientativas (F0009 §9).
+  const clip = (crest) => crest == null ? null : 1 - (crest - 3) / 17;           // cresta 20 → 3 dB
+  const bright = (c) => Math.log10(c / 200) / Math.log10(4000 / 200);            // 200 Hz … 4 kHz
+  const sustain = (d) => d == null ? null : 1 - Math.log10(Math.max(d, 1)) / Math.log10(80); // 80 → 1 dB/s
+  const drive = r.character?.drive?.verdict || "similar";
+  const dynVerdict = r.character?.dynamics?.verdict || "similar";
+  const tone = (v) => v.startsWith("más") ? "up" : v.startsWith("menos") ? "down" : null;
+  const crest = r.diff.crest_db;
 
   $("#meters").replaceChildren(
     meter({
-      name: "Saturación", mine: sat(r.mine.spectral_flatness), ref: sat(r.reference.spectral_flatness),
-      text: satText, tone: ratio >= 1.3 ? "up" : ratio <= 1 / 1.3 ? "down" : null,
+      name: "Saturación", mine: clip(r.mine.crest_factor_db), ref: clip(r.reference.crest_factor_db),
+      text: `${drive} · cresta ${signed(crest)} dB`, tone: drive === "más saturada" ? "up" : drive === "más limpia" ? "down" : null,
       ends: ["Limpio", "Crunch", "Muy saturado"],
     }),
     meter({
       name: "Brillo", mine: bright(r.mine.spectral_centroid_hz), ref: bright(r.reference.spectral_centroid_hz),
-      text: `${nf0.format(r.mine.spectral_centroid_hz)} Hz → ${nf0.format(r.reference.spectral_centroid_hz)} Hz · ×${nf2.format(d.centroid_ratio)}`,
+      text: `${nf0.format(r.mine.spectral_centroid_hz)} Hz → ${nf0.format(r.reference.spectral_centroid_hz)} Hz · ×${nf2.format(r.diff.centroid_ratio)}`,
       ends: ["Oscuro", "Brillante"],
     }),
     meter({
-      name: "Dinámica", mine: dyn(r.mine.crest_factor_db), ref: dyn(r.reference.crest_factor_db),
-      text: crestText, ends: ["Comprimido", "Dinámico"],
+      name: "Sustain", mine: sustain(r.mine.dynamics?.sustain_decay_db_s), ref: sustain(r.reference.dynamics?.sustain_decay_db_s),
+      text: dynVerdict === "similar" ? "similar" : `referencia con ${dynVerdict}`, tone: tone(dynVerdict),
+      ends: ["Notas cortas", "Notas largas"],
     }));
+}
+
+function renderEffects(fx) {
+  $("#effects-section").hidden = !fx;
+  if (!fx) return;
+  const secs = (v) => v == null ? "sin medir" : v === 0 ? "seca" : `${nf1.format(v)} s`;
+  const rows = [
+    ["Reverb", `${secs(fx.reverb.mine_s)} → ${secs(fx.reverb.reference_s)}`, fx.reverb.verdict],
+    ["Delay", fx.delay.verdict === "más delay" ? `repeticiones a ${nf0.format(fx.delay.ms)} ms` : "sin repeticiones claras", fx.delay.verdict],
+    ["Modulación", !fx.modulation.measured ? "sin notas largas para medir"
+      : fx.modulation.verdict === "trémolo" ? `volumen ±${nf1.format(fx.modulation.tremolo_db)} dB a ${nf2.format(fx.modulation.tremolo_hz)} Hz`
+      : fx.modulation.verdict.startsWith("chorus") ? `afinación ±${nf0.format(fx.modulation.pitch_cents)} cents a ${nf2.format(fx.modulation.pitch_hz)} Hz`
+      : "sin oscilación clara", fx.modulation.verdict],
+  ];
+  $("#effects").replaceChildren(...rows.map(([name, detail, verdict]) => {
+    const active = !["similar", "sin medir"].includes(verdict);
+    return el("li", { class: "fx-row" },
+      el("span", { class: "fx-row__name" }, name),
+      el("span", { class: "fx-row__detail" }, detail),
+      el("span", { class: `fx-row__verdict${active ? " is-active" : ""}` }, verdict));
+  }));
 }
 
 function downloadReport() {
@@ -344,7 +432,8 @@ function downloadReport() {
 
 /* ---------- 3 · iteraciones (historial en este navegador) ---------- */
 
-function refKey(report) { return [...report.sources.reference].sort().join("|"); }
+function refKeyFromNames(names) { return [...names].sort().join("|"); }
+function refKey(report) { return refKeyFromNames(report.sources.reference); }
 
 function loadHistory() {
   try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; }
@@ -355,17 +444,50 @@ function storeHistory(h) {
 
 function saveTake(report) {
   const h = loadHistory();
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   h.push({
+    id,
     refKey: refKey(report),
     references: report.sources.reference,
     mine: report.sources.mine,
     at: new Date().toISOString(),
     mean_abs_db: report.summary.mean_abs_db,
+    distance_db: report.summary.distance_db,
     band_db: report.diff.band_db,
     threshold: report.summary.band_threshold_db,
+    thresholds: report.summary.band_thresholds_db,
+    mine_curve: report.curve ? report.curve.mine_db : null,
     suggestions: report.suggestions.map((s) => `${s.action} ${s.control.split(" (")[0]}`),
+    moves: report.suggestions.map((s) => ({ control_id: s.control_id, action: s.action, knob_delta: s.knob_delta })),
+    applied: [],
   });
   storeHistory(h);
+  return id;
+}
+
+function persistApplied() {
+  if (!state.takeId) return;
+  const h = loadHistory();
+  const take = h.find((t) => t.id === state.takeId);
+  if (!take) return;
+  take.applied = [...state.applied];
+  storeHistory(h);
+}
+
+/* Datos para aprender la calibración: la última toma con estas referencias y lo que marcaste como aplicado. */
+function learnPayload(refNames) {
+  const key = refKeyFromNames(refNames);
+  const takes = loadHistory().filter((t) => t.refKey === key && t.mine_curve);
+  const last = takes[takes.length - 1];
+  if (!last || !last.applied || !last.applied.length) return null;
+  const moves = last.applied.map((i) => last.moves[i]).filter(Boolean);
+  const eq = moves.filter((m) => EQ_IDS.has(m.control_id) && m.knob_delta);
+  if (!eq.length) return null;
+  return JSON.stringify({
+    previous_mine_curve: last.mine_curve,
+    applied: eq.map((m) => ({ control_id: m.control_id, points: (m.action === "subir" ? 1 : -1) * m.knob_delta })),
+    other_changes: moves.some((m) => !EQ_IDS.has(m.control_id)),
+  });
 }
 
 function currentTakes() {
@@ -389,23 +511,24 @@ function renderIterations() {
   const labels = shown.map((_, i) => `Toma ${offset + i + 1}`);
 
   // Gráfico de barras con línea objetivo (mitad de la primera toma).
-  const first = takes[0].mean_abs_db;
+  const dist = (t) => t.distance_db ?? t.mean_abs_db;
+  const first = dist(takes[0]);
   const target = first / 2;
-  const top = Math.max(...shown.map((t) => t.mean_abs_db), target) * 1.15 || 1;
+  const top = Math.max(...shown.map(dist), target) * 1.15 || 1;
   const PLOT = 176;
   const cols = `repeat(${shown.length}, minmax(0, 1fr))`;
   const evo = $("#evolution");
-  evo.setAttribute("aria-label", "Diferencia media: " + shown.map((t, i) => `${labels[i]} ${nf1.format(t.mean_abs_db)} dB`).join(", ") + `; objetivo ${nf1.format(target)} dB`);
+  evo.setAttribute("aria-label", "Distancia de tono: " + shown.map((t, i) => `${labels[i]} ${nf1.format(dist(t))} dB`).join(", ") + `; objetivo ${nf1.format(target)} dB`);
   evo.replaceChildren(
     el("div", { class: "evo", style: `grid-template-columns:${cols}` },
       el("div", { class: "evo__target", style: `bottom:${(target / top) * PLOT}px` },
         el("span", { class: "evo__target-label" }, `objetivo ${nf1.format(target)}`)),
       ...shown.map((t, i) => el("div", { class: "evo__col" },
-        el("span", {}, nf1.format(t.mean_abs_db)),
-        el("div", { style: `height:${Math.max(2, (t.mean_abs_db / top) * PLOT)}px;opacity:${0.55 + 0.45 * ((i + 1) / shown.length)}` })))),
+        el("span", {}, nf1.format(dist(t))),
+        el("div", { style: `height:${Math.max(2, (dist(t) / top) * PLOT)}px;opacity:${0.55 + 0.45 * ((i + 1) / shown.length)}` })))),
     el("div", { class: "evo__labels", style: `grid-template-columns:${cols}` }, ...labels.map((l) => el("span", {}, l))));
 
-  const last = takes[takes.length - 1].mean_abs_db;
+  const last = dist(takes[takes.length - 1]);
   const change = first > 0 ? Math.round(((last - first) / first) * 100) : 0;
   const pctChange = `${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)} %`;
   $("#evolution-note").textContent = takes.length < 2
@@ -419,7 +542,8 @@ function renderIterations() {
     el("span", {},
       el("span", { class: "mono", style: "color: var(--text)" }, t.mine), " · ",
       t.suggestions.length ? `Sugerido: ${t.suggestions.join(", ")}.` : "Sin cambios sugeridos.",
-      el("br"), el("span", { class: "muted small" }, new Date(t.at).toLocaleString("es"))))));
+      el("br"), el("span", { class: "muted small" }, new Date(t.at).toLocaleString("es")
+        + (t.applied && t.applied.length ? ` · aplicaste ${t.applied.map((i) => t.moves?.[i] ? `${t.moves[i].action} ${t.moves[i].control_id}` : "").filter(Boolean).join(", ")}` : ""))))));
 
   $("#matrix").replaceChildren(
     el("thead", {}, el("tr", {},
@@ -429,7 +553,8 @@ function renderIterations() {
       el("th", { scope: "row" }, `${b.name} · ${b.hint.split(" · ")[1]}`),
       ...shown.map((t) => {
         const v = t.band_db[b.key];
-        return el("td", { class: Math.abs(v) >= t.threshold ? "is-out" : null }, signed(v));
+        const th = (t.thresholds && t.thresholds[b.key]) ?? t.threshold;
+        return el("td", { class: Math.abs(v) >= th ? "is-out" : null }, signed(v));
       })))));
 }
 

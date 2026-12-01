@@ -2,7 +2,7 @@
 
 | campo | valor |
 |---|---|
-| **Estado** | `en curso` (esqueleto funcional; falta calibrar con audio real) |
+| **Estado** | `implementada`; heurística de §11 reemplazada por F0009 (v0.3) |
 | **Tipo** | feature |
 | **Autor** | p.bastian.2021@gmail.com |
 | **Revisor** | auto-revisión |
@@ -284,3 +284,4 @@ Pendiente.
 |---|---|---|---|
 | 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | creado; esqueleto funcional con 15 tests |
 | 2026-10-30 | 0.2 | p.bastian.2021@gmail.com | informe JSON v0.2 (`summary`); motivos con coma decimal y nombres de banda legibles (F0007) |
+| 2026-10-31 | 0.3 | p.bastian.2021@gmail.com | la heurística de reglas se reemplaza por F0009; esta versión obtiene 3/17 en la evaluación nueva |

@@ -29,8 +29,9 @@ un documento se descarta.
 
 | ID | título | estado | módulo |
 |---|---|---|---|
-| [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | en curso | análisis · recomendaciones · CLI |
+| [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | implementada (heurística reemplazada por F0009) | análisis · recomendaciones · CLI |
 | [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
+| [F0009](features/F0009-analisis-v2.md) | Análisis v2: medidas robustas, ajuste por modelos, calibración y efectos | implementada | análisis · recomendaciones · evaluación |
 
 ### Hoja de ruta (aún sin documento)
 
@@ -42,6 +43,7 @@ un documento se descarta.
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
 | F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
 | F0008 | Reproducción A/B y selección del fragmento sobre la forma de onda | F0007 |
+| F0010 | Evaluación con grabaciones reales (pares con cambios conocidos en el pedal) | F0009 |
 
 ## Fixes
 
@@ -60,7 +62,8 @@ un documento se descarta.
 | ID | decisión | estado |
 |---|---|---|
 | [ADR-0001](adr/ADR-0001-comparacion-offline-primero.md) | Comparar archivos antes que audio en vivo | aceptado |
-| [ADR-0002](adr/ADR-0002-heuristica-antes-que-llm.md) | Medir con DSP y decidir con reglas; el LLM después | aceptado |
+| [ADR-0002](adr/ADR-0002-heuristica-antes-que-llm.md) | Medir con DSP y decidir con reglas; el LLM después | aceptado (precisado por ADR-0003) |
+| [ADR-0003](adr/ADR-0003-ajuste-por-modelos-y-evaluacion.md) | Ajuste por modelos con incertidumbre, validado con evaluación de respuesta conocida | aceptado |
 
 ## Investigaciones
 

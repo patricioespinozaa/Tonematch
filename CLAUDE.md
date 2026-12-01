@@ -16,6 +16,8 @@ pytest                      # tests (deben pasar antes de cada commit)
 ruff check . && ruff format --check .
 tonematch compare --mine mi.wav --reference ref.wav --json informe.json
 tonematch serve             # interfaz web local en http://127.0.0.1:8765
+tonematch evaluate          # evaluación con respuesta conocida (debe dar todos los casos correctos)
+pytest -m "not slow"        # tests rápidos, sin la evaluación completa
 ```
 
 ## Reglas del proyecto
@@ -28,7 +30,8 @@ tonematch serve             # interfaz web local en http://127.0.0.1:8765
    controles de amplificador; `recommend/` no lee archivos ni llama a la red;
    `cli.py` y `web/server.py` solo orquestan, ambos a través de `service.py`.
    La interfaz web (`web/static/`) no calcula medidas: solo muestra el informe.
-3. **Medir con DSP, no con un LLM** (ADR-0002). Si se usa un LLM, recibe el
+3. **Medir con DSP, no con un LLM** (ADR-0002). La calibración guarda solo
+   números (`~/.tonematch/calibration.json`), nunca audio. Si se usa un LLM, recibe el
    informe JSON y el catálogo, nunca el audio.
 4. **Convención de signos:** las diferencias son `referencia − mía`.
 5. **Audio con derechos de autor fuera del repo.** Los tests usan señales
@@ -36,11 +39,15 @@ tonematch serve             # interfaz web local en http://127.0.0.1:8765
 6. **Tests en la ruta espejo:** `src/tonematch/x/y.py` → `tests/x/test_y.py`.
    Cada requisito `R-NN` de una feature tiene su test o una prueba manual
    documentada.
-7. **Umbrales y constantes de la heurística** viven al inicio de
-   `recommend/rules.py`. Cambiarlos exige registrar el motivo y la evidencia en
-   la sección 11 de la feature correspondiente.
-8. **Informe JSON versionado:** si cambia su forma, subir `REPORT_VERSION` en
-   `report.py`.
+7. **Evaluación antes que intuición** (ADR-0003). Cualquier cambio en
+   `analysis/` o `recommend/` se valida con `tonematch evaluate`: no puede
+   bajar el número de casos correctos ni agregar falsos positivos. Las
+   constantes viven al inicio de cada módulo; si cambian, se registra el
+   resultado en la sección 11 de F0009. Un caso que no se puede resolver sin
+   falsos positivos se marca como `known_limit`, no se fuerza con umbrales.
+8. **Informe JSON versionado y estricto:** si cambia su forma, subir
+   `REPORT_VERSION` en `report.py`. Nada de NaN/Infinity (el navegador no los
+   acepta): `report._finite` los convierte en null.
 9. **Pedal:** ningún código escribe al dispositivo sin respaldo previo y modo
    `--dry-run` por defecto (aplica desde F0005). No usar formatos propietarios
    de ToneLib; leer el estado del pedal por MIDI.

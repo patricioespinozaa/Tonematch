@@ -11,6 +11,7 @@ import mimetypes
 import re
 import shutil
 import tempfile
+import threading
 from email.parser import BytesParser
 from email.policy import HTTP
 from http import HTTPStatus
@@ -21,8 +22,10 @@ from pathlib import Path
 from tonematch import __version__
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
+from tonematch.recommend.calibration import Calibration
+from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_dict
-from tonematch.service import Segment, run_comparison
+from tonematch.service import LearnInput, Segment, run_comparison
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -93,8 +96,31 @@ def parse_multipart(
     return fields, files
 
 
-def compare_upload(content_type: str, body: bytes) -> dict:
+def parse_learn(raw: str | None, n_bands: int = 20) -> LearnInput | None:
+    """Toma anterior y perillas movidas, enviadas por la vista Iteraciones (opcional)."""
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+        curve = [float(v) for v in data["previous_mine_curve"]]
+        applied = {str(a["control_id"]): float(a["points"]) for a in data.get("applied", [])}
+        other = bool(data.get("other_changes", False))
+    except (ValueError, KeyError, TypeError):
+        raise BadRequest("Datos de aprendizaje inválidos.") from None
+    if len(curve) != n_bands or not all(abs(v) < 200 for v in curve):
+        raise BadRequest("Datos de aprendizaje inválidos.")
+    applied = {c: p for c, p in applied.items() if c in CONTROLS and abs(p) <= 100}
+    return LearnInput(curve, applied, other)
+
+
+_calibration_lock = threading.Lock()
+
+
+def compare_upload(
+    content_type: str, body: bytes, calibration_path: Path | None = None, profile: str = "default"
+) -> dict:
     fields, files = parse_multipart(content_type, body)
+    learn = parse_learn(fields.get("learn"))
     mine_files = [f for f in files if f[0] == "mine" and f[2]]
     ref_files = [f for f in files if f[0] == "reference" and f[2]]
     if not mine_files:
@@ -116,22 +142,22 @@ def compare_upload(content_type: str, body: bytes) -> dict:
             ref_names.append(name)
             ref_paths.append(path)
 
-        result = run_comparison(
-            mine_path,
-            ref_paths,
-            mine_segment=_segment(fields, "start", "end"),
-            reference_segment=_segment(fields, "ref_start", "ref_end"),
-        )
+        with _calibration_lock:
+            calibration = Calibration.load(calibration_path, profile=profile)
+            result = run_comparison(
+                mine_path,
+                ref_paths,
+                mine_segment=_segment(fields, "start", "end"),
+                reference_segment=_segment(fields, "ref_start", "ref_end"),
+                calibration=calibration,
+                learn=learn,
+            )
+            if result.learned:
+                calibration.save(calibration_path)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    return to_dict(
-        result.mine,
-        result.reference,
-        result.diff,
-        result.suggestions,
-        {"mine": mine_name, "reference": ref_names},
-    )
+    return to_dict(result, {"mine": mine_name, "reference": ref_names})
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -151,9 +177,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, status: int, data: dict) -> None:
-        self._send(
-            status, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8"
-        )
+        body = json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
+        self._send(status, body, "application/json; charset=utf-8")
 
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
@@ -183,7 +208,12 @@ class Handler(BaseHTTPRequestHandler):
             )
         body = self.rfile.read(length)
         try:
-            report = compare_upload(self.headers.get("Content-Type", ""), body)
+            report = compare_upload(
+                self.headers.get("Content-Type", ""),
+                body,
+                getattr(self.server, "calibration_path", None),
+                getattr(self.server, "profile", "default"),
+            )
         except (BadRequest, AudioLoadError, AnalysisError) as exc:
             # Quitar el prefijo interno de los archivos temporales del mensaje.
             detail = re.sub(r"\b(mine|ref\d+)__", "", str(exc))
@@ -197,12 +227,26 @@ class Handler(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, report)
 
 
-def make_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer((host, port), Handler)
+def make_server(
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    calibration_path: Path | None = None,
+    profile: str = "default",
+) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.calibration_path = calibration_path  # None = ~/.tonematch/calibration.json
+    server.profile = profile
+    return server
 
 
-def serve(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, open_browser: bool = True) -> None:
-    server = make_server(host, port)
+def serve(
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    open_browser: bool = True,
+    calibration_path: Path | None = None,
+    profile: str = "default",
+) -> None:
+    server = make_server(host, port, calibration_path, profile)
     url = f"http://{host}:{server.server_address[1]}/"
     print(f"tonematch está en {url}  (Ctrl+C para salir)")
     if open_browser:

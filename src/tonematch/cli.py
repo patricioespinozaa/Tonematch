@@ -1,4 +1,4 @@
-"""Línea de comandos: `tonematch analyze`, `tonematch compare` y `tonematch serve`."""
+"""Línea de comandos: analyze, compare, calibrate, evaluate y serve."""
 
 from __future__ import annotations
 
@@ -9,8 +9,16 @@ from pathlib import Path
 
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
+from tonematch.recommend.calibration import DEFAULT_PATH, Calibration
+from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_json, to_markdown
 from tonematch.service import Segment, profile_file, run_comparison
+
+
+def _calibration(args: argparse.Namespace) -> Calibration:
+    if getattr(args, "no_calibration", False):
+        return Calibration(profile=args.profile)
+    return Calibration.load(args.calibration, profile=args.profile)
 
 
 def cmd_analyze(args: argparse.Namespace) -> int:
@@ -25,23 +33,58 @@ def cmd_compare(args: argparse.Namespace) -> int:
         args.reference,
         mine_segment=Segment(args.start, args.end),
         reference_segment=Segment(args.ref_start, args.ref_end),
+        calibration=_calibration(args),
     )
     sources = {"mine": args.mine, "reference": args.reference}
-    print(to_markdown(result.diff, result.suggestions, sources))
+    print(to_markdown(result, sources))
     if args.json:
-        Path(args.json).write_text(
-            to_json(result.mine, result.reference, result.diff, result.suggestions, sources),
-            encoding="utf-8",
-        )
+        Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
         print(f"\nInforme JSON guardado en {args.json}")
     return 0
+
+
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    curves = {}
+    for item in args.take:
+        path, sep, pos = item.rpartition("=")
+        if not sep:
+            raise ValueError(f"'{item}': usa archivo=posición, p. ej. bass30.wav=30")
+        curves[float(pos.replace(",", "."))] = profile_file(
+            path, Segment(args.start, args.end)
+        ).curve_db
+    cal = Calibration.load(args.calibration, profile=args.profile)
+    estimate = cal.calibrate_sweep(args.control, curves)
+    path = cal.save(args.calibration)
+    print(
+        f"{args.control}: {estimate:.2f} dB por cada 10 puntos en este barrido.".replace(
+            ".", ",", 1
+        )
+    )
+    print(
+        f"Escala combinada: {cal.scales[args.control]:.2f} dB/10 puntos "
+        f"({cal.observations[args.control]:.0f} observaciones). Guardado en {path}".replace(
+            ".", ",", 1
+        )
+    )
+    return 0
+
+
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    from tonematch.evaluation.run import main as run_eval
+
+    return run_eval(args.json)
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
     from tonematch.web.server import serve
 
     try:
-        serve(port=args.port, open_browser=not args.no_browser)
+        serve(
+            port=args.port,
+            open_browser=not args.no_browser,
+            calibration_path=args.calibration,
+            profile=args.profile,
+        )
     except OSError as exc:
         print(
             f"Error: no se pudo abrir el puerto {args.port} ({exc}). Prueba con --port 8766.",
@@ -49,6 +92,20 @@ def cmd_serve(args: argparse.Namespace) -> int:
         )
         return 2
     return 0
+
+
+def _add_calibration_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--calibration",
+        type=Path,
+        default=None,
+        help=f"archivo de calibración (por defecto {DEFAULT_PATH})",
+    )
+    p.add_argument(
+        "--profile",
+        default="default",
+        help="perfil de calibración, p. ej. el nombre del amplificador del patch",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -69,20 +126,40 @@ def build_parser() -> argparse.ArgumentParser:
         "--reference",
         required=True,
         nargs="+",
-        help="guitarra aislada del original y/o covers (se promedian)",
+        help="guitarra aislada del original y/o covers (se combinan con la mediana)",
     )
     c.add_argument("--start", type=float, help="inicio en tu grabación (s)")
     c.add_argument("--end", type=float, help="fin en tu grabación (s)")
     c.add_argument("--ref-start", type=float, help="inicio en las referencias (s)")
     c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
     c.add_argument("--json", help="ruta donde guardar el informe JSON")
+    c.add_argument("--no-calibration", action="store_true", help="usar las escalas por defecto")
+    _add_calibration_args(c)
     c.set_defaults(func=cmd_compare)
+
+    k = sub.add_parser("calibrate", help="Mide cuánto mueve una perilla de tu equipo (barrido).")
+    k.add_argument("--control", required=True, choices=CONTROLS)
+    k.add_argument(
+        "--take",
+        required=True,
+        action="append",
+        help="archivo=posición de la perilla (0-100); repetir 2 o más veces",
+    )
+    k.add_argument("--start", type=float, help="inicio del fragmento (s)")
+    k.add_argument("--end", type=float, help="fin del fragmento (s)")
+    _add_calibration_args(k)
+    k.set_defaults(func=cmd_calibrate)
+
+    e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
+    e.add_argument("--json", help="guardar resultados en JSON")
+    e.set_defaults(func=cmd_evaluate)
 
     s = sub.add_parser("serve", help="Abre la interfaz web local en el navegador.")
     s.add_argument("--port", type=int, default=8765, help="puerto local (por defecto 8765)")
     s.add_argument(
         "--no-browser", action="store_true", help="no abrir el navegador automáticamente"
     )
+    _add_calibration_args(s)
     s.set_defaults(func=cmd_serve)
     return p
 

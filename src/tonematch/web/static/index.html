@@ -145,6 +145,8 @@
         </div>
       </div>
 
+      <div id="warnings" class="stack-sm"></div>
+
       <div class="kpis" id="kpis"></div>
 
       <section id="suggestions-section" class="stack" aria-labelledby="h-cambios">
@@ -159,6 +161,19 @@
         <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--mine)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
         <h2 class="h2-lg">Tu tono ya se parece a la referencia</h2>
         <p class="muted">Todas las bandas están dentro del umbral y la saturación y la dinámica coinciden. Lo que queda depende más de la guitarra y la mezcla que del patch.</p>
+      </section>
+
+      <section id="curve-section" class="card stack" aria-labelledby="h-curva">
+        <div class="section-head">
+          <h2 id="h-curva" class="h2">Curva de diferencia</h2>
+          <div class="legend">
+            <span><span class="legend-line legend-line--diff"></span>referencia − tú</span>
+            <span><span class="legend-area"></span>incertidumbre</span>
+            <span><span class="legend-line legend-line--fit"></span>lo que corrigen las perillas</span>
+          </div>
+        </div>
+        <div id="curve" class="curve-wrap"></div>
+        <p class="muted small">Por encima de 0 a tu tono le falta esa zona; por debajo, le sobra. Lo que la línea azul no alcanza a cubrir es lo que no se arregla con Bass/Middle/Treble/Presence. Los puntos huecos pesan poco (fuera del registro que tocaste).</p>
       </section>
 
       <section class="card stack" aria-labelledby="h-bandas">
@@ -192,6 +207,14 @@
         </section>
       </div>
 
+      <section id="effects-section" class="card stack" aria-labelledby="h-efectos">
+        <h2 id="h-efectos" class="h2">Efectos</h2>
+        <ul id="effects" class="fx-list"></ul>
+        <ul id="notes" class="notes"></ul>
+      </section>
+
+      <p class="muted small" id="calibration-line"></p>
+
       <a href="#iteraciones" class="link-arrow">Ver cómo evolucionó entre tomas
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
@@ -220,7 +243,7 @@
       <div class="grid-2">
         <section class="card stack" aria-labelledby="h-evol">
           <div class="stack-xs">
-            <h2 id="h-evol" class="h2">Diferencia media por banda</h2>
+            <h2 id="h-evol" class="h2">Distancia de tono</h2>
             <span class="muted small">dB · objetivo: reducir a la mitad la de la primera toma</span>
           </div>
           <div id="evolution" role="img"></div>
