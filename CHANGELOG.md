@@ -14,6 +14,9 @@ Changes that a user of ToneMatch can notice. The format follows
   guitar on your computer and keeps it for the next run. `tonematch separate`
   saves that guitar to a file (F0003).
 - `tonematch catalog` lists the pedal's effects and their ranges (F0002).
+- The Subir view plays your recording and the reference, switches between them
+  while they sound, and lets you choose the range on the waveform (F0008).
+- Each reference can have its own range in the web interface (F0008).
 - Song sheets: `tonematch song new`, `list`, `show` and `validate` save the setup of
   each song and warn about known assembly mistakes. Six example sheets in
   `examples/songs/` (F0011).

@@ -53,13 +53,6 @@
             </div>
             <button type="button" class="btn btn--ghost" id="mine-clear">Cambiar</button>
           </div>
-          <fieldset class="segment">
-            <legend>Fragmento a comparar <span class="muted">(opcional)</span></legend>
-            <div class="grid-2 grid-2--tight">
-              <label class="field">Inicio (s)<input type="number" name="start" min="0" step="0.5" placeholder="0" inputmode="decimal"></label>
-              <label class="field">Fin (s)<input type="number" name="end" min="0" step="0.5" placeholder="hasta el final" inputmode="decimal"></label>
-            </div>
-          </fieldset>
         </section>
 
         <section class="card stack" aria-labelledby="h-ref">
@@ -74,15 +67,28 @@
             <span class="muted small">Guitarra aislada del original o covers · se promedian</span>
           </label>
           <ul id="ref-list" class="file-list" hidden></ul>
-          <fieldset class="segment">
-            <legend>Fragmento en las referencias <span class="muted">(opcional)</span></legend>
-            <div class="grid-2 grid-2--tight">
-              <label class="field">Inicio (s)<input type="number" name="ref_start" min="0" step="0.5" placeholder="0" inputmode="decimal"></label>
-              <label class="field">Fin (s)<input type="number" name="ref_end" min="0" step="0.5" placeholder="hasta el final" inputmode="decimal"></label>
-            </div>
-          </fieldset>
         </section>
       </div>
+
+      <section id="listen" class="card stack" aria-labelledby="h-listen" hidden>
+        <div class="stack-xs">
+          <h2 id="h-listen" class="h2">Escucha y elige el tramo</h2>
+          <p class="muted small">Arrastra sobre la onda para marcar el mismo pasaje en ambos lados. Se compara solo lo marcado: mejor entre 20 y 60 s.</p>
+        </div>
+        <div class="transport">
+          <button type="button" class="play play--quiet" id="listen-play" aria-label="Escuchar"></button>
+          <div class="segmented" role="group" aria-label="Qué escuchar">
+            <button type="button" data-side="mine"><span class="swatch swatch--mine"></span>Tú</button>
+            <button type="button" data-side="ref"><span class="swatch swatch--ref"></span>Referencia</button>
+          </div>
+          <span class="mono transport__time" id="listen-time"></span>
+          <div class="transport__group">
+            <label class="check"><input type="checkbox" id="listen-loop" checked>Repetir</label>
+            <label class="check"><input type="checkbox" id="listen-match" checked>Igualar volumen</label>
+          </div>
+        </div>
+        <div id="lanes" class="stack-lg"></div>
+      </section>
 
       <section class="card stack-sm" aria-labelledby="h-patch">
         <div class="card__head">

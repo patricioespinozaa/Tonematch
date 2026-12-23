@@ -39,6 +39,22 @@ def test_run_comparison_with_files_and_segment(tmp_path):
     assert report["eq_fit"]["stderr_points"]["bass"] is None  # unselected knob
 
 
+def test_each_reference_uses_its_own_segment(tmp_path):
+    mine, long_ref, short_ref = (tmp_path / n for n in ("mia.wav", "larga.wav", "corta.wav"))
+    take = performance("riff", seed=1, seconds=12)
+    for path in (mine, long_ref, short_ref):
+        wavfile.write(path, SR, take)
+    segments = [Segment(2.0, 11.0), Segment(None, 6.0)]
+    result = run_comparison(mine, [long_ref, short_ref], reference_segments=segments)
+    durations = [r.duration_s for r in result.references]
+    assert durations == pytest.approx([9.0, 6.0], abs=0.01)
+    # A shared range still applies to every reference.
+    shared = run_comparison(mine, [long_ref, short_ref], reference_segment=Segment(1.0, 6.0))
+    assert [r.duration_s for r in shared.references] == pytest.approx([5.0, 5.0], abs=0.01)
+    with pytest.raises(ValueError, match="un tramo por referencia"):
+        run_comparison(mine, [long_ref, short_ref], reference_segments=segments[:1])
+
+
 def test_run_comparison_requires_reference(tmp_path):
     with pytest.raises(ValueError):
         run_comparison(tmp_path / "x.wav", [])
