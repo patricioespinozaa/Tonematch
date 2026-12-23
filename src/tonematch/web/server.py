@@ -1,7 +1,7 @@
 """Local web server for tonematch (F0007).
 
-Standard library only: serves the static interface and exposes `POST /api/compare`. It
-listens only on 127.0.0.1: it is a personal tool, not a public service.
+Standard library only: serves the static interface and exposes `POST /api/compare`, and
+`GET /api/songs` and `POST /api/songs/apply` for the song sheets (F0013). It listens only on 127.0.0.1: it is a personal tool, not a public service.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import re
 import shutil
 import tempfile
 import threading
+from collections.abc import Callable
 from email.parser import BytesParser
 from email.policy import HTTP
 from http import HTTPStatus
@@ -27,6 +28,7 @@ from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_dict
 from tonematch.service import LearnInput, Segment, run_comparison
+from tonematch.web.songs import SONG_ERRORS, apply_payload, songs_payload, start_from
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -42,6 +44,7 @@ STATIC_FILES = {
     "/js/history.js": "js/history.js",
     "/js/iterations.js": "js/iterations.js",
     "/js/report.js": "js/report.js",
+    "/js/songs.js": "js/songs.js",
     "/js/state.js": "js/state.js",
     "/js/upload.js": "js/upload.js",
 }
@@ -127,10 +130,15 @@ def parse_learn(raw: str | None, n_bands: int = 20) -> LearnInput | None:
 
 
 _calibration_lock = threading.Lock()
+_songs_lock = threading.Lock()
 
 
 def compare_upload(
-    content_type: str, body: bytes, calibration_path: Path | None = None, profile: str = "default"
+    content_type: str,
+    body: bytes,
+    calibration_path: Path | None = None,
+    profile: str = "default",
+    songs_folder: Path | None = None,
 ) -> dict:
     fields, files = parse_multipart(content_type, body)
     learn = parse_learn(fields.get("learn"))
@@ -140,6 +148,7 @@ def compare_upload(
         raise BadRequest("Falta tu grabación.")
     if not ref_files:
         raise BadRequest("Falta al menos una referencia.")
+    song = start_from(fields, songs_folder)
 
     tmp = Path(tempfile.mkdtemp(prefix="tonematch-"))
     try:
@@ -164,7 +173,8 @@ def compare_upload(
                 reference_segment=_segment(fields, "ref_start", "ref_end"),
                 calibration=calibration,
                 learn=learn,
-                patch=fields.get("patch"),
+                patch=None if song else fields.get("patch"),
+                song=song,
             )
             if result.learned:
                 calibration.save(calibration_path)
@@ -194,8 +204,36 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
         self._send(status, body, "application/json; charset=utf-8")
 
+    def _is_local(self) -> bool:
+        """Tell whether the request comes from this interface and not from another website.
+
+        Another page open in the browser can send requests to 127.0.0.1. The sheets are the
+        user's files, so their endpoints check the host and the origin.
+        """
+        host = self.headers.get("Host", "")
+        origin = self.headers.get("Origin")
+        known = host.rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
+        return known and origin in (None, f"http://{host}")
+
+    def _songs(self, answer: Callable[[], dict]) -> None:
+        """Answer a request about the song sheets."""
+        if not self._is_local():
+            return self._json(HTTPStatus.FORBIDDEN, {"detail": "Pedido no permitido."})
+        try:
+            with _songs_lock:
+                data = answer()
+        except SONG_ERRORS as exc:
+            return self._json(HTTPStatus.BAD_REQUEST, {"detail": str(exc)})
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - last resort
+            self.log_error("Error inesperado: %r", exc)
+            detail = "Error inesperado con las fichas. Revisa la consola."
+            return self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"detail": detail})
+        self._json(HTTPStatus.OK, data)
+
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path == "/api/songs":
+            return self._songs(lambda: songs_payload(self.server.songs_folder))
         if path == "/api/health":
             return self._json(HTTPStatus.OK, {"status": "ok", "version": __version__})
         name = STATIC_FILES.get(path)
@@ -207,7 +245,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(HTTPStatus.OK, _static(name), ctype)
 
     def do_POST(self) -> None:
-        if self.path.split("?", 1)[0] != "/api/compare":
+        path = self.path.split("?", 1)[0]
+        if path not in ("/api/compare", "/api/songs/apply"):
             return self._json(HTTPStatus.NOT_FOUND, {"detail": "No encontrado."})
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -221,14 +260,17 @@ class Handler(BaseHTTPRequestHandler):
                 {"detail": "Los archivos superan 200 MB en total. Recorta el fragmento."},
             )
         body = self.rfile.read(length)
+        if path == "/api/songs/apply":
+            return self._songs(lambda: apply_payload(body, self.server.songs_folder))
         try:
             report = compare_upload(
                 self.headers.get("Content-Type", ""),
                 body,
                 getattr(self.server, "calibration_path", None),
                 getattr(self.server, "profile", "default"),
+                self.server.songs_folder,
             )
-        except (BadRequest, AudioLoadError, AnalysisError, PatchError) as exc:
+        except (BadRequest, AudioLoadError, AnalysisError, PatchError, *SONG_ERRORS) as exc:
             # Remove the internal prefix of the temporary files from the message.
             detail = re.sub(r"\b(mine|ref\d+)__", "", str(exc))
             return self._json(HTTPStatus.BAD_REQUEST, {"detail": detail})
@@ -246,10 +288,12 @@ def make_server(
     port: int = DEFAULT_PORT,
     calibration_path: Path | None = None,
     profile: str = "default",
+    songs_folder: Path | None = None,
 ) -> ThreadingHTTPServer:
     server = ThreadingHTTPServer((host, port), Handler)
     server.calibration_path = calibration_path  # None = ~/.tonematch/calibration.json
     server.profile = profile
+    server.songs_folder = songs_folder  # None = TONEMATCH_SONGS_DIR or ~/.tonematch/songs
     return server
 
 

@@ -3,6 +3,7 @@ import { $, el, svg, wireDrop, ICON_FILE, ICON_X } from "./dom.js";
 import { fileSize } from "./format.js";
 import { learnPayload, saveTake } from "./history.js";
 import { renderReport } from "./report.js";
+import { chosenSong, initSongPicker } from "./songs.js";
 import { state } from "./state.js";
 
 const PATCH_KEY = "tonematch.patch.v1";
@@ -93,7 +94,11 @@ async function onSubmit(e) {
   }
   const patch = $("#in-patch").value.trim();
   try { localStorage.setItem(PATCH_KEY, patch); } catch { /* no storage: it is just not remembered */ }
-  if (patch) form.append("patch", patch);
+  const song = chosenSong();
+  if (song) {
+    form.append("song", song.name);
+    form.append("song_patch", song.patch);
+  } else if (patch) form.append("patch", patch);
   const learn = learnPayload(state.refs.map((f) => f.name));
   if (learn) form.append("learn", learn);
   setProgress(true);
@@ -103,6 +108,7 @@ async function onSubmit(e) {
     if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
     state.report = data;
     state.applied = new Set();
+    state.song = song ? song.name : null;
     state.takeId = saveTake(data);
     renderReport();
     location.hash = "#informe";
@@ -123,5 +129,6 @@ export function initUpload() {
   wireDrop($("#drop-ref"), addRefs);
   $("#form").addEventListener("submit", onSubmit);
   try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* no storage */ }
+  initSongPicker();
   renderUpload();
 }
