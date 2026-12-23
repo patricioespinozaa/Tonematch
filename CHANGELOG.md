@@ -1,0 +1,46 @@
+# Changelog
+
+Changes that a user of ToneMatch can notice. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Suggestions name the real block and parameter of the Zoom G1X Four. Describe
+  your patch with `--patch` or in the web interface to get exact values (F0002).
+- `tonematch catalog` lists the pedal's effects and their ranges (F0002).
+
+### Changed
+
+- JSON report 0.4: adds `device` and `value_db` (F0002).
+
+### Fixed
+
+- Dry takes with short notes no longer trigger a reverb suggestion (B0001).
+
+## [0.3.0] - 2026-11-30
+
+### Added
+
+- Calibration that learns from your own gear, and detection of reverb, delay and
+  modulation (F0009).
+- `tonematch evaluate`, an evaluation with known answers (F0009).
+
+### Changed
+
+- Suggestions come from a model fit that accounts for measurement error, instead
+  of fixed rules (F0009).
+
+## [0.2.0] - 2026-10-31
+
+### Added
+
+- Local web interface with `tonematch serve` (F0007).
+
+## [0.1.0] - 2026-10-30
+
+### Added
+
+- Offline comparison of two recordings with suggestions (F0001).

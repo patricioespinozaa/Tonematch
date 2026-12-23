@@ -1,0 +1,42 @@
+name: Feature
+description: Something new that ToneMatch should do.
+title: "FNNNN: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happens today, to whom, and how you know.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What the guitar player will be able to do. Leave the design for the OpenSpec change.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Done when
+      description: Results someone can check, one per line.
+      placeholder: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope
+  - type: checkboxes
+    id: views
+    attributes:
+      label: Views
+      options:
+        - label: It adds or changes views in the web interface
+  - type: textarea
+    id: links
+    attributes:
+      label: Related
+      description: Feature record, OpenSpec change, dependencies, research.

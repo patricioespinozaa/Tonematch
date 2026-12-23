@@ -12,13 +12,9 @@ Los cambios con comportamiento nuevo se diseñan con
 
 ## Flujo
 
-1. **Proponer.** `openspec new change <nombre>` y completar los cuatro
-   artefactos. Crear también `docs/features/FNNNN-*.md` como ficha corta que
-   enlaza el cambio (regla 1 de `CLAUDE.md`).
-2. **Validar.** `openspec validate --all --strict`.
-3. **Implementar.** Seguir `tasks.md` y marcar cada casilla al terminarla.
-4. **Archivar.** `openspec archive <nombre>` pasa los requisitos a `specs/`.
-   Completar las secciones 16 y 17 del documento de la feature.
+Los pasos, de la propuesta al archivo del cambio, están en
+[`docs/workflow.md`](../docs/workflow.md). Los cambios nuevos se escriben en
+inglés.
 
 La herramienta no es una dependencia del proyecto: se ejecuta con
 `npx @fission-ai/openspec@2.4.2 <comando>` (Node 22.20 o superior).

@@ -11,7 +11,7 @@
 | **Versión del documento** | 0.2 |
 | **Módulo** | web · CLI · transversal (nuevo `tabs/`) |
 | **Cambio OpenSpec** | [`openspec/changes/add-tab-practice/`](../../openspec/changes/add-tab-practice/proposal.md) |
-| **Issue** | — |
+| **Issue** | [#16](https://github.com/patricioespinozaa/Tonematch/issues/16) |
 | **Rama / PR** | [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2) |
 | **Relacionado** | R0002 §4.4 (origen), F0011 (la ficha puede enlazar su tab), F0007 (interfaz web local), `docs/architecture.md` |
 

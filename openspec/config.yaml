@@ -1,18 +1,26 @@
 schema: spec-driven
 
 context: |
-  Escribe todos los artefactos en español. Mantén en inglés solo lo que
-  OpenSpec necesita para validar: encabezados (Purpose, Requirement, Scenario),
-  MUST/SHALL y WHEN/THEN. Escribe "DEBE (MUST)".
-  Las reglas del proyecto están en CLAUDE.md y tienen prioridad.
-  El audio, las letras y las tablaturas con derechos de autor nunca entran al repo.
+  Write new artifacts in English. The changes add-song-sheets and
+  add-tab-practice started in Spanish and stay in Spanish until archived.
+  Text the user sees (CLI, report, web) is in Spanish: quote it as is.
+  Follow the steps in docs/workflow.md. The project rules are in CLAUDE.md and
+  take priority.
+  Copyrighted audio, lyrics and tablature never enter the repository.
 
 rules:
   proposal:
-    - Indica el documento de docs/features/ (FNNNN) que registra el cambio.
-    - Di siempre qué queda fuera de alcance.
+    - Name the docs/features/ record (FNNNN) that tracks the change.
+    - Always state what is out of scope.
+    - Say whether the change adds or modifies views.
   specs:
-    - Conserva el identificador R-NN del requisito al inicio de su texto.
+    - Start each requirement's text with its R-NN identifier.
+  design:
+    - Say which package owns each responsibility and which layers it imports, following docs/architecture.md.
+    - If there are views, list under "User Experience" their states and the ToneMatch design system components they use.
+    - Cover, or mark as N/A, "Contracts and Data" (CLI, API, JSON versions), "Audio and Heuristics" (evaluation) and "Security, Rights and Gear" (secrets, copyright, writes to the pedal).
   tasks:
-    - Tareas de medio día o menos, cada una con su forma de verificarla.
-    - pytest y ruff en verde al cerrar cada grupo.
+    - Tasks of half a day or less, each with the way to verify it.
+    - pytest and ruff pass at the end of each group.
+    - If there are views, include a check at 1280 px and 390 px.
+    - End with a group that updates the documentation, runs code-review at high and archives the change.
