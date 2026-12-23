@@ -10,9 +10,8 @@ permissions:
   contents: read
   pull-requests: read # to see the posted code review
 
-concurrency:
-  group: pr-rules-${{ github.ref }}
-  cancel-in-progress: true
+# Without `concurrency`: a push and an edit of the description start two runs at once, and
+# a cancelled one counts as a failed required check. Each run takes seconds.
 
 jobs:
   rules:
