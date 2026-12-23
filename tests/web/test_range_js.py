@@ -22,6 +22,8 @@ import pytest
         ("m.moveEdge({start: 10, end: 10.6}, 'start', 10.1, 60)", 10, 10.6),
         ("m.moveEdge({start: 10, end: 10.6}, 'end', 10.5, 60)", 10, 10.6),
         ("m.moveEdge({start: 10, end: 10.6}, 'end', 10.7, 60)", 10, 10.7),
+        ("m.moveEdge({start: 10, end: 10.04}, 'end', 9, 60)", 10, 10.1),
+        ("m.moveEdge({start: 10, end: 10.04}, 'start', 11, 60)", 9.9, 10),
     ],
 )
 def test_ranges_stay_inside_the_file(run_js, expression, start, end):

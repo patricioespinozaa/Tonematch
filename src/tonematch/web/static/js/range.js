@@ -38,7 +38,7 @@ export function between(a, b, duration) {
     A range that was typed shorter than MIN_RANGE_S can grow, but does not jump to it. */
 export function moveEdge(range, edge, seconds, duration) {
   const now = resolve(range, duration) ?? { start: 0, end: duration, length: duration };
-  const least = Math.min(MIN_RANGE_S, now.length);
+  const least = Math.max(STEP_S, Math.min(MIN_RANGE_S, now.length)); // one step survives rounding
   if (edge === "start") {
     return tidy(clamp(seconds, 0, Math.max(0, now.end - least)), now.end, duration);
   }

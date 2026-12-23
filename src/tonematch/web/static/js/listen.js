@@ -26,6 +26,7 @@ export const rangeOf = (file) => ranges.get(file) ?? WHOLE;
 
 const fileOf = (side) => (side === "mine" ? state.mine : shownRef);
 const canHear = (side) => !!fileOf(side) && decoded.get(fileOf(side))?.status !== "failed";
+const isLoading = (side) => decoded.get(fileOf(side))?.status === "loading";
 
 function clock(seconds) {
   const tenths = Math.round(seconds * 10);
@@ -94,6 +95,8 @@ function updateTracks() {
       player.setGain(side, gains[side]);
     } else {
       if (track) track.gain = gains[side]; // it may start sounding right away
+      // Without a track, only audio that is still being read is worth waiting for.
+      if (!track && side === player.side && !isLoading(side)) player.pause();
       player.setTrack(side, track);
     }
   }

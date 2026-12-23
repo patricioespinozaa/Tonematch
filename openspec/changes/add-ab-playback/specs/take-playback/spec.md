@@ -33,6 +33,12 @@ R-02. The user MUST be able to switch between their recording and the reference 
 - **WHEN** I choose "Referencia"
 - **THEN** the reference sounds from the start of its range
 
+#### Scenario: Another reference while one is playing
+
+- **GIVEN** a reference is playing 5 s into its range
+- **WHEN** I choose another reference in the selector
+- **THEN** the other one sounds from second 5 of its own range, once it has been read
+
 #### Scenario: Only one side has a file
 
 - **GIVEN** only my recording is chosen
@@ -74,7 +80,13 @@ R-04. While "Igualar volumen" is on, the louder side MUST be lowered to the aver
 
 ### Requirement: Playback stops when it loses its context
 
-R-05. Playback MUST stop when the user leaves the Subir view or when the file that is playing is removed or changed.
+R-05. Playback MUST stop when the user leaves the Subir view or when the file that is playing is removed or replaced in the upload cards.
+
+#### Scenario: The range stops being valid
+
+- **GIVEN** my recording is playing
+- **WHEN** I leave the fields with an end before the start
+- **THEN** the sound stops and the card says what is wrong with the range
 
 #### Scenario: The report opens
 
