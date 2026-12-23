@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -9,12 +10,13 @@ import numpy as np
 
 from tonematch.analysis.compare import ToneDiff, compare
 from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
-from tonematch.audio.io import load_audio
+from tonematch.audio.io import AudioLoadError, load_audio
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
+from tonematch.separation import cache, demucs
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,7 @@ class Segment:
     end_s: float | None = None
 
 
+EXPORT_SUFFIXES = {".wav", ".flac"}
 FULL_SEGMENT = Segment()  # no trimming: the whole file
 
 
@@ -62,6 +65,43 @@ def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfi
         return analyze(audio.samples, audio.sample_rate)
     except AnalysisError as exc:  # say which file failed
         raise AnalysisError(f"{Path(path).name}: {exc}") from exc
+
+
+def separate_song(path: str | Path, cache_dir: Path | None = None) -> Path:
+    """Return the path of the guitar of a full song, separating it only the first time.
+
+    `cache_dir` is `~/.tonematch/separated` by default. Raises `SeparationError`.
+    """
+    return cache.get_or_separate(Path(path), demucs.MODEL, demucs.separate_guitar, cache_dir)
+
+
+def export_guitar(song: str | Path, out: str | Path, cache_dir: Path | None = None) -> None:
+    """Write the guitar of `song` to `out`, a WAV or FLAC file.
+
+    Raises `ValueError` if `out` has another format or is the song itself, before separating.
+    """
+    song, out = Path(song), Path(out)
+    if out.suffix.lower() not in EXPORT_SUFFIXES:
+        raise ValueError(f"{out.name}: la salida debe ser WAV o FLAC.")
+    if out.resolve() == song.resolve() or (out.exists() and song.exists() and out.samefile(song)):
+        raise ValueError("La salida es la propia canción. Elige otro nombre con --out.")
+    cache.export(separate_song(song, cache_dir), out)
+
+
+def _profile_song(path: str | Path, segment: Segment, cache_dir: Path | None) -> ToneProfile:
+    guitar = separate_song(path, cache_dir)
+    try:
+        return profile_file(guitar, segment)
+    except (AudioLoadError, AnalysisError) as exc:  # name the song, not the cached file
+        raise type(exc)(str(exc).replace(guitar.name, Path(path).name)) from exc
+
+
+def _separation_note(song_paths: Sequence[str | Path]) -> str:
+    names = ", ".join(Path(p).name for p in song_paths)
+    return (
+        f"La guitarra de {names} se separó de la mezcla con {demucs.MODEL}. Puede conservar "
+        "restos de otros instrumentos: confirma de oído los cambios de EQ."
+    )
 
 
 def read_patch(text: str | None) -> list[PatchBlock] | None:
@@ -113,15 +153,25 @@ def run_comparison(
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
     patch: str | None = None,
+    song_paths: Sequence[str | Path] = (),
+    cache_dir: Path | None = None,
 ) -> ComparisonResult:
     """Analyze your recording and the references, compare them and generate suggestions.
+
+    `song_paths` are full songs: their guitar is separated and used as one more reference,
+    after `reference_paths` and with the same segment. They can raise `SeparationError`.
 
     `patch` is the patch text (see `catalog/patch.py`). Raises `PatchError` if it cannot be
     understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
-    if not reference_paths:
-        raise ValueError("Se necesita al menos una referencia.")
+    if not reference_paths and not song_paths:
+        raise ValueError("Se necesita al menos una referencia o una canción.")
     blocks = read_patch(patch)  # before the analysis: a typo fails right away
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
-    return _finish(mine, refs, calibration, learn, blocks)
+    # Separating takes minutes, so it goes after everything that can fail quickly.
+    refs += [_profile_song(p, reference_segment, cache_dir) for p in song_paths]
+    result = _finish(mine, refs, calibration, learn, blocks)
+    if song_paths:
+        result.recommendation.notes.append(_separation_note(song_paths))
+    return result

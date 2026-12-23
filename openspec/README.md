@@ -23,4 +23,5 @@ The tool is not a project dependency: run it with
 | change | feature |
 |---|---|
 | [`add-song-sheets`](changes/add-song-sheets/proposal.md) | [F0011](../docs/features/F0011-fichas-de-cancion.md) |
+| [`add-guitar-separation`](changes/add-guitar-separation/proposal.md) | [F0003](../docs/features/F0003-separar-guitarra.md) |
 | [`add-tab-practice`](changes/add-tab-practice/proposal.md) | [F0012](../docs/features/F0012-practicador-de-tablaturas.md) |

@@ -2,11 +2,20 @@ import numpy as np
 import pytest
 from scipy.io import wavfile
 
+from tonematch.audio.io import AudioLoadError
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
 from tonematch.report import REPORT_VERSION, to_dict, to_markdown
-from tonematch.service import LearnInput, Segment, compare_arrays, run_comparison
+from tonematch.separation import demucs
+from tonematch.separation.stem import Stem
+from tonematch.service import (
+    LearnInput,
+    Segment,
+    compare_arrays,
+    export_guitar,
+    run_comparison,
+)
 
 
 def test_run_comparison_with_files_and_segment(tmp_path):
@@ -78,3 +87,75 @@ def test_report_includes_device(tmp_path):
     assert first["device"]["block"] == "MS 800" and change["param"] == "MID"
     assert change["to"] == 50 + first["knob_delta"] == 50 + first["device"]["learn_points"]
     assert "En el pedal: MS 800 · Middle: 50 → " in to_markdown(result, sources)
+
+
+@pytest.fixture
+def fake_demucs(monkeypatch):
+    """Replace the model: the "separated" guitar is a take with more Middle."""
+    calls = []
+
+    def separate(path):
+        calls.append(path)
+        guitar = Amp(drive_db=6, middle_db=6)(performance("riff", seed=2, seconds=12))
+        return Stem(np.column_stack([guitar, guitar]).astype(np.float32), SR)
+
+    monkeypatch.setattr(demucs, "separate_guitar", separate)
+    return calls
+
+
+@pytest.fixture
+def mine(tmp_path):
+    path = tmp_path / "mia.wav"
+    wavfile.write(path, SR, Amp(drive_db=6)(performance("riff", seed=1, seconds=12)))
+    return path
+
+
+@pytest.fixture
+def song(tmp_path):
+    path = tmp_path / "tema.mp3"
+    path.write_bytes(b"full song")
+    return path
+
+
+def test_song_gives_the_same_suggestions_as_its_guitar(tmp_path, fake_demucs, mine, song):
+    from_song = run_comparison(mine, [], song_paths=[song], cache_dir=tmp_path / "cache")
+    export_guitar(song, tmp_path / "guitarra.wav", tmp_path / "cache")
+    from_guitar = run_comparison(mine, [tmp_path / "guitarra.wav"])
+    assert from_song.suggestions == from_guitar.suggestions
+    assert from_song.suggestions[0].control_id == "middle"
+    assert any("tema.mp3" in n and "separó" in n for n in from_song.recommendation.notes)
+    assert not any("separó" in n for n in from_guitar.recommendation.notes)
+    assert len(fake_demucs) == 1
+
+
+def test_song_and_reference_are_combined(tmp_path, fake_demucs, mine, song):
+    result = run_comparison(mine, [mine], song_paths=[song], cache_dir=tmp_path / "cache")
+    assert len(result.references) == 2
+
+
+def test_another_range_does_not_run_the_model_again(tmp_path, fake_demucs, mine, song):
+    for segment in (Segment(0, 8), Segment(2, 10)):
+        run_comparison(
+            mine, [], song_paths=[song], reference_segment=segment, cache_dir=tmp_path / "cache"
+        )
+    assert len(fake_demucs) == 1
+
+
+def test_errors_name_the_song_and_come_before_separating(tmp_path, fake_demucs, mine, song):
+    cache_dir = tmp_path / "cache"
+    with pytest.raises(AudioLoadError):
+        run_comparison(tmp_path / "nada.wav", [], song_paths=[song], cache_dir=cache_dir)
+    assert fake_demucs == []
+    with pytest.raises(AudioLoadError, match=r"^tema\.mp3: "):
+        run_comparison(
+            mine, [], song_paths=[song], reference_segment=Segment(60, 90), cache_dir=cache_dir
+        )
+
+
+def test_export_guitar_rejects_bad_outputs_before_separating(tmp_path, fake_demucs, mine):
+    with pytest.raises(ValueError, match="WAV o FLAC"):
+        export_guitar(mine, tmp_path / "guitarra.mp3")
+    before = mine.read_bytes()
+    with pytest.raises(ValueError, match="propia canción"):
+        export_guitar(mine, tmp_path / "." / "mia.wav")
+    assert mine.read_bytes() == before and fake_demucs == []

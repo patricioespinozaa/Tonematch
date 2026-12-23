@@ -1,0 +1,52 @@
+"""Separate the guitar with Demucs. The only module that knows its API.
+
+Demucs and PyTorch are optional and heavy, so they are imported only when a song is
+separated.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from tonematch.separation.stem import SeparationError, Stem
+
+MODEL = "htdemucs_6s"  # the only Demucs model with a guitar track
+SOURCE = "guitar"
+# No random time shift: the same song always gives the same guitar.
+SHIFTS = 0
+
+INSTALL_HINT = (
+    "Para separar canciones hace falta Demucs 4.1 o posterior. "
+    'Instálalo con: pip install -e ".[separate]"'
+)
+
+
+def separate_guitar(path: Path) -> Stem:
+    """Return the guitar of the song at `path`, in stereo.
+
+    The first call downloads the model. Raises `SeparationError` if Demucs is missing, the
+    model cannot be loaded or the song cannot be read.
+    """
+    try:
+        from demucs.api import LoadAudioError, Separator
+    except ImportError as exc:
+        raise SeparationError(INSTALL_HINT) from exc
+
+    try:
+        separator = Separator(model=MODEL, shifts=SHIFTS, progress=True)
+    # Loading downloads files, so it fails in many ways: network, disk, damaged file.
+    except Exception as exc:
+        raise SeparationError(
+            f"No se pudo cargar el modelo {MODEL} de Demucs ({exc}). "
+            "La primera vez hace falta conexión a internet para descargarlo."
+        ) from exc
+
+    try:
+        _, stems = separator.separate_audio_file(path)
+    except LoadAudioError as exc:
+        raise SeparationError(f"{path.name}: no se pudo leer la canción ({exc}).") from exc
+    except (RuntimeError, MemoryError) as exc:  # PyTorch reports a full memory as RuntimeError
+        raise SeparationError(f"{path.name}: falló la separación ({exc}).") from exc
+    return Stem(np.asarray(stems[SOURCE].cpu(), dtype=np.float32).T, separator.samplerate)
