@@ -6,11 +6,11 @@ import { initSongSave, renderSongSave, resetSongSave } from "./songs.js";
 import { BANDS, state } from "./state.js";
 
 /* Show a comparison just made and keep it as a take. `song` is the sheet it started from. */
-export function openReport(report, song, live = false) {
+export function openReport(report, song, learnable = true) {
   state.report = report;
   state.applied = new Set();
   state.song = song;
-  state.takeId = saveTake(report, live);
+  state.takeId = saveTake(report, learnable);
   renderReport();
   location.hash = "#informe";
 }

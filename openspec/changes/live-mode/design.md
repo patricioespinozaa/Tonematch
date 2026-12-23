@@ -17,7 +17,7 @@ as the report.
 ```
 input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/live.py ─▶ service.compare_live
                                ▲                                              │
-                               └── signal, peak, clipped, report (JSON) ◀─────┘
+                               └── signal, what is heard, report (JSON) ◀─────┘
 ```
 
 - `service.load_target` analyzes the references once. `run_comparison` uses it too.
@@ -30,7 +30,7 @@ input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/l
 | endpoint | input | output | errors |
 |---|---|---|---|
 | `POST /api/live/start` | the reference fields of `/api/compare` | `{session, window_s, needed_s}` | 400, 403 |
-| `POST /api/live/update?session=…&rate=…` | mono PCM, 16 bits, little endian | `{signal_s, peak_db, clipped, report}`; `report` is null until there is enough guitar | 400, 403, 404, 413 |
+| `POST /api/live/update?session=…&rate=…` | mono PCM, 16 bits, little endian | `{signal_s, heard, report}`; `heard` is `guitar`, `nothing`, `low`, `clipped` or `steady`, and `report` is null until there is enough guitar | 400, 403, 404, 413 |
 
 `report` is the usual JSON report, with `sources.mine` = "En vivo". Its version does not change.
 
@@ -40,8 +40,10 @@ input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/l
 |---|---|---|
 | window | 20 s | a comparison takes about 1 s, half of the time between updates |
 | guitar needed | 8 s | see the table |
-| no signal | peak below −50 dB in the last 2 s | above the noise of an interface, below a soft take |
-| what was played | from the first note to 3 s after the last one, or while it sounds within 12 dB of the notes | hum has no notes; with a lot of gain few notes stand out, but the level stays |
+| no signal | peak below −50 dB in the window | above the noise of an interface, below a soft take |
+| what was played | within 20 dB of the loudest 5 % of the window | leaves out pauses and hum; notes are not counted because with a lot of gain few stand out |
+| constant sound | the level varies less than 1 dB | synthetic hum and hiss vary 0.3–0.4 dB, and the riff with the most gain 2 dB |
+| clipping | full scale in the last 4 s | an update takes up to 3 s, so none is missed, and the message goes away after lowering the gain |
 
 Synthetic riffs compared with another take of the same riff, 8 pairs per row and gain setting:
 
@@ -81,7 +83,7 @@ view gets a ghost button, "Tocar en vivo".
 | 2 | Send the whole window each time | send only what is new | the server keeps no audio; 2 MB to the same computer is nothing |
 | 3 | A button after each change | detect the change | a change of passage looks like a change of knob |
 | 4 | Forget the patch values after the first change | ask what was moved | the view would give wrong values if the answer were wrong |
-| 5 | Do not learn the calibration from live takes | mark each change | knobs move without a mark |
+| 5 | Do not learn the calibration from live takes, nor from the last take once a knob moved in the live view | mark each change | knobs move without a mark |
 | 6 | Use the loudest channel of the input | average them | the average hides clipping and adds noise |
 | 7 | Show two changes at most | show all | the report recommends one or two at a time |
 
@@ -89,4 +91,6 @@ view gets a ghost button, "Tocar en vivo".
 
 - [Playing another passage gives other suggestions] → the view asks for the same passage, and the
   comparison already warns about another register.
+- [Loud hum that varies, or a room microphone, can count as guitar] → the view names the input, and
+  stops listening when it is unplugged instead of using another one.
 - [Not tried with a real interface] → checked with a simulated input; the musician has to confirm it.

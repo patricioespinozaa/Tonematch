@@ -2,20 +2,27 @@
    The browser only keeps the last seconds and sends them; the server measures them. */
 import { $, el } from "./dom.js";
 import { nf0, nf1 } from "./format.js";
+import { forgetLearning } from "./history.js";
 import { changeTitle, kpi, openReport, renderDiverging, renderWarnings } from "./report.js";
 import { state } from "./state.js";
 import { appendTarget, targetKey } from "./target.js";
 
 const UPDATE_MS = 2000;
 const MAX_CHANGES = 2; // the report asks to apply one or two at a time
-const LOW_PEAK_DB = -30;
+const HEARD = { // what to do when it is not just guitar
+  nothing: "No oigo la guitarra. Revisa el cable y la entrada elegida.",
+  low: "La señal llega muy baja. Sube la ganancia de la interfaz de audio.",
+  clipped: "La entrada se satura. Baja la ganancia de la interfaz de audio.",
+  steady: "Oigo un sonido constante, como un zumbido. Toca el pasaje de la referencia.",
+};
 const UNPLUGGED = "Se desconectó la entrada de audio. Conéctala y vuelve a empezar.";
 const LOST = "No hay conexión con tonematch. ¿Sigue abierta la terminal con `tonematch serve`?";
 
 let live = null; // open session: { id, window_s, needed_s, song, stream, context, chunks, round }
 let starting = false;
 let last = null; // last update that had a report: { report, song }
-let lastKey = ""; // target of `last` and `before`
+let moved = false; // a knob moved: the patch no longer says where they are
+let targetSeen = ""; // target of `last`, `before` and `moved`
 let before = null; // distance before the last change on the pedal
 
 /* ---------- Capture ---------- */
@@ -33,7 +40,8 @@ async function openInput(session) {
     session.stream = await askInput(deviceId);
   } catch (err) {
     if (!deviceId || !["OverconstrainedError", "NotFoundError"].includes(err.name)) throw err;
-    session.stream = await askInput(""); // the chosen one was unplugged: use the default
+    await listInputs(""); // never use another one without saying so: it could be a microphone
+    throw new Error("La entrada elegida ya no está conectada. Elige otra y vuelve a empezar.");
   }
   session.context = new AudioContext();
   await session.context.audioWorklet.addModule("/js/live-worklet.js");
@@ -55,13 +63,12 @@ function closeInput(session) {
   session.context?.close();
 }
 
-async function listInputs(session) {
+async function listInputs(used) {
   const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
-  const used = session.stream.getAudioTracks()[0].getSettings().deviceId;
   $("#live-input").replaceChildren(...inputs.map((d, i) =>
     el("option", { value: d.deviceId }, d.label || `Entrada ${i + 1}`)));
   if (inputs.some((d) => d.deviceId === used)) $("#live-input").value = used;
-  $("#live-input-field").hidden = inputs.length < 2;
+  $("#live-input-field").hidden = !inputs.length;
 }
 
 function samples16(chunks) {
@@ -91,8 +98,8 @@ function explain(err) {
 async function start() {
   if (starting || live) return;
   starting = true;
+  forgetOldTarget();
   last = before = null;
-  lastKey = targetKey();
   showError("");
   renderLive();
   const session = { chunks: [], round: 0 };
@@ -103,7 +110,7 @@ async function start() {
     session.song = appendTarget(form);
     Object.assign(session, await answer(await fetch("/api/live/start", { method: "POST", body: form })));
     session.chunks = [];
-    await listInputs(session);
+    await listInputs(session.stream.getAudioTracks()[0].getSettings().deviceId);
     if (location.hash !== "#vivo") return closeInput(session); // the user left meanwhile
     if (session.stream.getAudioTracks()[0].readyState === "ended") throw new Error(UNPLUGGED);
     live = session;
@@ -133,20 +140,30 @@ async function loop(session) {
     if (!session.chunks.length) continue;
     const { round } = session;
     try {
-      const query = new URLSearchParams({ session: session.session, rate: session.context.sampleRate, moved: Number(round > 0) });
+      const query = new URLSearchParams({ session: session.session, rate: session.context.sampleRate, moved: Number(moved) });
       const update = await answer(await fetch(`/api/live/update?${query}`, { method: "POST", body: samples16(session.chunks) }));
       // What arrives after a change on the pedal still describes the previous sound.
-      if (live === session && round === session.round) show(update, session, round);
+      if (live === session && round === session.round) show(update, session);
     } catch (err) {
       if (live === session) stop(explain(err));
     }
   }
 }
 
+/* What is known only holds for the references and the patch it was compared with. */
+function forgetOldTarget() {
+  if (targetSeen === targetKey()) return;
+  targetSeen = targetKey();
+  last = before = null;
+  moved = false;
+}
+
 /* Forget what was played before moving a knob: it no longer describes the sound. */
 function restart() {
   before = last ? last.report.summary.distance_db : before;
   last = null;
+  moved = true;
+  forgetLearning(state.refs.map((f) => f.name));
   live.chunks = [];
   live.round++;
   setStatus("Toca otra vez el mismo pasaje.");
@@ -166,21 +183,19 @@ function showError(text) {
   $("#live-error-text").textContent = text;
 }
 
-function show(update, session, round) {
+function show(update, session) {
   setProgress(update.signal_s / session.needed_s);
-  if (update.clipped) setStatus("La entrada se satura. Baja la ganancia de la interfaz de audio.");
-  else if (update.signal_s === 0) setStatus("No oigo la guitarra. Revisa el cable y la entrada elegida.");
+  if (HEARD[update.heard]) setStatus(HEARD[update.heard]);
   else if (!update.report) setStatus(`Sigue tocando: llevas ${nf0.format(update.signal_s)} de ${nf0.format(session.needed_s)} segundos.`);
-  else if (update.peak_db < LOW_PEAK_DB) setStatus("La señal llega muy baja. Sube la ganancia de la interfaz de audio.");
   else setStatus("Comparando lo último que tocaste.");
   if (!update.report) return;
   // After moving a knob the sheet no longer says what the pedal has.
-  last = { report: update.report, song: round ? null : session.song };
+  last = { report: update.report, song: moved ? null : session.song };
   renderLive();
 }
 
 export function renderLive() {
-  if (!live && lastKey !== targetKey()) last = before = null; // it was compared with something else
+  if (!live) forgetOldTarget();
   const hasRefs = state.refs.length > 0;
   $("#live-empty").hidden = hasRefs;
   $("#live-panel").hidden = !hasRefs;
@@ -200,7 +215,7 @@ export function renderLive() {
     kpi("Distancia de tono", el("span", {}, nf1.format(summary.distance_db), " ", el("small", {}, "dB"))),
     before == null ? null : kpi("Antes del último cambio", el("span", {}, nf1.format(before), " ", el("small", {}, "dB"))),
   ].filter(Boolean));
-  $("#live-moved").hidden = before == null;
+  $("#live-moved").hidden = !moved;
   renderWarnings($("#live-warnings"), last.report);
   $("#live-changes").replaceChildren(...suggestions.slice(0, MAX_CHANGES).map((s) =>
     el("li", { class: "stack-xs" }, changeTitle(s), s.device ? el("p", { class: "sugg__device" }, s.device.text) : null)));
@@ -210,7 +225,7 @@ export function renderLive() {
 
 function openLast() {
   if (state.report === last.report) location.hash = "#informe"; // already open, with its marks
-  else openReport(last.report, last.song, true);
+  else openReport(last.report, last.song, false);
 }
 
 export function initLive() {

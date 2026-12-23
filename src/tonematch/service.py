@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -40,7 +39,7 @@ class Segment:
 LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
 LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
 LIVE_MIN_PEAK_DB = -50.0  # below this, the input is noise from the interface
-LIVE_RECENT_S = 2.0  # the level is the one of the last update, so it reacts to the gain
+LIVE_RECENT_S = 4.0  # clipping is looked for since the previous update, so it follows the gain
 CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
 
 FULL_SEGMENT = Segment()  # no trimming: the whole file
@@ -104,11 +103,13 @@ class Target:
 
 @dataclass(frozen=True)
 class LiveUpdate:
-    """What is heard now. `comparison` is None until there is enough guitar."""
+    """What is heard now. `comparison` is None until there is enough guitar.
+
+    `heard` is "guitar", "nothing", "low", "clipped" or "steady" (a constant sound, like hum).
+    """
 
     signal_s: float
-    peak_db: float | None  # None: digital silence
-    clipped: bool
+    heard: str
     comparison: ComparisonResult | None
 
 
@@ -193,21 +194,21 @@ def compare_live(
     calibration: Calibration | None = None,
 ) -> LiveUpdate:
     """Compare the last seconds played with the target. `samples` is mono in [-1, 1]."""
-    recent = samples[-int(LIVE_RECENT_S * sample_rate) :]
-    peak = float(np.abs(recent).max()) if len(recent) else 0.0
-    peak_db = 20 * math.log10(peak) if peak > 0 else None
-    clipped = peak >= CLIP_LEVEL
-    if peak_db is None or peak_db < LIVE_MIN_PEAK_DB:
-        return LiveUpdate(0.0, peak_db, clipped, None)
+    if not len(samples) or np.abs(samples).max() < 10 ** (LIVE_MIN_PEAK_DB / 20):
+        return LiveUpdate(0.0, "nothing", None)
+    clipped = np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL
     y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]
-    y, signal_s = played_part(y, DEFAULT_SAMPLE_RATE)
+    part, signal_s, steady = played_part(y, DEFAULT_SAMPLE_RATE)
+    if steady or not signal_s:
+        return LiveUpdate(0.0, "steady" if steady else "low", None)
+    heard = "clipped" if clipped else "guitar"
     if signal_s < LIVE_NEEDED_S:
-        return LiveUpdate(signal_s, peak_db, clipped, None)
+        return LiveUpdate(signal_s, heard, None)
     result = _finish(
-        analyze(y, DEFAULT_SAMPLE_RATE), target.references, calibration, None, target.patch
+        analyze(part, DEFAULT_SAMPLE_RATE), target.references, calibration, None, target.patch
     )
     result.song = target.song
-    return LiveUpdate(signal_s, peak_db, clipped, result)
+    return LiveUpdate(signal_s, heard, result)
 
 
 def run_comparison(

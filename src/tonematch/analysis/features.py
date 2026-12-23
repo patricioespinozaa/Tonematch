@@ -34,9 +34,10 @@ BANDS: dict[str, tuple[float, float]] = {
     "presence": (5000.0, 10000.0),
 }
 ANALYSIS_RANGE = (80.0, 10000.0)
-BEFORE_NOTE_S = 0.1  # keeps the attack of the first note
-LAST_NOTE_S = 3.0  # how long the last note is followed, before what is left is only hum
-PLAYED_DB = -12.0  # relative to the notes: louder than this is guitar, not hum
+# Guitar on an open input (F0006).
+PLAYED_MIN_DB = -45.0  # RMS of a frame; a take recorded with a normal gain is far above
+PLAYED_RANGE_DB = 20.0  # below the loudest frames by more than this: a pause or hum
+STEADY_DB = 1.0  # hum and hiss vary less than this; playing, 2 dB or more
 
 
 class AnalysisError(Exception):
@@ -92,26 +93,22 @@ class ToneProfile:
         return d
 
 
-def played_part(samples: np.ndarray, sample_rate: int) -> tuple[np.ndarray, float]:
-    """Return the audio from the first note to the end of the last one, and its seconds of sound.
+def played_part(samples: np.ndarray, sample_rate: int) -> tuple[np.ndarray, float, bool]:
+    """Return the part with guitar, its seconds of sound and whether it is a constant sound.
 
-    Meant for an open input, where the hum of the pedal goes on when nobody plays. Hum and hiss
-    have no notes, so alone they give 0 seconds.
+    Meant for an open input, where the hum of the pedal goes on when nobody plays. It looks at
+    the level and not at the notes, because with a lot of gain few notes stand out.
     """
     y = np.asarray(samples, dtype=np.float64)
-    onset_s = analyze_dynamics(y, sample_rate)[1] if np.any(y) else []
-    if not len(onset_s):
-        return y[:0], 0.0
-    rms = frame_rms(frame_signal(y, N_FFT, HOP))
-    first = max(0, int((onset_s[0] - BEFORE_NOTE_S) * sample_rate / HOP))
-    last = int((onset_s[-1] + LAST_NOTE_S) * sample_rate / HOP)
-    # With a lot of gain few notes stand out, so what sounds as loud as them also counts.
-    level = np.median(rms[first : last + 1]) * 10 ** (PLAYED_DB / 20)
-    played = np.flatnonzero(rms > level)
-    first, last = min(first, played[0]), max(last, played[-1])
-    part = y[first * HOP : last * HOP + N_FFT]
-    active = active_mask(rms[first : last + 1])
-    return part, float(active.mean()) * len(part) / sample_rate
+    level = 20 * np.log10(frame_rms(frame_signal(y, N_FFT, HOP)) + 1e-9)
+    # The 95th percentile ignores a click, and is guitar as soon as there is 1 s of it in 20.
+    loud = level > max(PLAYED_MIN_DB, np.percentile(level, 95) - PLAYED_RANGE_DB)
+    where = np.flatnonzero(loud)
+    if not len(where):
+        return y[:0], 0.0, False
+    low, high = np.percentile(level[loud], [5, 95])
+    part = y[where[0] * HOP : where[-1] * HOP + N_FFT]
+    return part, len(where) * HOP / sample_rate, bool(high - low < STEADY_DB)
 
 
 def analyze(samples: np.ndarray, sample_rate: int) -> ToneProfile:

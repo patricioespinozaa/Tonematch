@@ -65,7 +65,7 @@ def test_updates_until_there_is_a_report(base_url, reference):
 def test_silence_is_not_an_error(base_url, reference):
     status, data = update(base_url, start(base_url, reference), np.zeros(SR))
     assert status == 200
-    assert data == {"signal_s": 0.0, "peak_db": None, "clipped": False, "report": None}
+    assert data == {"signal_s": 0.0, "heard": "nothing", "report": None}
 
 
 @pytest.mark.parametrize("rate", ["", "x", "0", "1000000", "-44100", "²"])

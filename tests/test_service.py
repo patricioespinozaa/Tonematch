@@ -120,18 +120,45 @@ def _hum(seconds, level=0.01):
     return level * np.sin(2 * np.pi * 50 * t) + hiss
 
 
-@pytest.mark.parametrize("level", [1e-4, 0.01, 0.05])
-def test_live_ignores_hum_without_guitar(level):
+@pytest.mark.parametrize(
+    ("level", "heard"), [(1e-4, "nothing"), (0.005, "low"), (0.01, "steady"), (0.05, "steady")]
+)
+def test_live_ignores_hum_without_guitar(level, heard):
     update = compare_live(_hum(20, level), SR, _live_target())
-    assert update.signal_s == 0
-    assert update.comparison is None
+    assert (update.signal_s, update.heard, update.comparison) == (0, heard, None)
+
+
+def test_live_touching_the_strings_does_not_turn_the_hum_into_guitar():
+    hum = _hum(20)
+    hum[10 * SR] += 0.3
+    assert compare_live(hum, SR, _live_target()).heard == "steady"
 
 
 def test_live_does_not_count_the_hum_after_playing():
     y = 0.5 * performance("riff", seed=1, seconds=4)
     update = compare_live(np.concatenate([y, _hum(14, 0.005)]), SR, _live_target())
-    assert 3 < update.signal_s < 7.5
+    assert 3 < update.signal_s < 6
     assert update.comparison is None
+
+
+@pytest.mark.parametrize("pause_s", [0, 3, 6])
+def test_live_keeps_what_was_played_during_a_pause(pause_s):
+    y = np.concatenate([0.5 * performance("riff", seed=1, seconds=10), np.zeros(pause_s * SR)])
+    update = compare_live(y, SR, _live_target())
+    assert update.heard == "guitar"
+    assert update.comparison is not None
+
+
+@pytest.mark.parametrize("pattern", ["riff", "chords"])
+def test_live_hears_a_guitar_with_a_lot_of_gain(pattern):
+    y = Amp(drive_db=24)(performance(pattern, seed=1, seconds=10))
+    assert compare_live(0.5 * y / np.abs(y).max(), SR, _live_target()).comparison is not None
+
+
+def test_live_note_at_the_end_of_silence():
+    y = np.zeros(20 * SR)
+    y[-300:] = 0.5
+    assert compare_live(y, SR, _live_target()).comparison is None
 
 
 def test_live_uses_only_the_last_window():
@@ -149,9 +176,9 @@ def test_live_accepts_the_rate_of_the_browser():
 def test_live_clipping_is_the_one_of_the_last_seconds():
     y = 0.5 * performance("riff", seed=1, seconds=6)
     y[SR] = 1.0
-    assert not compare_live(y, SR, _live_target()).clipped
+    assert compare_live(y, SR, _live_target()).heard == "guitar"
     y[-SR] = 1.0
-    assert compare_live(y, SR, _live_target()).clipped
+    assert compare_live(y, SR, _live_target()).heard == "clipped"
 
 
 def test_target_after_moving_a_knob_forgets_the_values():

@@ -78,7 +78,6 @@ def _payload(update: LiveUpdate, session: Session) -> dict:
     sources = {"mine": SOURCE_NAME, "reference": session.reference_names}
     return {
         "signal_s": round(update.signal_s, 1),
-        "peak_db": None if update.peak_db is None else round(update.peak_db, 1),
-        "clipped": update.clipped,
+        "heard": update.heard,
         "report": to_dict(update.comparison, sources) if update.comparison else None,
     }
