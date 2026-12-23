@@ -32,7 +32,19 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024  # 200 MB in total per comparison
 ALLOWED_SUFFIXES = {".wav", ".flac", ".ogg", ".mp3"}
-STATIC_FILES = {"/": "index.html", "/app.js": "app.js", "/app.css": "app.css"}
+# URL → file in `static/`. A new view module must be added here.
+STATIC_FILES = {
+    "/": "index.html",
+    "/app.css": "app.css",
+    "/app.js": "app.js",
+    "/js/dom.js": "js/dom.js",
+    "/js/format.js": "js/format.js",
+    "/js/history.js": "js/history.js",
+    "/js/iterations.js": "js/iterations.js",
+    "/js/report.js": "js/report.js",
+    "/js/state.js": "js/state.js",
+    "/js/upload.js": "js/upload.js",
+}
 
 
 class BadRequest(Exception):
@@ -40,7 +52,7 @@ class BadRequest(Exception):
 
 
 def _static(name: str) -> bytes:
-    return resources.files("tonematch.web").joinpath("static", name).read_bytes()
+    return resources.files("tonematch.web").joinpath("static", *name.split("/")).read_bytes()
 
 
 def _safe_name(filename: str | None, fallback: str) -> str:

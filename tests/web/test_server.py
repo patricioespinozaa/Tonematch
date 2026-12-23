@@ -5,6 +5,7 @@ import threading
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -14,6 +15,7 @@ from tests.conftest import SR, chord_like
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import performance
 from tonematch.recommend.calibration import Calibration
+from tonematch.web import server
 from tonematch.web.server import make_server
 
 
@@ -24,12 +26,12 @@ def calibration_path(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def base_url(calibration_path):
-    server = make_server(port=0, calibration_path=calibration_path)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    http_server = make_server(port=0, calibration_path=calibration_path)
+    thread = threading.Thread(target=http_server.serve_forever, daemon=True)
     thread.start()
-    yield f"http://127.0.0.1:{server.server_address[1]}"
-    server.shutdown()
-    server.server_close()
+    yield f"http://127.0.0.1:{http_server.server_address[1]}"
+    http_server.shutdown()
+    http_server.server_close()
 
 
 def _wav(tmp_path, name, samples):
@@ -73,6 +75,17 @@ def test_index_and_assets_are_served(base_url):
         with urllib.request.urlopen(base_url + path) as res:
             assert res.status == 200
             assert ctype in res.headers["Content-Type"]
+
+
+def test_every_script_module_is_served(base_url):
+    """A module missing from the allowlist would leave the whole page without scripts."""
+    static = Path(server.__file__).parent / "static"
+    modules = [p.relative_to(static).as_posix() for p in static.rglob("*.js")]
+    assert "js/upload.js" in modules
+    for name in modules:
+        with urllib.request.urlopen(f"{base_url}/{name}") as res:
+            assert "javascript" in res.headers["Content-Type"]
+            assert res.read() == (static / name).read_bytes()
 
 
 def test_unknown_path_is_404(base_url):

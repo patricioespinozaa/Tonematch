@@ -50,7 +50,8 @@ there and to this table.
 | `service.py` | the "compare" use case and learning, and the song sheets, shared by CLI, web and evaluation | format or know about HTTP |
 | `cli.py` | analyze, compare, calibrate, catalog, song, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`), static files | analyze; listen outside 127.0.0.1 |
-| `web/static/` | interface (HTML/CSS/JS without a build) | compute measurements (it only shows the report) |
+| `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute measurements (it only shows the report) |
+| `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`) | import another view, except `upload.js`, which opens the report |
 
 ## Decision flow (F0009)
 
