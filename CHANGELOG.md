@@ -20,10 +20,14 @@ Changes that a user of ToneMatch can notice. The format follows
 - `tonematch advise` asks an LLM for a plan from a report, your patch and, if you
   want, a song sheet. It needs your own API key and sends those data to Anthropic,
   never audio. `--dry-run` shows them first (F0004).
+- Compare from a song sheet with `compare --song` or in the web interface, and save
+  to it the changes you applied. `tonematch song apply` also saves the knobs of your
+  amp. The previous sheet stays in a `.bak` file (F0013).
 
 ### Changed
 
 - JSON report 0.4: adds `device` and `value_db` (F0002).
+- JSON report 0.5: adds `song` (F0013).
 
 ### Fixed
 
