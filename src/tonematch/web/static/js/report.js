@@ -6,11 +6,11 @@ import { initSongSave, renderSongSave, resetSongSave } from "./songs.js";
 import { BANDS, state } from "./state.js";
 
 /* Show a comparison just made and keep it as a take. `song` is the sheet it started from. */
-export function openReport(report, song) {
+export function openReport(report, song, live = false) {
   state.report = report;
   state.applied = new Set();
   state.song = song;
-  state.takeId = saveTake(report);
+  state.takeId = saveTake(report, live);
   renderReport();
   location.hash = "#informe";
 }
@@ -28,10 +28,7 @@ export function renderReport() {
       refs.length > 1 ? `Referencia (mediana de ${refs.length}): ` : "Referencia: ",
       el("span", { class: "mono" }, refs.join(", "))));
 
-  $("#warnings").replaceChildren(...(r.warnings || []).map((w) =>
-    el("div", { class: "card card--warn", role: "status" },
-      el("span", { class: "warn__icon" }, svg('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>', 20)),
-      el("p", {}, w))));
+  renderWarnings($("#warnings"), r);
 
   const s = r.summary;
   const distance = s.distance_db ?? s.mean_abs_db;
@@ -58,6 +55,13 @@ export function renderReport() {
       + Object.entries(cal.scales_db_per_10).map(([k, v]) => `${k} ${nf1.format(v)} dB/10 pts`).join(" · ")
       + (Object.keys(cal.learned_now || {}).length ? " · actualizado con esta toma" : "")
     : "Escalas por defecto (1,5 dB cada 10 puntos). Marca \"Aplicado\" en las perillas que muevas: la próxima toma ajusta la calibración a tu equipo.";
+}
+
+export function renderWarnings(node, r) {
+  node.replaceChildren(...(r.warnings || []).map((w) =>
+    el("div", { class: "card card--warn", role: "status" },
+      el("span", { class: "warn__icon" }, svg('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>', 20)),
+      el("p", {}, w))));
 }
 
 export function kpi(label, value, text = false) {

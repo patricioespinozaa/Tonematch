@@ -4,6 +4,8 @@ from scipy.io import wavfile
 
 from tonematch.analysis.features import analyze
 from tonematch.audio.io import resample
+from tonematch.catalog.loader import load_catalog
+from tonematch.catalog.patch import PatchBlock
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
@@ -12,6 +14,7 @@ from tonematch.service import (
     LIVE_WINDOW_S,
     LearnInput,
     Segment,
+    SongStart,
     Target,
     compare_arrays,
     compare_live,
@@ -111,23 +114,50 @@ def _live_target():
     return Target([ref], None, None)
 
 
-def test_live_ignores_the_noise_of_the_interface():
-    noise = np.random.default_rng(0).normal(0, 1e-4, 12 * SR)
-    update = compare_live(noise, SR, _live_target())
+def _hum(seconds, level=0.01):
+    t = np.arange(seconds * SR) / SR
+    hiss = np.random.default_rng(0).normal(0, level / 10, len(t))
+    return level * np.sin(2 * np.pi * 50 * t) + hiss
+
+
+@pytest.mark.parametrize("level", [1e-4, 0.01, 0.05])
+def test_live_ignores_hum_without_guitar(level):
+    update = compare_live(_hum(20, level), SR, _live_target())
     assert update.signal_s == 0
     assert update.comparison is None
 
 
+def test_live_does_not_count_the_hum_after_playing():
+    y = 0.5 * performance("riff", seed=1, seconds=4)
+    update = compare_live(np.concatenate([y, _hum(14, 0.005)]), SR, _live_target())
+    assert 3 < update.signal_s < 7.5
+    assert update.comparison is None
+
+
 def test_live_uses_only_the_last_window():
-    y = performance("riff", seed=1, seconds=12)
-    old = np.random.default_rng(0).normal(0, 0.2, 15 * SR)
-    # 12 s of guitar after noise that is out of the window except for its last 8 s.
-    update = compare_live(np.concatenate([old, y]), SR, _live_target())
-    assert update.comparison.mine.duration_s == pytest.approx(LIVE_WINDOW_S, abs=0.01)
+    y = performance("riff", seed=1, seconds=30)
+    update = compare_live(y, SR, _live_target())
+    assert update.comparison.mine.duration_s == pytest.approx(LIVE_WINDOW_S, abs=1)
 
 
-def test_live_accepts_the_rate_of_the_browser_and_reports_clipping():
+def test_live_accepts_the_rate_of_the_browser():
     y = resample(performance("riff", seed=1, seconds=12), SR, 48_000)
-    update = compare_live(y / np.abs(y).max(), 48_000, _live_target())
-    assert update.clipped
-    assert update.comparison.mine.duration_s == pytest.approx(12, abs=0.01)
+    update = compare_live(y, 48_000, _live_target())
+    assert update.comparison.mine.duration_s == pytest.approx(12, abs=1)
+
+
+def test_live_clipping_is_the_one_of_the_last_seconds():
+    y = 0.5 * performance("riff", seed=1, seconds=6)
+    y[SR] = 1.0
+    assert not compare_live(y, SR, _live_target()).clipped
+    y[-SR] = 1.0
+    assert compare_live(y, SR, _live_target()).clipped
+
+
+def test_target_after_moving_a_knob_forgets_the_values():
+    patch = [PatchBlock(load_catalog().find_effect("MS 800"), {"MID": 40})]
+    song = SongStart("x.json", "X", "Y", "p", patch)
+    moved = Target([], patch, song).after_a_change()
+    assert [(b.effect.name, b.values) for b in moved.patch] == [("MS 800", {})]
+    assert moved.song is None
+    assert Target([], None, None).after_a_change().patch is None

@@ -36,8 +36,8 @@ def start(base_url, reference, fields=None):
     return data["session"]
 
 
-def update(base_url, session, samples, rate=SR, headers=None):
-    query = urllib.parse.urlencode({"session": session, "rate": rate})
+def update(base_url, session, samples, rate=SR, headers=None, **more):
+    query = urllib.parse.urlencode({"session": session, "rate": rate, **more})
     pcm = (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
     return call(f"{base_url}/api/live/update?{query}", pcm, headers)
 
@@ -55,6 +55,11 @@ def test_updates_until_there_is_a_report(base_url, reference):
     report = data["report"]
     assert report["sources"] == {"mine": "En vivo", "reference": ["orig.wav"]}
     assert report["suggestions"][0]["device"]["text"].startswith("MS 800 · Middle: 40 → ")
+
+    # Once a knob was moved, where it is now is not known.
+    text = update(base_url, session, mine, moved=1)[1]["report"]["suggestions"][0]["device"]["text"]
+    assert text.startswith("MS 800 · ")
+    assert "40" not in text
 
 
 def test_silence_is_not_an_error(base_url, reference):

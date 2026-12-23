@@ -68,7 +68,10 @@ class LiveSessions:
         if not (rate.isascii() and rate.isdigit() and low <= int(rate) <= high) or len(body) % 2:
             raise LiveError("No se entendió el audio de la entrada.")
         samples = np.frombuffer(body, dtype="<i2").astype(np.float32) / 32768
-        return _payload(compare_live(samples, int(rate), session.target, calibration), session)
+        target = session.target
+        if query.get("moved") == "1":
+            target = target.after_a_change()
+        return _payload(compare_live(samples, int(rate), target, calibration), session)
 
 
 def _payload(update: LiveUpdate, session: Session) -> dict:

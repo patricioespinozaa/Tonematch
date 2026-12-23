@@ -36,6 +36,6 @@ None.
 ## Impact
 
 - **New code:** `web/live.py`, `js/live.js`, `js/live-worklet.js`, `js/target.js`.
-- **Modified code:** `service.py`, `audio/io.py`, `analysis/features.py` (`active_seconds`),
+- **Modified code:** `service.py`, `audio/io.py`, `analysis/features.py` (`played_part`),
   `web/server.py` and the upload and report views, which now share code with the new one.
 - **Dependencies:** none. The measurements and the suggestions do not change.

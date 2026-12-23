@@ -14,11 +14,13 @@ export function storeHistory(h) {
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(-200))); } catch { /* no storage: memory only */ }
 }
 
-export function saveTake(report) {
+/* `live`: it comes from the live mode (F0006). */
+export function saveTake(report, live = false) {
   const h = loadHistory();
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   h.push({
     id,
+    live,
     refKey: refKey(report),
     references: report.sources.reference,
     mine: report.sources.mine,
@@ -57,6 +59,8 @@ export function learnPayload(refNames) {
   const key = refKeyFromNames(refNames);
   const takes = loadHistory().filter((t) => t.refKey === key && t.mine_curve);
   const last = takes[takes.length - 1];
+  // In the live mode knobs move without a mark, so nothing can be learned from there.
+  if (last?.live) return null;
   if (!last || !last.applied || !last.applied.length) return null;
   const moves = last.applied.map((i) => last.moves[i]).filter(Boolean);
   const points = (m) => m.learn_points !== undefined ? m.learn_points : learnPoints(m); // takes from before 0.4

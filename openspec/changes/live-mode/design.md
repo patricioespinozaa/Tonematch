@@ -40,7 +40,8 @@ input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/l
 |---|---|---|
 | window | 20 s | a comparison takes about 1 s, half of the time between updates |
 | guitar needed | 8 s | see the table |
-| no signal | peak below −50 dB | above the noise of an interface, below a soft take |
+| no signal | peak below −50 dB in the last 2 s | above the noise of an interface, below a soft take |
+| what was played | from the first note to 3 s after the last one, or while it sounds within 12 dB of the notes | hum has no notes; with a lot of gain few notes stand out, but the level stays |
 
 Synthetic riffs compared with another take of the same riff, 8 pairs per row and gain setting:
 
@@ -79,7 +80,10 @@ view gets a ghost button, "Tocar en vivo".
 | 1 | Capture in the browser | `sounddevice` in Python | no new dependency, and the browser asks for permission and lists the inputs |
 | 2 | Send the whole window each time | send only what is new | the server keeps no audio; 2 MB to the same computer is nothing |
 | 3 | A button after each change | detect the change | a change of passage looks like a change of knob |
-| 4 | Show two changes at most | show all | the report recommends one or two at a time |
+| 4 | Forget the patch values after the first change | ask what was moved | the view would give wrong values if the answer were wrong |
+| 5 | Do not learn the calibration from live takes | mark each change | knobs move without a mark |
+| 6 | Use the loudest channel of the input | average them | the average hides clipping and adds noise |
+| 7 | Show two changes at most | show all | the report recommends one or two at a time |
 
 ## Risks / Trade-offs
 

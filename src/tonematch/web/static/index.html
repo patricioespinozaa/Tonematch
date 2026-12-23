@@ -294,6 +294,7 @@
       </div>
 
       <div id="live-result" class="stack-lg" hidden>
+        <div id="live-warnings" class="stack-sm"></div>
         <div class="stack-sm">
           <div class="kpis" id="live-kpis"></div>
           <p class="muted small">Menos de 1 dB de diferencia puede deberse a cómo tocaste, no a la perilla.</p>
@@ -304,6 +305,7 @@
             <button type="button" class="btn btn--ghost" id="btn-live-report">Ver informe completo</button>
           </div>
           <ol class="live-changes" id="live-changes"></ol>
+          <p class="muted small" id="live-moved" hidden>Los cambios se cuentan desde donde están ahora las perillas.</p>
           <p id="live-none" hidden>No hay nada que cambiar con las perillas.</p>
         </section>
         <section class="card stack" aria-labelledby="h-bandas-vivo">

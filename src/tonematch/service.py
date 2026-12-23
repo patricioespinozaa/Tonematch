@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 from tonematch.analysis.compare import ToneDiff, compare
-from tonematch.analysis.features import AnalysisError, ToneProfile, active_seconds, analyze
+from tonematch.analysis.features import AnalysisError, ToneProfile, analyze, played_part
 from tonematch.audio.io import DEFAULT_SAMPLE_RATE, load_audio, resample
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
@@ -40,6 +40,7 @@ class Segment:
 LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
 LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
 LIVE_MIN_PEAK_DB = -50.0  # below this, the input is noise from the interface
+LIVE_RECENT_S = 2.0  # the level is the one of the last update, so it reacts to the gain
 CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
 
 FULL_SEGMENT = Segment()  # no trimming: the whole file
@@ -94,6 +95,11 @@ class Target:
     references: list[ToneProfile]
     patch: list[PatchBlock] | None
     song: SongStart | None
+
+    def after_a_change(self) -> Target:
+        """Return the target once a knob was moved: the patch has unknown values from then on."""
+        blocks = self.patch and [PatchBlock(b.effect) for b in self.patch]
+        return Target(self.references, blocks, None)
 
 
 @dataclass(frozen=True)
@@ -187,13 +193,14 @@ def compare_live(
     calibration: Calibration | None = None,
 ) -> LiveUpdate:
     """Compare the last seconds played with the target. `samples` is mono in [-1, 1]."""
-    peak = float(np.abs(samples).max()) if len(samples) else 0.0
+    recent = samples[-int(LIVE_RECENT_S * sample_rate) :]
+    peak = float(np.abs(recent).max()) if len(recent) else 0.0
     peak_db = 20 * math.log10(peak) if peak > 0 else None
     clipped = peak >= CLIP_LEVEL
     if peak_db is None or peak_db < LIVE_MIN_PEAK_DB:
         return LiveUpdate(0.0, peak_db, clipped, None)
     y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]
-    signal_s = active_seconds(y, DEFAULT_SAMPLE_RATE)
+    y, signal_s = played_part(y, DEFAULT_SAMPLE_RATE)
     if signal_s < LIVE_NEEDED_S:
         return LiveUpdate(signal_s, peak_db, clipped, None)
     result = _finish(

@@ -34,6 +34,9 @@ BANDS: dict[str, tuple[float, float]] = {
     "presence": (5000.0, 10000.0),
 }
 ANALYSIS_RANGE = (80.0, 10000.0)
+BEFORE_NOTE_S = 0.1  # keeps the attack of the first note
+LAST_NOTE_S = 3.0  # how long the last note is followed, before what is left is only hum
+PLAYED_DB = -12.0  # relative to the notes: louder than this is guitar, not hum
 
 
 class AnalysisError(Exception):
@@ -89,12 +92,26 @@ class ToneProfile:
         return d
 
 
-def active_seconds(samples: np.ndarray, sample_rate: int) -> float:
-    """Return how many seconds have sound: what is far below the loudest part does not count."""
-    if not np.any(samples):
-        return 0.0
-    active = active_mask(frame_rms(frame_signal(np.asarray(samples), N_FFT, HOP)))
-    return float(active.mean()) * len(samples) / sample_rate
+def played_part(samples: np.ndarray, sample_rate: int) -> tuple[np.ndarray, float]:
+    """Return the audio from the first note to the end of the last one, and its seconds of sound.
+
+    Meant for an open input, where the hum of the pedal goes on when nobody plays. Hum and hiss
+    have no notes, so alone they give 0 seconds.
+    """
+    y = np.asarray(samples, dtype=np.float64)
+    onset_s = analyze_dynamics(y, sample_rate)[1] if np.any(y) else []
+    if not len(onset_s):
+        return y[:0], 0.0
+    rms = frame_rms(frame_signal(y, N_FFT, HOP))
+    first = max(0, int((onset_s[0] - BEFORE_NOTE_S) * sample_rate / HOP))
+    last = int((onset_s[-1] + LAST_NOTE_S) * sample_rate / HOP)
+    # With a lot of gain few notes stand out, so what sounds as loud as them also counts.
+    level = np.median(rms[first : last + 1]) * 10 ** (PLAYED_DB / 20)
+    played = np.flatnonzero(rms > level)
+    first, last = min(first, played[0]), max(last, played[-1])
+    part = y[first * HOP : last * HOP + N_FFT]
+    active = active_mask(rms[first : last + 1])
+    return part, float(active.mean()) * len(part) / sample_rate
 
 
 def analyze(samples: np.ndarray, sample_rate: int) -> ToneProfile:

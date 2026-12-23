@@ -32,6 +32,12 @@ R-03. The view MUST say when there is no signal, when it is very low and when it
 - **WHEN** the view updates
 - **THEN** it says that it does not hear the guitar and does not count that time
 
+#### Scenario: Hum without guitar
+
+- **GIVEN** a pedal that hums and nobody playing
+- **WHEN** the view updates
+- **THEN** that time does not count and the last result does not change
+
 #### Scenario: Clipped input
 
 - **GIVEN** an input that reaches full scale
@@ -49,6 +55,13 @@ R-04. "Cambié una perilla" MUST discard what was played before, ignore any answ
 - **THEN** the new distance uses only what I played since then
 - **AND** I see the previous one as "Antes del último cambio"
 
+#### Scenario: The patch is out of date
+
+- **GIVEN** a patch with Middle 40 and that I pressed "Cambié una perilla"
+- **WHEN** the view suggests to move Middle again
+- **THEN** it says how much to move it from where it is now, without the old value
+- **AND** the full report does not offer to save it to the sheet
+
 ### Requirement: Use what was chosen in the upload view
 
 R-05. The live view MUST use the references, their ranges and the patch or song sheet of the upload view, and say where to choose them if there are none.
@@ -59,6 +72,12 @@ R-05. The live view MUST use the references, their ranges and the patch or song 
 - **WHEN** I open the live view
 - **THEN** it takes me to the upload view to choose one
 
+#### Scenario: Another reference
+
+- **GIVEN** a live result
+- **WHEN** I choose another reference and come back
+- **THEN** the old result is not shown
+
 ### Requirement: Open the full report
 
 R-06. A live comparison MUST be able to open as a report and be kept as a take in the iterations.
@@ -68,6 +87,7 @@ R-06. A live comparison MUST be able to open as a report and be kept as a take i
 - **GIVEN** a live comparison with a result
 - **WHEN** I press "Ver informe completo"
 - **THEN** I see the report with "En vivo" as my take
+- **AND** opening it again does not save another take
 
 ### Requirement: Listen only when it shows
 
