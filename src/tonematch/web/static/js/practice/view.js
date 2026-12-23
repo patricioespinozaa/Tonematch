@@ -5,7 +5,7 @@ import { Player } from "./player.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
 import { describe, drawSection, stringsAndFrets, techniquesUsed } from "./sheet.js";
 import {
-  clampTempo, isStandardTuning, neighborNote, notesAt, sectionOf, syllable, trackAt,
+  clampTempo, currentNote, isStandardTuning, neighborNote, notesAt, sectionOf, syllable, trackAt,
 } from "./song.js";
 import { SLOTS_PER_BEAT } from "./schema.js";
 
@@ -216,7 +216,9 @@ function nextMeasure() {
 }
 
 function stepNote(direction) {
-  const position = neighborNote(song, at, direction, track);
+  // While it plays the cursor leaves the note at once: going back from it would only repeat it.
+  const from = direction < 0 && player.playing ? currentNote(song, at, track) : at;
+  const position = neighborNote(song, from, direction, track);
   if (position) seek(position);
 }
 

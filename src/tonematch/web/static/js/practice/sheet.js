@@ -4,7 +4,7 @@ import { el } from "../dom.js";
 import { pct } from "../format.js";
 import { measureTempo, notesAt, syllable } from "./song.js";
 
-const SLIDE_MARKS = { in: ["/", ""], out_down: ["", "↘"], out_up: ["", "↗"] };
+const SLIDE_MARKS = { in: "/", out_down: "↘", out_up: "↗" };
 const SLIDE_NAMES = { in: "entra con slide", out_down: "sale con slide hacia abajo", out_up: "sale con slide hacia arriba" };
 
 const kind = (note) => (note.tie ? "tie" : note.mute ? "mute" : "open");
@@ -51,16 +51,17 @@ function muteRuns(notes) {
   return runs;
 }
 
+/* Small signs above a note. They stay out of its box, which has to fit in one sixteenth. */
+const signs = (note) => [note.grace, SLIDE_MARKS[note.slide], note.vibrato && "~"].filter(Boolean).join("");
+
 function noteButtons(note, center, onPick) {
-  const [before, after] = SLIDE_MARKS[note.slide] ?? ["", ""];
   return note.frets.map(({ string, fret }) => {
-    const text = `${before}${fret}${note.vibrato ? "~" : ""}${after}`;
     const fretName = fret === "x" ? "Cuerda apagada" : `Traste ${fret}`;
     return el("button", {
       type: "button", class: `note note--${kind(note)}`,
       style: `left:${center};top:${pct((string - 1) / 5)}`,
       "aria-label": `${fretName}, cuerda ${string}, ${describe(note)}`, onclick: onPick,
-    }, note.grace && el("small", {}, note.grace), note.tie ? `(${text})` : text);
+    }, fret, signs(note) && el("small", {}, signs(note)));
   });
 }
 
@@ -79,9 +80,11 @@ function drawMeasure(measure, notes, tempoText, seek) {
     marks.set(note.slot, [...drawn, count]);
   }
   const slurs = notes.filter((n) => n.legato).map((n) => {
-    const end = notes.find((m) => m.slot > n.slot)?.slot ?? measure.slots - 0.5;
+    const next = notes.find((m) => m.slot > n.slot);
+    const end = next?.slot ?? measure.slots - 0.5;
+    const high = signs(n) || (next && signs(next)) ? " slur--high" : "";
     const top = (Math.min(...n.frets.map((f) => f.string)) - 1) / 5;
-    return el("div", { class: "slur", style: `left:${center(n.slot)};width:${at(end - n.slot)};top:${pct(top)}` });
+    return el("div", { class: `slur${high}`, style: `left:${center(n.slot)};width:${at(end - n.slot)};top:${pct(top)}` });
   });
   const name = `Compás ${measure.number}`;
   const node = el("section", { class: "measure", "aria-label": name },

@@ -159,7 +159,7 @@ Example with a **made-up** riff:
 | 8 | The last position is not saved | save it per tab | `localStorage` stores only preferences; it can be added without changing the format | author, 2026-12-23 |
 | 9 | One measure per row at 390 px and two on wide screens | always two | the notes would be too close together to tap | author, 2026-12-23 |
 | 10 | Sections cover every measure, in order | allow gaps | a measure outside every section could not be reached in the view | implementation, 2026-12-23 |
-| 11 | The tab gives no octave: each string takes the pitch nearest to the standard tuning | ask for the octave | same `tuning` as F0011; covers the usual drop and lowered tunings | implementation, 2026-12-23 |
+| 11 | The tab gives no octave: each string is at most 3 semitones above the standard tuning, else below it | ask for the octave | same `tuning` as F0011; covers the usual drop and lowered tunings | implementation, 2026-12-23 |
 | 12 | On a phone the status bar stays in view and has its own play button | the controls only at the top | the controls scroll away while the tab plays | implementation, 2026-12-23 |
 | 13 | Space plays or pauses even with the focus on a button; Enter presses it | let space press the button | after clicking a note, space would go back to it instead of pausing | implementation, 2026-12-23 |
 

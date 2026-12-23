@@ -35,7 +35,8 @@ export class Player {
   #frame = null;
   #events = []; // what the screen must show, and when
   #next = null; // next position to schedule; null when the song has ended
-  #countIn = 0;
+  #countIn = 0; // clicks left to schedule
+  #started = false; // the first note after the count-in is scheduled
   #time = 0;
 
   /* `options()` returns {song, track, tempo, loop, click, notes} and is read on every step, so a
@@ -53,6 +54,7 @@ export class Player {
     this.#ctx ??= new AudioContext();
     this.#ctx.resume();
     this.#countIn = COUNT_IN;
+    this.#started = false;
     this.#restart(position);
     this.#timer = setInterval(() => { this.#schedule(); this.#show(); }, TICK_MS);
     const draw = () => {
@@ -73,8 +75,8 @@ export class Player {
   /* Goes on from another position; a count-in under way is not cut. */
   seek(position) {
     if (!this.playing) return;
-    if (this.#countIn > 0) this.#next = position;
-    else this.#restart(position);
+    if (this.#started) this.#restart(position);
+    else this.#next = position;
   }
 
   #restart(position) {
@@ -108,6 +110,7 @@ export class Player {
   #scheduleSlot() {
     const { song, track, tempo, loop, click, notes } = this.options();
     const position = this.#next;
+    this.#started = true;
     const seconds = slotSeconds(song, position.measure, tempo);
     if (click && position.slot % SLOTS_PER_BEAT === 0) this.#click(position.slot === 0);
     if (notes) {

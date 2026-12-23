@@ -10,6 +10,7 @@ const SYLLABLES = ["", "e", "y", "a"]; // what to count on each sixteenth note; 
 const STANDARD = ["E", "A", "D", "G", "B", "E"]; // from the 6th to the 1st string
 const STANDARD_MIDI = [40, 45, 50, 55, 59, 64];
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const MAX_RISE = 3; // semitones
 const MAX_RING_SLOTS = 16; // a note does not ring for longer than a 4/4 measure
 
 export const clampTempo = (bpm) => Math.max(MIN_TEMPO, Math.min(MAX_TEMPO, Math.round(bpm)));
@@ -20,13 +21,13 @@ export function syllable(slot) {
   return SYLLABLES[slot % SLOTS_PER_BEAT] || String(slot / SLOTS_PER_BEAT + 1);
 }
 
-/* MIDI note of each open string. The tab gives no octave: takes the one nearest to the standard
-   tuning, and the lower one if they tie, because strings are usually tuned down. */
+/* MIDI note of each open string. The tab gives no octave. Strings are tuned down far more
+   than up, because they would break: up to MAX_RISE above the standard tuning, else below it. */
 export function openStrings(tuning) {
   return tuning.map((name, i) => {
     const pitch = SEMITONES[name[0]] + (name[1] === "#" ? 1 : name[1] === "b" ? -1 : 0);
     const up = (((pitch - STANDARD_MIDI[i]) % 12) + 12) % 12;
-    return STANDARD_MIDI[i] + (up >= 6 ? up - 12 : up);
+    return STANDARD_MIDI[i] + (up > MAX_RISE ? up - 12 : up);
   });
 }
 
@@ -102,6 +103,12 @@ export function nextSlot(song, { measure, slot }, loop) {
   if (loop === "section" && measure === section.last) return { measure: section.first, slot: 0 };
   if (measure + 1 < song.measures.length) return { measure: measure + 1, slot: 0 };
   return loop === "song" ? { measure: 0, slot: 0 } : null;
+}
+
+/* Start of the note that sounds at a position: the last one played, or the position itself. */
+export function currentNote(song, position, preferred) {
+  const onNote = notesAt(song, position.measure, preferred).some((n) => n.slot === position.slot);
+  return onNote ? position : neighborNote(song, position, -1, preferred) ?? position;
 }
 
 /* Previous (-1) or next (1) note from a position; null if there is none. */

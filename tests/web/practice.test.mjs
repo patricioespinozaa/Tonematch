@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { validateTab } from "../../src/tonematch/web/static/js/practice/schema.js";
 import {
-  buildSong, clampTempo, measureTempo, neighborNote, nextSlot, notesAt, openStrings, slotSeconds, syllable, trackAt,
+  buildSong, clampTempo, currentNote, measureTempo, neighborNote, nextSlot, notesAt, openStrings, slotSeconds, syllable, trackAt,
 } from "../../src/tonematch/web/static/js/practice/song.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../examples/tabs/${path}`, import.meta.url), "utf8"));
@@ -63,6 +63,12 @@ test("R-08: notes before and after, across measures", () => {
   assert.equal(neighborNote(song, { measure: 4, slot: 4 }, 1), null);
 });
 
+test("R-08: going back while it plays starts from the note that sounds", () => {
+  assert.deepEqual(currentNote(song, { measure: 0, slot: 9 }, "g2"), { measure: 0, slot: 8 });
+  assert.deepEqual(currentNote(song, { measure: 0, slot: 8 }, "g2"), { measure: 0, slot: 8 });
+  assert.deepEqual(neighborNote(song, { measure: 0, slot: 8 }, -1, "g2"), { measure: 0, slot: 6 });
+});
+
 test("R-09: the tempo stays between 40 and 200", () => {
   assert.deepEqual([35, 40, 205].map(clampTempo), [40, 40, 200]);
 });
@@ -79,11 +85,12 @@ test("without sections, the whole tab is one, with the guitars that play", () =>
   assert.deepEqual(sections, [{ name: "Toda la tab", first: 0, last: 3, tracks: ["g"] }]);
 });
 
-test("open strings take the pitch nearest to the standard tuning", () => {
+test("open strings are at most 3 semitones above the standard tuning", () => {
   assert.deepEqual(openStrings(["E", "A", "D", "G", "B", "E"]), [40, 45, 50, 55, 59, 64]);
   assert.deepEqual(openStrings(["D", "A", "D", "F#", "A", "D"]), [38, 45, 50, 54, 57, 62]);
   assert.deepEqual(openStrings(["Eb", "Ab", "Db", "Gb", "Bb", "Eb"]), [39, 44, 49, 54, 58, 63]);
   assert.deepEqual(openStrings(["B", "E", "A", "D", "F#", "B"]), [35, 40, 45, 50, 54, 59]);
+  assert.deepEqual(openStrings(["A", "E", "A", "D", "F#", "B"]), [33, 40, 45, 50, 54, 59]); // drop A
   assert.equal(openStrings(["Cb", "A", "D", "G", "B", "E"])[0], 35);
 });
 
@@ -92,4 +99,41 @@ test("a note rings until the next one, and a tie extends it", () => {
   assert.equal(riff.find((n) => n.slot === 4).ring, 2);
   assert.equal(riff.find((n) => n.slot === 8).ring, 8); // the tie on slot 12 does not cut it
   assert.equal(notesAt(song, 4)[0].ring, 8);
+});
+
+test("R-07, R-08 and R-10: a click during the count-in moves the start without cutting the count", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const node = () => ({
+    connect: (next) => next, disconnect() {}, start() {}, stop() {}, frequency: {},
+    gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+  });
+  const clock = { currentTime: 0, resume() {}, createOscillator: node, createGain: node, createBiquadFilter: node };
+  globalThis.AudioContext = function AudioContext() { return clock; };
+  globalThis.document = { hidden: false };
+  globalThis.requestAnimationFrame = () => 0;
+  globalThis.cancelAnimationFrame = () => {};
+  const { Player } = await import("../../src/tonematch/web/static/js/practice/player.js");
+
+  const counts = [];
+  const slots = [];
+  const player = new Player(
+    () => ({ song, track: null, tempo: 85, loop: "measure", click: false, notes: true }),
+    { count: (left) => counts.push([left, clock.currentTime]), slot: (p) => slots.push([p, clock.currentTime]), end() {} },
+  );
+  const run = (seconds) => {
+    for (const end = clock.currentTime + seconds; clock.currentTime < end;) {
+      clock.currentTime += 0.025;
+      t.mock.timers.tick(25);
+    }
+  };
+  const beat = 60 / 85;
+  player.play({ measure: 0, slot: 0 });
+  run(3 * beat + 0.2); // the 4th click has just sounded
+  assert.deepEqual(counts.map(([left]) => left), [4, 3, 2, 1]);
+  player.seek({ measure: 2, slot: 0 });
+  run(beat);
+  assert.deepEqual(slots[0][0], { measure: 2, slot: 0 });
+  assert.ok(Math.abs(slots[0][1] - counts[0][1] - 4 * beat) < 0.03, "the music starts one beat after the 4th click");
+  player.pause();
+  assert.equal(player.playing, false);
 });
