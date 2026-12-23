@@ -23,6 +23,19 @@ export function svg(markup, size = 16) {
   t.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${markup}</svg>`;
   return t.content.firstChild;
 }
+
+/* Calls onFiles with the files dropped on the zone. */
+export function wireDrop(zone, onFiles) {
+  ["dragenter", "dragover"].forEach((t) => zone.addEventListener(t, (e) => {
+    e.preventDefault(); zone.classList.add("is-over");
+  }));
+  ["dragleave", "drop"].forEach((t) => zone.addEventListener(t, () => zone.classList.remove("is-over")));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    onFiles(Array.from(e.dataTransfer.files || []));
+  });
+}
+
 export const ICON_UP = '<path d="M12 19V5M6 11l6-6 6 6"/>';
 export const ICON_DOWN = '<path d="M12 5v14M6 13l6 6 6-6"/>';
 export const ICON_X = '<path d="M18 6 6 18M6 6l12 12"/>';
