@@ -77,3 +77,23 @@ def test_files_are_sorted_and_optional(folder):
     for slug in ("b", "a"):
         io.create_sheet(slug)
     assert [p.stem for p in io.sheet_files()] == ["a", "b"]
+
+
+def test_save_keeps_a_backup_and_the_layout(folder):
+    path = io.create_sheet("x")
+    before = path.read_text(encoding="utf-8")
+    data = io.read_sheet(path)
+    data["title"] = "Canción nueva"
+    backup = io.save_sheet(path, data)
+    assert backup.read_text(encoding="utf-8") == before
+    assert io.read_sheet(path) == data
+    text = path.read_text(encoding="utf-8")
+    assert '"tuning": ["E", "A", "D", "G", "B", "E"]' in text
+    assert max(map(len, text.splitlines())) <= 110
+    assert [p.name for p in io.sheet_files()] == ["x.json"]
+    assert sorted(p.name for p in folder.iterdir()) == ["x.json", "x.json.bak"]
+
+
+def test_save_explains_a_failure(tmp_path):
+    with pytest.raises(io.SongFileError, match="No se pudo guardar"):
+        io.save_sheet(tmp_path / "falta.json", {})
