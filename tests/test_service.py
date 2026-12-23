@@ -183,6 +183,23 @@ def test_range_without_guitar_is_an_error(tmp_path, monkeypatch, mine, song, son
         run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "cache")
 
 
+def test_silent_range_is_an_error_before_separating(tmp_path, fake_demucs, mine):
+    path = tmp_path / "tema.wav"
+    audio = np.concatenate([np.zeros(SR * 4), performance("riff", seed=3, seconds=8)])
+    sf.write(path, audio, SR)
+    with pytest.raises(SeparationError, match="tema.wav: ese tramo está en silencio"):
+        run_comparison(mine, [], mix_paths=[path], mix_segment=Segment(0, 3.5))
+    assert fake_demucs == []
+
+
+def test_constant_offset_is_not_guitar(tmp_path, monkeypatch, mine, song):
+    leftovers = performance("riff", seed=3, seconds=12) * 10 ** (-45 / 20) + 0.05
+    stem = Stem(np.column_stack([leftovers, leftovers]).astype(np.float32), SR)
+    monkeypatch.setattr(demucs, "separate_guitar", lambda path: stem)
+    with pytest.raises(SeparationError, match="casi no encontró guitarra"):
+        run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "cache")
+
+
 def test_export_guitar_rejects_bad_outputs_before_separating(tmp_path, fake_demucs, mine):
     with pytest.raises(ValueError, match="WAV o FLAC"):
         export_guitar(mine, tmp_path / "guitarra.mp3")

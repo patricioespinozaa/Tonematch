@@ -132,6 +132,8 @@ def test_compare_with_a_mix(song, tmp_path, capsys):
     assert any("tema.mp3" in note for note in report["notes"])
     assert main([*base, "--mix", song, "--ref-start", "2"]) == 2
     assert "--mix-start" in capsys.readouterr().err
+    assert main([*base, "--reference", "mia.wav", "--mix-start", "2"]) == 2
+    assert "necesitan --mix" in capsys.readouterr().err
     assert main(base) == 2
     assert "una referencia o una canción" in capsys.readouterr().err
 

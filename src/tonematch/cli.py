@@ -53,6 +53,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
         raise ValueError(
             "--ref-start y --ref-end son para --reference. Con --mix usa --mix-start y --mix-end."
         )
+    if not args.mix and (args.mix_start is not None or args.mix_end is not None):
+        raise ValueError("--mix-start y --mix-end necesitan --mix.")
     if args.mix:
         print("Separando la guitarra. La primera vez tarda varios minutos…", file=sys.stderr)
     result = run_comparison(

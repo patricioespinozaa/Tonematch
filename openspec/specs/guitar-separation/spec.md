@@ -96,6 +96,11 @@ R-09. If the separated guitar is more than 30 dB below the song in the chosen ra
 - **WHEN** I compare with a range of the song where the guitar does not play
 - **THEN** it exits with code 2 and says "Demucs casi no encontró guitarra en ese tramo"
 
+#### Scenario: Silent range
+
+- **WHEN** I compare with a range where the song is silent
+- **THEN** it exits with code 2 before separating and says "ese tramo está en silencio"
+
 ### Requirement: Clear errors when separation is not possible
 
 R-07. If Demucs is not installed, the model cannot be loaded or the song cannot be read, the command MUST exit with code 2 and a message in Spanish that says what to do. No traceback is shown.

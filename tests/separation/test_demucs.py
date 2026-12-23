@@ -98,6 +98,13 @@ def test_song_that_cannot_be_separated(api, monkeypatch, tmp_path, error, messag
         demucs.separate_guitar(tmp_path / "tema.mp3")
 
 
+def test_song_with_invalid_samples(api, monkeypatch, tmp_path):
+    stems = {"guitar": Tensor(np.full((2, 3), np.nan))}
+    monkeypatch.setattr(api.Separator, "separate_audio_file", lambda self, path: (None, stems))
+    with pytest.raises(SeparationError, match="muestras no válidas"):
+        demucs.separate_guitar(tmp_path / "tema.mp3")
+
+
 def test_importing_the_cli_does_not_import_demucs():
     code = "import sys, tonematch.cli; sys.exit('demucs' in sys.modules or 'torch' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0

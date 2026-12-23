@@ -60,12 +60,27 @@ def test_failed_write_leaves_no_entry(song, tmp_path, monkeypatch):
     assert cache.get_or_separate(song, "m", model, folder).is_file()
 
 
-def test_damaged_entry_is_separated_again(song, tmp_path):
+@pytest.mark.parametrize("kept", [0.0, 0.1, 0.5, 0.99])
+def test_damaged_entry_is_separated_again(song, tmp_path, kept):
     model, folder = FakeModel(), tmp_path / "cache"
     entry = cache.get_or_separate(song, "m", model, folder)
-    entry.write_bytes(b"")
+    data = entry.read_bytes()
+    entry.write_bytes(data[: int(len(data) * kept)])
     assert cache.get_or_separate(song, "m", model, folder) == entry
     assert model.calls == 2 and sf.info(entry).frames == 2 * SR
+
+
+def test_guitar_cut_without_an_error_is_not_stored(song, tmp_path, monkeypatch):
+    write = cache.write_audio
+
+    def cut(path, stem):
+        write(path, stem)
+        path.write_bytes(path.read_bytes()[:-2000])
+
+    monkeypatch.setattr(cache, "write_audio", cut)
+    with pytest.raises(SeparationError, match="incompleto"):
+        cache.get_or_separate(song, "m", FakeModel(), tmp_path / "cache")
+    assert list((tmp_path / "cache").iterdir()) == []
 
 
 def test_peaks_over_full_scale_are_lowered_not_clipped(song, tmp_path):

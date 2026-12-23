@@ -52,14 +52,21 @@ def check_song(song: Path) -> None:
         raise SeparationError(f"{song.name}: no se pudo leer la canción ({exc}).") from exc
 
 
-def _is_usable(entry: Path) -> bool:
-    """Tell whether `entry` exists and opens as audio. A damaged one is separated again."""
+def _decoded_frames(entry: Path) -> int:
+    """Return how many frames of `entry` can be read, or 0 if it is missing or damaged.
+
+    The whole file is decoded, because the header of a truncated file still looks right.
+    """
     import soundfile as sf
 
+    if not entry.is_file():
+        return 0
     try:
-        return entry.is_file() and sf.info(entry).frames > 0
+        with sf.SoundFile(entry) as file:
+            frames = sum(len(block) for block in file.blocks(CHUNK_BYTES, dtype="float32"))
+            return frames if frames == file.frames else 0
     except (OSError, RuntimeError):
-        return False
+        return 0
 
 
 def get_or_separate(
@@ -74,7 +81,7 @@ def get_or_separate(
         entry = entry_path(song, model, folder or DEFAULT_DIR)
     except OSError as exc:
         raise SeparationError(f"{song.name}: no se pudo leer la canción ({exc}).") from exc
-    if _is_usable(entry):
+    if _decoded_frames(entry):
         return entry
 
     stem = separate(song)
@@ -86,6 +93,9 @@ def get_or_separate(
         os.close(handle)
         temporary = Path(name)
         write_audio(temporary, stem)
+        # libsndfile does not report a disk that fills up while it closes the file.
+        if _decoded_frames(temporary) != len(stem.samples):
+            raise OSError("el archivo quedó incompleto")
         temporary.replace(entry)
     except (OSError, RuntimeError) as exc:  # soundfile raises RuntimeError
         raise SeparationError(f"No se pudo guardar la guitarra en {entry.parent} ({exc}).") from exc

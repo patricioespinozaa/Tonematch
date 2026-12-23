@@ -56,4 +56,9 @@ def separate_guitar(path: Path) -> Stem:
     # IndexError of a video without sound.
     except Exception as exc:
         raise SeparationError(f"{path.name}: falló la separación ({exc}).") from exc
-    return Stem(np.asarray(stems[SOURCE].cpu(), dtype=np.float32).T, separator.samplerate)
+    guitar = np.asarray(stems[SOURCE].cpu(), dtype=np.float32).T
+    if not np.isfinite(guitar).all():  # one invalid sample in the song spoils every track
+        raise SeparationError(
+            f"{path.name}: la canción tiene muestras no válidas. Expórtala de nuevo."
+        )
+    return Stem(guitar, separator.samplerate)

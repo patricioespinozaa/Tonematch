@@ -34,6 +34,7 @@ class Segment:
 # only the leftovers of the model remain. Measured with htdemucs_6s (F0003): leftovers at -38 dB
 # or less, guitars at -14 dB or more.
 MIN_GUITAR_DB = -30.0
+SILENCE_DBFS = -70.0  # a range of the song below this level has nothing to compare
 EXPORT_SUFFIXES = {".wav", ".flac"}
 FULL_SEGMENT = Segment()  # no trimming: the whole file
 
@@ -98,9 +99,17 @@ def export_guitar(song: str | Path, out: str | Path, cache_dir: Path | None = No
 
 
 def _level_db(samples: np.ndarray) -> float:
-    """RMS level in dBFS."""
-    rms = float(np.sqrt(np.mean(np.square(samples, dtype=np.float64))))
+    """RMS level in dBFS, without the constant offset that Demucs copies to every track."""
+    rms = float(np.std(samples, dtype=np.float64))
     return 20 * float(np.log10(max(rms, 1e-9)))
+
+
+def _mix_level_db(path: str | Path, segment: Segment) -> float:
+    """Level of a song in `segment`. Raises `SeparationError` if it is silent."""
+    level = _level_db(load_audio(path, start_s=segment.start_s, end_s=segment.end_s).samples)
+    if not level >= SILENCE_DBFS:  # also true for NaN
+        raise SeparationError(f"{Path(path).name}: ese tramo está en silencio. Prueba con otro.")
+    return level
 
 
 def _profile_song(
@@ -197,10 +206,7 @@ def run_comparison(
         raise ValueError("Se necesita al menos una referencia o una canción.")
     blocks = read_patch(patch)  # before the analysis: a typo fails right away
     # Separating takes minutes, so everything that can fail quickly goes first.
-    mix_levels = [
-        _level_db(load_audio(p, start_s=mix_segment.start_s, end_s=mix_segment.end_s).samples)
-        for p in mix_paths
-    ]
+    mix_levels = [_mix_level_db(p, mix_segment) for p in mix_paths]
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
     refs += [
