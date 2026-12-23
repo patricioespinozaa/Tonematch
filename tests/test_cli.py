@@ -1,3 +1,5 @@
+import json
+
 from scipy.io import wavfile
 
 from tonematch.cli import main
@@ -85,3 +87,47 @@ def test_catalog_command(capsys):
     assert "Sin confirmar" in capsys.readouterr().out
     assert main(["catalog", "nada parecido"]) == 2
     assert "Categorías: dynamics" in capsys.readouterr().err
+
+
+def test_song_commands_exit_codes(tmp_path, capsys):
+    folder = ["--dir", str(tmp_path)]
+    assert main(["song", "list", *folder]) == 0
+    assert main(["song", "new", "r-u-mine", *folder]) == 0
+    assert main(["song", "new", "r-u-mine", *folder]) == 2
+    assert "Ya existe una ficha r-u-mine" in capsys.readouterr().err
+    assert main(["song", "new", "R U Mine", *folder]) == 2
+    assert main(["song", "validate", "r-u-mine", *folder]) == 0
+    assert main(["song", "show", "r-u-mine", *folder]) == 0
+    assert "## Patch 50" in capsys.readouterr().out
+    assert main(["song", "show", "otra", *folder]) == 1
+    assert "No existe la ficha" in capsys.readouterr().err
+
+
+def test_song_validate_json_and_broken_sheets(tmp_path, capsys):
+    folder = ["--dir", str(tmp_path)]
+    main(["song", "new", "buena", *folder])
+    (tmp_path / "mala.json").write_text("{}", encoding="utf-8")
+    capsys.readouterr()
+    assert main(["song", "validate", "buena", "mala", "falta", "--json", *folder]) == 1
+    rows = json.loads(capsys.readouterr().out)
+    assert {
+        "file": str(tmp_path / "mala.json"),
+        "level": "error",
+        "rule": None,
+        "path": "artist",
+        "message": "campo obligatorio",
+    } in rows
+    assert rows[-1]["path"] == "(archivo)"
+    assert main(["song", "list", *folder]) == 0
+    captured = capsys.readouterr()
+    assert "buena" in captured.out
+    assert "mala: no es válida" in captured.err
+
+
+def test_song_warnings_do_not_change_the_exit_code(tmp_path, capsys):
+    folder = ["--dir", str(tmp_path)]
+    main(["song", "new", "x", *folder])
+    path = tmp_path / "x.json"
+    path.write_text(path.read_text(encoding="utf-8").replace("GTRIN", "EFXIN"), encoding="utf-8")
+    assert main(["song", "validate", str(path)]) == 0
+    assert "Ficha válida con 1 aviso." in capsys.readouterr().out
