@@ -4,13 +4,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
+import soundfile as sf
 from scipy.io import wavfile
 
 from tonematch.cli import main
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
+from tonematch.separation import cache, demucs
+from tonematch.separation.stem import Stem
 
 
 def test_calibrate_sweep_from_cli(tmp_path, capsys):
@@ -92,6 +96,55 @@ def test_catalog_command(capsys):
     assert "Sin confirmar" in capsys.readouterr().out
     assert main(["catalog", "nada parecido"]) == 2
     assert "Categorías: dynamics" in capsys.readouterr().err
+
+
+@pytest.fixture
+def song(tmp_path, monkeypatch):
+    """A song in the current folder, with a fake model and an empty cache."""
+
+    def separate(path):
+        guitar = Amp(drive_db=24)(performance("riff", seed=2, seconds=8))
+        return Stem(np.column_stack([guitar, guitar]).astype(np.float32), SR)
+
+    monkeypatch.setattr(demucs, "separate_guitar", separate)
+    monkeypatch.setattr(cache, "DEFAULT_DIR", tmp_path / "cache")
+    monkeypatch.chdir(tmp_path)
+    sf.write("tema.mp3", performance("riff", seed=3, seconds=8), SR)
+    return "tema.mp3"
+
+
+def test_separate_writes_the_guitar(song, tmp_path, capsys):
+    assert main(["separate", song]) == 0
+    assert (tmp_path / "tema-guitarra.wav").is_file()
+    assert "Guitarra guardada en tema-guitarra.wav" in capsys.readouterr().out
+    assert main(["separate", song, "--out", "guitarra.mp3"]) == 2
+    assert "WAV o FLAC" in capsys.readouterr().err
+
+
+def test_compare_with_a_mix(song, tmp_path, capsys):
+    wavfile.write("mia.wav", SR, Amp(drive_db=3)(performance("riff", seed=1, seconds=8)))
+    base = ["compare", "--mine", "mia.wav", "--no-calibration"]
+    assert main([*base, "--mix", song, "--json", "informe.json"]) == 0
+    out = capsys.readouterr().out
+    assert "Subir Gain" in out and "La guitarra de tema.mp3 se separó" in out
+    report = json.loads((tmp_path / "informe.json").read_text(encoding="utf-8"))
+    assert report["sources"]["reference"] == ["tema.mp3"]
+    assert any("tema.mp3" in note for note in report["notes"])
+    assert main([*base, "--mix", song, "--ref-start", "2"]) == 2
+    assert "--mix-start" in capsys.readouterr().err
+    assert main([*base, "--reference", "mia.wav", "--mix-start", "2"]) == 2
+    assert "necesitan --mix" in capsys.readouterr().err
+    assert main(base) == 2
+    assert "una referencia o una canción" in capsys.readouterr().err
+
+
+def test_separate_without_demucs(tmp_path, monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "demucs.api", None)
+    monkeypatch.setattr(cache, "DEFAULT_DIR", tmp_path / "cache")
+    path = tmp_path / "tema.mp3"
+    path.write_bytes(b"full song")
+    assert main(["separate", str(path)]) == 2
+    assert "Instálalo con" in capsys.readouterr().err
 
 
 def test_song_commands_exit_codes(tmp_path, capsys):

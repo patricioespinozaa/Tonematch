@@ -14,8 +14,8 @@ The interface, the CLI messages and the report are in Spanish.
 ## How it works
 
 1. **Get the reference:** the isolated guitar of the song (with
-   [Moises](https://moises.ai) or [Demucs](https://github.com/adefossez/demucs))
-   or a cover where the guitar plays alone.
+   [Moises](https://moises.ai) or [`tonematch separate`](#use-a-full-song)) or a
+   cover where the guitar plays alone.
 2. **Record yourself** playing the same passage with your current patch.
 3. **Compare** from the browser:
 
@@ -80,6 +80,34 @@ Sample output:
 
 It suggests raising Gain first, then Middle, and adding reverb, each with its
 confidence and the measurement behind it.
+
+### Use a full song
+
+ToneMatch can take the guitar out of a song with
+[Demucs](https://github.com/adefossez/demucs). It is an optional install, because it
+brings PyTorch:
+
+```bash
+pip install -e ".[separate]"
+tonematch compare --mine my_take.wav --mix song.mp3 --mix-start 61 --mix-end 89
+```
+
+To listen to the guitar first, or to upload it to the web interface as a reference:
+
+```bash
+tonematch separate song.mp3      # creates song-guitarra.wav
+```
+
+- The first run downloads the model. Without a graphics card, Demucs takes about 1.5
+  times the length of the song.
+- The song never leaves your computer. Its guitar is kept in
+  `~/.tonematch/separated/`, so it is separated only once. Delete that folder
+  whenever you want the space back.
+- The separation is not perfect: traces of other instruments can remain, the guitar
+  can lose low end, and two guitars come out together. Confirm the EQ changes by ear,
+  above all Bass.
+- Demucs' author says that the license of this model's weights is unclear and likely
+  non-commercial. ToneMatch does not include them.
 
 ## Installation
 
@@ -224,7 +252,7 @@ false positives and an error of 21 points).
 
 ## Roadmap
 
-Automatic separation with Demucs, recommendations with an LLM, writing to the pedal
+Song separation in the web interface, recommendations with an LLM, writing to the pedal
 over MIDI, live mode and evaluation with real recordings. Details in
 [`docs/README.md`](docs/README.md).
 

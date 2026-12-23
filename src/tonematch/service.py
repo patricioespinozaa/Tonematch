@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -10,12 +11,14 @@ import numpy as np
 
 from tonematch.analysis.compare import ToneDiff, compare
 from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
-from tonematch.audio.io import load_audio
+from tonematch.audio.io import AudioLoadError, load_audio
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
+from tonematch.separation import cache, demucs
+from tonematch.separation.stem import SeparationError
 from tonematch.songs.apply import Applied, ApplyError, apply_changes, pick_patch, set_amp, to_patch
 from tonematch.songs.io import (
     SongFileError,
@@ -35,6 +38,12 @@ class Segment:
     end_s: float | None = None
 
 
+# Level of the separated guitar against the song. Lower means that there is no guitar and
+# only the leftovers of the model remain. Measured with htdemucs_6s (F0003): leftovers at -38 dB
+# or less, guitars at -14 dB or more.
+MIN_GUITAR_DB = -30.0
+SILENCE_DBFS = -70.0  # a range of the song below this level has nothing to compare
+EXPORT_SUFFIXES = {".wav", ".flac"}
 FULL_SEGMENT = Segment()  # no trimming: the whole file
 
 
@@ -88,6 +97,69 @@ def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfi
         raise AnalysisError(f"{Path(path).name}: {exc}") from exc
 
 
+def separate_song(path: str | Path, cache_dir: Path | None = None) -> Path:
+    """Return the path of the guitar of a full song, separating it only the first time.
+
+    `cache_dir` is `~/.tonematch/separated` by default. Raises `SeparationError`.
+    """
+    return cache.get_or_separate(Path(path), demucs.MODEL, demucs.separate_guitar, cache_dir)
+
+
+def export_guitar(song: str | Path, out: str | Path, cache_dir: Path | None = None) -> None:
+    """Write the guitar of `song` to `out`, a WAV or FLAC file.
+
+    Raises `ValueError` if `out` has another format or is the song itself, before separating.
+    """
+    song, out = Path(song), Path(out)
+    if out.suffix.lower() not in EXPORT_SUFFIXES:
+        raise ValueError(f"{out.name}: la salida debe ser WAV o FLAC.")
+    if out.resolve() == song.resolve() or (out.exists() and song.exists() and out.samefile(song)):
+        raise ValueError("La salida es la propia canción. Elige otro nombre con --out.")
+    cache.export(separate_song(song, cache_dir), out)
+
+
+def _level_db(samples: np.ndarray) -> float:
+    """RMS level in dBFS, without the constant offset that Demucs copies to every track."""
+    rms = float(np.std(samples, dtype=np.float64))
+    return 20 * float(np.log10(max(rms, 1e-9)))
+
+
+def _mix_level_db(path: str | Path, segment: Segment) -> float:
+    """Level of a song in `segment`. Raises `SeparationError` if it is silent."""
+    level = _level_db(load_audio(path, start_s=segment.start_s, end_s=segment.end_s).samples)
+    if not level >= SILENCE_DBFS:  # also true for NaN
+        raise SeparationError(f"{Path(path).name}: ese tramo está en silencio. Prueba con otro.")
+    return level
+
+
+def _profile_song(
+    path: str | Path, segment: Segment, song_db: float, cache_dir: Path | None
+) -> ToneProfile:
+    """Profile the guitar of a song. `song_db` is the level of the whole song in `segment`."""
+    guitar, name = separate_song(path, cache_dir), Path(path).name
+    try:
+        audio = load_audio(guitar, start_s=segment.start_s, end_s=segment.end_s)
+    except AudioLoadError as exc:  # name the song, not the cached file
+        raise AudioLoadError(str(exc).replace(guitar.name, name, 1)) from exc
+    if _level_db(audio.samples) - song_db < MIN_GUITAR_DB:
+        raise SeparationError(
+            f"{name}: Demucs casi no encontró guitarra en ese tramo. Prueba con otro."
+        )
+    try:
+        return analyze(audio.samples, audio.sample_rate)
+    except AnalysisError as exc:
+        raise AnalysisError(f"{name}: {exc}") from exc
+
+
+def _separation_note(mix_paths: Sequence[str | Path]) -> str:
+    names = ", ".join(Path(p).name for p in mix_paths)
+    return (
+        f"La guitarra de {names} se separó de la mezcla con {demucs.MODEL}. Puede conservar "
+        "restos de otros instrumentos y perder graves o brillo: confirma de oído los cambios "
+        "de EQ, sobre todo los de Bass."
+    )
+
+
 def read_patch(text: str | None) -> list[PatchBlock] | None:
     """Patch written by the user; empty means that none was given."""
     return parse_patch(text, load_catalog()) if text and text.strip() else None
@@ -139,18 +211,25 @@ def run_comparison(
     learn: LearnInput | None = None,
     patch: str | None = None,
     song: SongStart | None = None,
+    mix_paths: Sequence[str | Path] = (),
+    mix_segment: Segment = FULL_SEGMENT,
+    cache_dir: Path | None = None,
 ) -> ComparisonResult:
     """Analyze your recording and the references, compare them and generate suggestions.
 
     `reference_segment` applies to every reference. `reference_segments` gives one range per
     reference, in the same order, and takes priority; it raises `ValueError` if the counts differ.
 
+    `mix_paths` are full songs: their guitar is separated and used as one more reference,
+    after `reference_paths`. `mix_segment` applies only to them, because a song and a cover
+    do not share a timeline. They can raise `SeparationError`.
+
     `patch` is the patch text (see `catalog/patch.py`) and `song` the patch of a sheet (see
     `song_start`); only one of them can be given. Raises `PatchError` if it cannot be
     understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
-    if not reference_paths:
-        raise ValueError("Se necesita al menos una referencia.")
+    if not reference_paths and not mix_paths:
+        raise ValueError("Se necesita al menos una referencia o una canción.")
     segments = (
         [reference_segment] * len(reference_paths)
         if reference_segments is None
@@ -164,10 +243,18 @@ def run_comparison(
         if blocks:
             raise ValueError("Indica tu patch o una ficha, no las dos cosas.")
         blocks = song.blocks
+    # Separating takes minutes, so everything that can fail quickly goes first.
+    mix_levels = [_mix_level_db(p, mix_segment) for p in mix_paths]
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
+    refs += [
+        _profile_song(path, mix_segment, level, cache_dir)
+        for path, level in zip(mix_paths, mix_levels, strict=True)
+    ]
     result = _finish(mine, refs, calibration, learn, blocks)
     result.song = song
+    if mix_paths:
+        result.recommendation.notes.append(_separation_note(mix_paths))
     return result
 
 
