@@ -1,4 +1,8 @@
 import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 from scipy.io import wavfile
 
@@ -131,3 +135,13 @@ def test_song_warnings_do_not_change_the_exit_code(tmp_path, capsys):
     path.write_text(path.read_text(encoding="utf-8").replace("GTRIN", "EFXIN"), encoding="utf-8")
     assert main(["song", "validate", str(path)]) == 0
     assert "Ficha válida con 1 aviso." in capsys.readouterr().out
+
+
+def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
+    folder = Path(__file__).parents[1] / "examples" / "songs"
+    out = tmp_path / "ficha.md"
+    command = [sys.executable, "-m", "tonematch.cli", "song", "show", "r-u-mine"]
+    with out.open("wb") as file:
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+        subprocess.run([*command, "--dir", str(folder)], stdout=file, env=env, check=True)
+    assert "→" in out.read_text(encoding="utf-8")

@@ -24,6 +24,15 @@ _ROLES = {
     "PitchSHFT": "pitch",
     "MonoPitch": "pitch",
     "HPS": "pitch",
+    # Blocks moved by the expression pedal: what matters here is the effect they apply.
+    "PDL Drive": "drive",
+    "PDL Vibe": "modulation",
+    "PDL PHSR": "modulation",
+    "PDL FLNGR": "modulation",
+    "PDL Roto": "modulation",
+    "PDL Delay": "delay",
+    "OSC Echo": "delay",
+    "PDL Rev": "reverb",
 }
 GAIN = {"drive", "amp"}
 AMBIENCE = {"delay", "reverb"}
@@ -48,6 +57,13 @@ class _Chain:
 def _effect(block: Block, catalog: Catalog) -> Effect | None:
     try:
         return catalog.find_effect(block.block)
+    except UnknownName:
+        return None
+
+
+def _param_id(catalog: Catalog, effect: Effect, name: str) -> str | None:
+    try:
+        return catalog.find_param(effect, name).id
     except UnknownName:
         return None
 
@@ -103,10 +119,10 @@ def _gate_detect(c: _Chain) -> Found:
         effect, block = c.effects[i], c.patch.chain[i]
         if not gains or gains[0] > i or DETECT not in {p.id for p in effect.params}:
             continue
-        detect = effect.param(DETECT)
-        names = {detect.id.casefold(), detect.display.casefold()}
-        value = next((v for k, v in block.params.items() if k.casefold() in names), None)
-        if str(value).casefold() != "gtrin":
+        value = next(
+            (v for k, v in block.params.items() if _param_id(c.catalog, effect, k) == DETECT), None
+        )
+        if str(value).strip().casefold() != "gtrin":
             state = "no indica Detect" if value is None else f"tiene Detect en {value}"
             yield (
                 f"chain[{i}].params",
@@ -131,12 +147,20 @@ def _too_many(c: _Chain) -> Found:
 
 def _values(c: _Chain) -> Found:
     for i, (block, effect) in enumerate(zip(c.patch.chain, c.effects, strict=True)):
+        seen = set()
         for name, value in block.params.items() if effect else ():
             try:
                 param = c.catalog.find_param(effect, name)
                 read_value(effect, param, value if isinstance(value, str) else f"{value:g}")
             except (UnknownName, PatchError) as exc:
                 yield f"chain[{i}].params.{name}", str(exc)
+                continue
+            if param.id in seen:
+                yield (
+                    f"chain[{i}].params.{name}",
+                    f"{effect.name}: {param.display} está repetido con otro nombre. Deja uno.",
+                )
+            seen.add(param.id)
 
 
 RULES = {

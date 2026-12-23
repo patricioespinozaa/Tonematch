@@ -50,10 +50,18 @@ def test_slug_and_path_targets(folder, tmp_path):
     assert io.sheet_path(tmp_path / "loser.json") == tmp_path / "loser.json"
 
 
+def test_names_from_the_list_can_be_opened(folder):
+    folder.mkdir()
+    path = folder / "My Song.json"
+    path.write_text("{}")
+    assert io.sheet_path("My Song") == io.sheet_path("My Song.json") == path
+
+
 def test_read_problems_are_explained(tmp_path):
     with pytest.raises(io.SongFileError, match="No existe"):
         io.read_sheet(tmp_path / "no.json")
-    for content in (b'{"a": 1,}', b"\xff\xfe\x00"):
+    bad = (b'{"a": 1,}', b"\xff\xfe\x00", b'{"a": 1, "a": 2}', b"[" * 100_000, b"1" * 5000)
+    for content in bad:
         (tmp_path / "bad.json").write_bytes(content)
         with pytest.raises(io.SongFileError, match="bad.json"):
             io.read_sheet(tmp_path / "bad.json")

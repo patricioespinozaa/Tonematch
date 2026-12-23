@@ -152,9 +152,13 @@ class _Reader:
         return ""
 
     def number(self, value: Any, path: str) -> float:
-        # json reads NaN and Infinity, and bool is an int in Python.
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
-            return value
+        # json reads NaN, Infinity and integers of any size, and bool is an int in Python.
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            try:
+                if math.isfinite(value):
+                    return value
+            except OverflowError:
+                pass
         self.error(path, "debe ser un número")
         return 0
 

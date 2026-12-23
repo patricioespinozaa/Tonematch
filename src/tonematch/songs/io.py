@@ -24,16 +24,33 @@ def songs_dir(folder: str | Path | None = None) -> Path:
 
 
 def sheet_path(target: str | Path, folder: str | Path | None = None) -> Path:
-    """Return the path of a sheet given by slug, inside the folder, or by path."""
+    """Return the path of a sheet given by name, inside the folder, or by path."""
+    in_folder = songs_dir(folder) / f"{target}.json"
     if _SLUG.fullmatch(str(target)):
-        return songs_dir(folder) / f"{target}.json"
-    return Path(target).expanduser()
+        return in_folder
+    path = Path(target).expanduser()
+    if len(path.parts) == 1 and not path.exists():
+        # A name from `song list` that is not a slug, or a file name such as loser.json.
+        for candidate in (in_folder, songs_dir(folder) / path):
+            if candidate.is_file():
+                return candidate
+    return path
+
+
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    data = dict(pairs)
+    if len(data) < len(pairs):
+        keys = [key for key, _ in pairs]
+        repeated = next(key for key in keys if keys.count(key) > 1)
+        raise SongFileError(f"el campo '{repeated}' está repetido en el mismo objeto")
+    return data
 
 
 def read_sheet(path: Path) -> Any:
     """Return the JSON of a sheet, without checking its shape."""
     try:
-        return json.loads(path.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+        return json.loads(text, object_pairs_hook=_unique_keys)
     except FileNotFoundError as exc:
         raise SongFileError(f"No existe la ficha {path}") from exc
     except (OSError, UnicodeDecodeError) as exc:
@@ -42,6 +59,10 @@ def read_sheet(path: Path) -> Any:
         raise SongFileError(
             f"{path.name} no es un JSON válido: línea {exc.lineno}, columna {exc.colno}"
         ) from exc
+    except SongFileError as exc:
+        raise SongFileError(f"{path.name}: {exc}") from exc
+    except (RecursionError, ValueError) as exc:  # too deep, or a number with too many digits
+        raise SongFileError(f"{path.name} no parece una ficha: no se pudo interpretar") from exc
 
 
 def create_sheet(slug: str, folder: str | Path | None = None) -> Path:
