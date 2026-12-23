@@ -11,6 +11,7 @@ import numpy as np
 from tonematch.analysis.compare import ToneDiff, compare
 from tonematch.analysis.features import (
     PLAYED_MIN_DB,
+    PLAYED_OVER_NOISE_DB,
     AnalysisError,
     ToneProfile,
     analyze,
@@ -46,7 +47,7 @@ class Segment:
 LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
 LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
 LIVE_QUIET_S = 2.0  # without playing, to measure the noise of the pedal before comparing
-LIVE_MAX_NOISE_DB = -30.0  # RMS; louder than this, somebody is playing during the measurement
+LIVE_NOISE_RANGE_DB = 3.0  # noise varies less than this in that time, and strings more
 LIVE_LOW_PEAK_DB = -30.0  # it can be compared, but more gain gives a better measurement
 LIVE_RECENT_S = 4.0  # clipping is looked for since the previous update, so it follows the gain
 CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
@@ -114,8 +115,8 @@ class Target:
 class LiveUpdate:
     """What is heard now. `comparison` is None until there is enough guitar.
 
-    `heard` is "guitar", "nothing", "low", "clipped" or "noisy" (the noise could not be
-    measured because there was a loud sound).
+    `heard` is "guitar", "nothing", "low", "clipped" or "noisy" (something
+    was sounding while the noise was measured).
     """
 
     signal_s: float
@@ -203,23 +204,26 @@ def compare_live(
     sample_rate: int,
     target: Target,
     calibration: Calibration | None = None,
+    *,
+    any_noise: bool = False,
 ) -> LiveUpdate:
     """Compare the last seconds played with the target.
 
     `quiet` was recorded without playing, with the pedal as it is now, and `played` afterwards.
-    Both have one row per channel, in [-1, 1].
+    Both have one row per channel, in [-1, 1]. `any_noise` accepts a noise that varies like
+    strings, for rooms and pedals that always sound like that.
     """
-    noise_db = [float(np.percentile(frame_level_db(c), 95)) for c in quiet]
-    if max(noise_db) > LIVE_MAX_NOISE_DB:
+    noise = np.array([np.percentile(frame_level_db(c), [5, 95]) for c in quiet])
+    noise_db = np.maximum(noise[:, 1], PLAYED_MIN_DB)
+    varies = (noise[:, 1] > PLAYED_MIN_DB) & (np.ptp(noise, axis=1) > LIVE_NOISE_RANGE_DB)
+    if varies.any() and not any_noise:
         return LiveUpdate(0.0, "noisy", None)
     if not played.shape[1]:
         return LiveUpdate(0.0, "nothing", None)
-    # The guitar is in the channel that rises the most above its own noise.
-    rise = [
-        np.percentile(frame_level_db(c), 95) - max(n, PLAYED_MIN_DB)
-        for c, n in zip(played, noise_db, strict=True)
-    ]
-    best = int(np.argmax(rise))
+    # The guitar is in the loudest channel among those that rise above their noise.
+    level = np.array([np.percentile(frame_level_db(c), 95) for c in played])
+    rises = level > noise_db + PLAYED_OVER_NOISE_DB
+    best = int(np.argmax(np.where(rises, level, level - 1000)))
     samples = played[best]
     clipped = np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL
     y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]

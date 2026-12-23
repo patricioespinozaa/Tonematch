@@ -166,22 +166,34 @@ def test_live_hears_a_guitar_with_a_lot_of_gain(pattern, drive_db):
     assert update.comparison is not None
 
 
-def test_live_asks_to_measure_the_noise_again_if_somebody_plays():
-    y = _guitar(4)
-    update = compare_live(y[None, : 2 * SR], y[None, 2 * SR :], SR, _live_target())
+@pytest.mark.parametrize("peak", [0.02, 0.5])
+def test_live_asks_to_measure_the_noise_again_if_somebody_plays(peak):
+    y = _guitar(12, peak)[None]
+    quiet, played = y[:, : 2 * SR], y[:, 2 * SR :]
+    update = compare_live(quiet, played, SR, _live_target())
     assert (update.heard, update.comparison) == ("noisy", None)
+    # After some tries the measurement is accepted, because the room may always sound like that.
+    assert compare_live(quiet, played, SR, _live_target(), any_noise=True).heard != "noisy"
 
 
-@pytest.mark.parametrize("guitar_channel", [0, 1])
+def test_live_accepts_loud_hum():
+    guitar = _guitar(10, 0.8)
+    assert _live(guitar + _hum(20, 0.05)[: len(guitar)], 0.05).comparison is not None
+
+
+@pytest.mark.parametrize("guitar_channel", [0, 2])
 def test_live_finds_the_channel_with_the_guitar(guitar_channel):
-    room = _hum(12, 0.02)
-    channels = [_guitar(10), room[: 10 * SR]]
-    quiet = [np.zeros(2 * SR), room[-2 * SR :]]
-    n = min(map(len, channels))
-    order = [guitar_channel, 1 - guitar_channel]
-    played = np.array([channels[i][:n] for i in order])
-    update = compare_live(np.array([quiet[i] for i in order]), played, SR, _live_target())
-    assert update.comparison.mine.duration_s > 9
+    guitar = _guitar(10)
+    n = len(guitar)
+    guitar = guitar + _hum(20, 0.01)[:n]
+    room = _hum(20, 0.001)  # a microphone that hears the amplifier from far away
+    played = [0.1 * guitar + room[:n], np.zeros(n)]
+    quiet = [room[-2 * SR :], np.zeros(2 * SR)]
+    played.insert(guitar_channel, guitar)
+    quiet.insert(guitar_channel, _hum(2, 0.01))
+    update = compare_live(np.array(quiet), np.array(played), SR, _live_target())
+    alone = compare_live(quiet[guitar_channel][None], guitar[None], SR, _live_target())
+    assert update.comparison.diff.curve_db == alone.comparison.diff.curve_db
 
 
 def test_live_without_sound():

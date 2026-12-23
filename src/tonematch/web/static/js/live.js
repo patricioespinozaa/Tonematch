@@ -8,11 +8,12 @@ import { state } from "./state.js";
 import { appendTarget, patchKey, refsKey } from "./target.js";
 
 const UPDATE_MS = 1500;
+const MAX_TRIES = 3; // to measure the noise; then it is taken as it is
 const MAX_CHANGES = 2; // the report asks to apply one or two at a time
 const HEARD = { // what to do when it is not just guitar
-  nothing: "No oigo la guitarra. Revisa el cable y la entrada elegida.",
-  low: "La señal llega muy baja. Sube la ganancia de la interfaz de audio.",
-  clipped: "La entrada se satura. Baja la ganancia de la interfaz de audio.",
+  nothing: "No oigo la guitarra. Revisa el cable y la entrada elegida. Si sonaba algo mientras medía el ruido, mídelo otra vez.",
+  low: "La señal llega muy baja. Sube la ganancia de la interfaz de audio y mide el ruido otra vez.",
+  clipped: "La entrada se satura. Baja la ganancia de la interfaz de audio y mide el ruido otra vez.",
 };
 const UNPLUGGED = "Se desconectó la entrada de audio. Conéctala y vuelve a empezar.";
 const LOST = "No hay conexión con tonematch. ¿Sigue abierta la terminal con `tonematch serve`?";
@@ -73,6 +74,7 @@ function receive(session, { samples, channels }) {
 
 function listenAgain(session) {
   session.measured = false;
+  session.tries = 0;
   session.ready = false; // the server has not accepted the noise yet
   session.quiet = [];
   session.chunks = [];
@@ -168,7 +170,8 @@ async function loop(session) {
       const query = new URLSearchParams({
         session: session.session, channels: session.channels,
         quiet: session.quiet.reduce((n, c) => n + c.length, 0) / session.channels,
-        rate: session.context.sampleRate, moved: Number(moved) });
+        rate: session.context.sampleRate, moved: Number(moved),
+        any_noise: Number(session.tries >= MAX_TRIES) });
       const update = await answer(await fetch(`/api/live/update?${query}`, { method: "POST", body: samples16([...session.quiet, ...session.chunks]) }));
       // What arrives after a change on the pedal still describes the previous sound.
       if (live === session && round === session.round) show(update, session);
@@ -215,7 +218,9 @@ function showError(text) {
 
 function show(update, session) {
   if (update.heard === "noisy") {
+    const tries = session.tries + 1;
     listenAgain(session);
+    session.tries = tries;
     return setStatus("Sonaba algo mientras medía el ruido. Deja las cuerdas quietas dos segundos.");
   }
   setProgress(update.signal_s / session.needed_s);
@@ -243,6 +248,7 @@ export function renderLive() {
   $("#btn-live-start").textContent = starting ? "Preparando…" : "Empezar a escuchar";
   $("#btn-live-stop").hidden = !live;
   $("#btn-live-restart").hidden = !live;
+  $("#btn-live-noise").hidden = !live;
   $("#live-patch").hidden = !!live || !moved;
   $("#live-help").hidden = !!live;
   $("#live-listening").hidden = !live;
@@ -271,6 +277,7 @@ export function initLive() {
   $("#btn-live-start").addEventListener("click", start);
   $("#btn-live-stop").addEventListener("click", () => stop());
   $("#btn-live-restart").addEventListener("click", restart);
+  $("#btn-live-noise").addEventListener("click", () => listenAgain(live));
   $("#btn-live-patch").addEventListener("click", trustPatch);
   $("#btn-live-report").addEventListener("click", openLast);
   $("#live-input").addEventListener("change", () => { if (live) { stop(); start(); } });

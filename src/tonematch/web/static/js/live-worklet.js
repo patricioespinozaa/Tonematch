@@ -1,7 +1,7 @@
 /* Runs in the audio thread (F0006): hands over the input in blocks, with the channels
    interleaved. The server finds out which channel has the guitar. */
 const FRAMES = 4096;
-const MAX_CHANNELS = 2;
+const MAX_CHANNELS = 8; // the limit of web/live.py
 
 class Capture extends AudioWorkletProcessor {
   constructor() {

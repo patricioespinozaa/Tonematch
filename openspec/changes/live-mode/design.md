@@ -30,7 +30,7 @@ input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/l
 | endpoint | input | output | errors |
 |---|---|---|---|
 | `POST /api/live/start` | the reference fields of `/api/compare` | `{session, quiet_s, window_s, needed_s}` | 400, 403 |
-| `POST /api/live/update?session=…&rate=…&channels=…&quiet=…` | PCM of 16 bits, little endian, one or two interleaved channels: `quiet` frames without playing and then what was played | `{signal_s, heard, report}`; `heard` is `guitar`, `nothing`, `low`, `clipped` or `noisy`, and `report` is null until there is enough guitar | 400, 403, 404, 413 |
+| `POST /api/live/update?session=…&rate=…&channels=…&quiet=…&moved=…&any_noise=…` | PCM of 16 bits, little endian, one to eight interleaved channels: `quiet` frames without playing and then what was played | `{signal_s, heard, report}`; `heard` is `guitar`, `nothing`, `low`, `clipped` or `noisy`, and `report` is null until there is enough guitar | 400, 403, 404, 413 |
 
 `report` is the usual JSON report, with `sources.mine` = "En vivo". Its version does not change.
 
@@ -43,7 +43,7 @@ input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/l
 | noise | 95th percentile of the level in 2 s without playing | it depends on the pedal and its gain, so it is measured again after each change |
 | guitar | 6 dB above that noise, and never below −60 dB RMS | hiss varies less than that |
 | long pauses | more than 1 s below that level | left out of the comparison; short ones stay, because reverb and delay are measured in them |
-| loud measurement | noise above −30 dB RMS | somebody is playing: it is measured again |
+| strings during the measurement | the level varies more than 3 dB | hiss varies up to 2.6 dB and riffs from 2.4 dB, except with a lot of gain. It is measured again, up to 3 times |
 | low level | peak below −30 dB | it is compared, but the view asks for more gain |
 | clipping | full scale in the last 4 s | an update takes up to 3 s, so none is missed, and the message goes away after lowering the gain |
 
@@ -87,7 +87,7 @@ view gets a ghost button, "Tocar en vivo".
 | 3 | A button after each change | detect the change | a change of passage looks like a change of knob |
 | 4 | Forget the patch values after the first change | ask what was moved | the view would give wrong values if the answer were wrong |
 | 5 | Do not learn the calibration from live takes, nor from the last take once a knob moved in the live view | mark each change | knobs move without a mark |
-| 6 | Use the channel that rises the most above its own noise | average them, or the loudest | the average hides clipping, and a microphone can be louder than the guitar |
+| 6 | Use the loudest channel among those that rise above their own noise | average them, or the one that rises the most | the average hides clipping, and a microphone without hum rises more than the guitar |
 | 7 | Measure the noise before playing | recognize the hum by its level or by its lack of notes | with a lot of gain, a held chord is as constant as the hum, and filtered hiss varies as much as a guitar |
 | 8 | Show two changes at most | show all | the report recommends one or two at a time |
 
@@ -96,5 +96,5 @@ view gets a ghost button, "Tocar en vivo".
 - [Playing another passage gives other suggestions] → the view asks for the same passage, and the
   comparison already warns about another register.
 - [Somebody talks near a microphone on the other channel] → it can count as guitar; the view names the input.
-- [The user turns up the gain without pressing the button] → the hum can count; the view says when to press it.
+- [The user changes the gain and does not measure again] → the hum can count; the message about the gain says it.
 - [Not tried with a real interface] → checked with a simulated input; the musician has to confirm it.

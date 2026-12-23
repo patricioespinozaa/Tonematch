@@ -29,7 +29,7 @@ SAMPLE_RATES = (8_000, 192_000)
 SOURCE_NAME = "En vivo"
 NOT_UNDERSTOOD = "No se entendió el audio de la entrada."
 # The window is trimmed to its length, but a little more than that is not an error.
-MAX_CHANNELS = 2
+MAX_CHANNELS = 8
 MAX_BODY_BYTES = int(2 * MAX_CHANNELS * (LIVE_QUIET_S + LIVE_WINDOW_S) * SAMPLE_RATES[1] * 1.2)
 
 
@@ -91,9 +91,15 @@ class LiveSessions:
         target = session.target
         if query.get("moved") == "1":
             target = target.after_a_change()
-        return _payload(
-            compare_live(samples[:, :quiet], samples[:, quiet:], rate, target, calibration), session
+        update = compare_live(
+            samples[:, :quiet],
+            samples[:, quiet:],
+            rate,
+            target,
+            calibration,
+            any_noise=query.get("any_noise") == "1",
         )
+        return _payload(update, session)
 
 
 def _whole(query: dict[str, str], name: str, low: int, high: int) -> int:

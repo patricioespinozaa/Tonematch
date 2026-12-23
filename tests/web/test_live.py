@@ -79,7 +79,7 @@ def test_silence_is_not_an_error(base_url, reference):
 @pytest.mark.parametrize(
     "wrong",
     [{"rate": r} for r in ("", "x", "0", "1000000", "-44100", "²")]
-    + [{"channels": c} for c in ("0", "3", "")]
+    + [{"channels": c} for c in ("0", "9", "")]
     + [{"quiet": q} for q in ("0", "-1", "9999999", "9" * 5000)],
 )
 def test_wrong_descriptions_of_the_audio_are_400(base_url, session, wrong):
@@ -119,4 +119,4 @@ def test_other_websites_cannot_use_it(base_url, reference):
 
 
 def test_limit_fits_a_whole_window():
-    assert 2 * 2 * 22 * 192_000 < MAX_BODY_BYTES
+    assert 2 * 8 * 22 * 192_000 < MAX_BODY_BYTES
