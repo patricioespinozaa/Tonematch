@@ -48,3 +48,13 @@ def test_preview_shows_the_data_in_full(request_):
     text = render_preview(request_)
     assert request_.data in text
     assert "No se envió nada" in text
+
+
+def test_control_characters_of_a_sheet_are_not_printed(report, catalog):
+    sense = {"FREQ": 50, "Sense": "\x1b[2J"}
+    report["device"]["patch"] = [{"block": "LowPassFL", "params": sense}]
+    request = build_request(report, catalog)
+    move = step(block="LowPassFL", settings={"FREQ": "60"})
+    text = render_advice(check_reply(reply(move), request, catalog), request, REPLY)
+    assert "Sense=\\u001b[2J" in text
+    assert "\x1b" not in text

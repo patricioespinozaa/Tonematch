@@ -163,7 +163,9 @@ def choose_section(song: Song, patch_id: str | None) -> SongPatch:
         return song.patches[0]
     if patch_id not in ids:
         problem = "tiene varios patches" if patch_id is None else f"no tiene el patch '{patch_id}'"
-        raise AdviceError(f"La ficha {problem}. Elige uno con --song-patch: {', '.join(ids)}.")
+        raise AdviceError(
+            f"La ficha {problem}. Elige uno con --song-patch: {printable(', '.join(ids))}."
+        )
     return song.patches[ids.index(patch_id)]
 
 
@@ -180,11 +182,12 @@ def _starting_patch(
     try:
         return _chain(((b.block, b.params) for b in section.chain), catalog)
     except (UnknownName, PatchError) as exc:
-        raise AdviceError(f"La ficha no sirve como punto de partida. {exc}") from exc
+        reason = printable(str(exc))
+        raise AdviceError(f"La ficha no sirve como punto de partida. {reason}") from exc
 
 
-def _printable(text: str) -> str:
-    """Escape in a JSON text the characters that a terminal would obey instead of showing."""
+def printable(text: str) -> str:
+    """Escape, as JSON does, the characters that a terminal would obey instead of showing."""
     return "".join(c if c.isprintable() or c == "\n" else json.dumps(c)[1:-1] for c in text)
 
 
@@ -246,5 +249,5 @@ def build_request(
             max_effects=catalog.max_effects,
             catalog=catalog_text(catalog),
         ),
-        data=_printable(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False)),
+        data=printable(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False)),
     )

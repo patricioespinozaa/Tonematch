@@ -96,8 +96,9 @@ Tu patch quedaría así:
   modulation and graphic EQ have no single direction to compare. A parameter or amp knob that the
   catalog does not map is recognized by its name, and an amp knob that is not recognized is shown
   as not compared.
-- A block of gain, compressor or reverb cannot be removed when it should go up, or added when it
-  should go down, unless it replaces one that the plan has already removed.
+- A plan cannot end with fewer blocks of gain, compressor or reverb when that should go up, or
+  with more when it should go down. It is judged at the end, because swapping or moving a block
+  takes two steps. If it fails, those steps are discarded together.
 
 ## Security, Rights and Gear
 

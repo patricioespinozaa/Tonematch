@@ -8,10 +8,17 @@ corrected: a corrected value would no longer be the one that the explanation tal
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, replace
 from typing import Any
 
-from tonematch.advise.request import ACTIONS, SONG_EVIDENCE, AdviceError, AdviceRequest
+from tonematch.advise.request import (
+    ACTIONS,
+    SONG_EVIDENCE,
+    AdviceError,
+    AdviceRequest,
+    value_text,
+)
 from tonematch.catalog.loader import Catalog, Effect, Param, UnknownName
 from tonematch.catalog.patch import PatchBlock, PatchError, Value, read_value
 from tonematch.songs.lint import lint_song
@@ -104,6 +111,8 @@ def _clean(text: Any) -> str:
 
 def _against(action: str, start: Value | None, value: Value | None, invert: bool = False) -> bool:
     """Tell whether going from `start` to `value` contradicts a suggestion to raise or lower."""
+    if value == _OFF and start != _OFF:
+        return (action == "subir") != invert
     before, after = (-math.inf if v == _OFF else v for v in (start, value))
     if not isinstance(before, (int, float)) or not isinstance(after, (int, float)):
         return False
@@ -111,8 +120,33 @@ def _against(action: str, start: Value | None, value: Value | None, invert: bool
     return after < before if wanted_up else after > before
 
 
-def _whole_block(effect: Effect) -> set[str]:
-    return {c for c in _WHOLE_BLOCK if any(key in effect.controls for key in _MOVES[c])}
+def _controls(effect: Effect, param: Param) -> set[tuple[str, bool]]:
+    """Return the suggestions that a parameter carries out, and whether it is inverted."""
+    found = {
+        (control_id, control.invert)
+        for control_id, keys in _MOVES.items()
+        for key in keys
+        if (control := effect.controls.get(key)) and control.param == param.id
+    }
+    named = _NAMES.get(param.id.casefold())
+    if named and not found:
+        categories = _GAIN_CATEGORIES if named[0] == "gain" else _TONE_CATEGORIES
+        if effect.category in categories:
+            found.add(named)
+    return found
+
+
+def _kinds(effect: Effect) -> set[str]:
+    """Return the suggestions that having this block at all carries out."""
+    moved = {control_id for p in effect.params for control_id, _ in _controls(effect, p)}
+    if effect.category == "drive":  # some have no parameter called Gain
+        moved.add("gain")
+    return moved & set(_WHOLE_BLOCK)
+
+
+def _point(text: str) -> str:
+    """Turn a decimal comma into a point. `1,500` stays: it can be a thousands separator."""
+    return text if re.search(r",\d{3}\b", text) else text.replace(",", ".")
 
 
 def _plain(param: Param, text: str) -> str:
@@ -121,17 +155,31 @@ def _plain(param: Param, text: str) -> str:
         return text
     if param.unit and text.casefold().endswith(param.unit.casefold()):
         text = text[: -len(param.unit)].strip()
-    return text.replace(",", ".")
+    return _point(text)
 
 
 class _Plan:
-    """Apply the steps of the LLM on a copy of the patch."""
+    """Apply the steps of the LLM on a copy of the patch.
 
-    def __init__(self, request: AdviceRequest, catalog: Catalog) -> None:
+    `frozen` are the kinds of block (see `_kinds`) that cannot be added or removed, and
+    `keep_blocks` forbids every removal. `check_reply` sets them when a first try ends badly.
+    """
+
+    def __init__(
+        self,
+        request: AdviceRequest,
+        catalog: Catalog,
+        frozen: frozenset[str] = frozenset(),
+        keep_blocks: bool = False,
+    ) -> None:
+        self.frozen, self.keep_blocks = frozen, keep_blocks
         self.request, self.catalog = request, catalog
         self.chain = [PatchBlock(b.effect, dict(b.values)) for b in request.patch]
         self.removed: dict[str, dict[str, Value]] = {}
         self.amp = dict(request.section.amp.controls) if request.section else {}
+        # The sheet does not say the scale of the knobs, so it is taken from its own values.
+        self.amp_high = 10 if max(map(abs, self.amp.values()), default=0) <= 10 else 100
+        self.amp_low = -self.amp_high if min(self.amp.values(), default=0) < 0 else 0
 
     def apply(self, raw: dict) -> Step:
         evidence = {*self.request.suggestions, *([SONG_EVIDENCE] if self.request.song else [])}
@@ -147,12 +195,15 @@ class _Plan:
         if action == "amp":
             return Step(action, None, self._amp(pairs), why)
         effect = self.catalog.find_effect(_clean(raw["block"] or ""))
+        if action in ("add", "remove") and self.frozen & _kinds(effect):
+            raise _Rejected("deja más o menos bloques de ese tipo, al revés de lo que se midió")
         if action == "add":
             after = None if raw["after"] is None else _clean(raw["after"])
             return self._add(effect, after, pairs, why)
         at = self._find(effect)
         if action == "remove":
-            self._check_whole_block(effect, "subir", "quita un bloque de lo que hay que subir")
+            if self.keep_blocks:
+                raise _Rejected("iba junto con un bloque nuevo que se descartó")
             self.removed[effect.name] = self.chain.pop(at).values
             return Step(action, effect.name, (), why)
         values = self.chain[at].values
@@ -170,10 +221,18 @@ class _Plan:
             raise _Rejected(f"{effect.name} no está en tu patch")
         return found[0]
 
-    def _check_whole_block(self, effect: Effect, against: str, reason: str) -> None:
-        moved = _whole_block(effect)
-        if any(self.request.suggestions.get(c) == against for c in moved):
-            raise _Rejected(reason)
+    def wrong_kinds(self) -> set[str]:
+        """Return the kinds of block whose number changed against what was measured."""
+
+        def count(chain: list[PatchBlock], kind: str) -> int:
+            return sum(kind in _kinds(b.effect) for b in chain)
+
+        return {
+            kind
+            for kind in _WHOLE_BLOCK
+            if (action := self.request.suggestions.get(kind))
+            and _against(action, count(self.request.patch, kind), count(self.chain, kind))
+        }
 
     def _add(
         self, effect: Effect, after: str | None, pairs: list[tuple[str, str | None]], why: str
@@ -181,18 +240,16 @@ class _Plan:
         limit = self.catalog.max_effects
         if len(self.chain) >= limit:
             raise _Rejected(f"tu patch ya usa los {limit} bloques")
+        if any(b.effect.name == effect.name for b in self.chain):
+            raise _Rejected(f"{effect.name} ya está en tu patch")
         at = 0
         if after is not None:
             previous = self.catalog.find_effect(after)
             at, after = self._find(previous) + 1, previous.name
-        # Swapping a block for another is fine, and one that only moves keeps its values.
-        swapped = {c for n in self.removed for c in _whole_block(self.catalog.effects[n])}
-        if not _whole_block(effect) & swapped:
-            self._check_whole_block(effect, "bajar", "agrega un bloque de lo que hay que bajar")
+        # A block that was removed before only moves, so it keeps its values.
         values = dict(self.removed.get(effect.name, {}))
         settings = self._settings(effect, values, pairs)
         self._commit(effect, values, settings)
-        self.removed.pop(effect.name, None)
         self.chain.insert(at, PatchBlock(effect, values))
         return Step("add", effect.name, settings, why, after)
 
@@ -203,11 +260,13 @@ class _Plan:
         found = []
         for name, text in pairs:
             param = self.catalog.find_param(effect, name)
-            value = None if text is None else self._read(effect, param, text)
             start = current.get(param.id)
+            if text is not None and start is not None and text == value_text(start):
+                continue
+            value = None if text is None else self._read(effect, param, text)
             if value is not None and value == start:
                 continue
-            for control_id, invert in self._controls(effect, param):
+            for control_id, invert in _controls(effect, param):
                 self._check_direction(param.display, control_id, start, value, invert)
             found.append(Setting(param.display, value, start))
         return tuple(found)
@@ -218,22 +277,6 @@ class _Plan:
         if not param.range and not param.options and text not in param.special:
             raise _Rejected(f"no sé qué valores admite {param.display} de {effect.name}")
         return read_value(effect, param, _plain(param, text))
-
-    @staticmethod
-    def _controls(effect: Effect, param: Param) -> set[tuple[str, bool]]:
-        """Return the suggestions that a parameter carries out, and whether it is inverted."""
-        found = {
-            (control_id, control.invert)
-            for control_id, keys in _MOVES.items()
-            for key in keys
-            if (control := effect.controls.get(key)) and control.param == param.id
-        }
-        named = _NAMES.get(param.id.casefold())
-        if named and not found:
-            categories = _GAIN_CATEGORIES if named[0] == "gain" else _TONE_CATEGORIES
-            if effect.category in categories:
-                found.add(named)
-        return found
 
     def _check_direction(
         self,
@@ -258,9 +301,6 @@ class _Plan:
         if not self.amp:
             raise _Rejected("no sé qué perillas tiene tu ampli: indícalas en una ficha")
         names = {n.casefold(): n for n in self.amp}
-        # The sheet does not say the scale of the knobs, so it is taken from its own values.
-        high = 10 if max(map(abs, self.amp.values())) <= 10 else 100
-        low = -high if min(self.amp.values()) < 0 else 0
         found = []
         for name, text in pairs:
             knob = names.get(name.casefold())
@@ -268,12 +308,12 @@ class _Plan:
                 raise _Rejected(f"tu ampli no tiene la perilla '{name}' en la ficha")
             start = self.amp[knob]
             try:
-                value = None if text is None else float(text.replace(",", "."))
+                value = None if text is None else float(_point(text))
             except ValueError:
                 value = math.nan
             if value is not None and not math.isfinite(value):
                 raise _Rejected(f"'{text}' no es un valor para {knob}")
-            if value is not None and not low <= value <= high:
+            if value is not None and not self.amp_low <= value <= self.amp_high:
                 raise _Rejected(f"{knob} en {text} se sale de la escala de tu ampli")
             if value == start:
                 continue
@@ -308,15 +348,33 @@ def _describe(raw: dict) -> str:
     return f"{head} ({settings})" if settings else head
 
 
+def _try_plan(raw_steps: list, plan: _Plan) -> tuple[list[Step], list[Discarded], bool]:
+    """Apply the steps. The last value tells whether a new block was discarded."""
+    steps, discarded, lost_block = [], [], False
+    for raw in raw_steps:
+        try:
+            steps.append(plan.apply(raw))
+        except (_Rejected, UnknownName, PatchError) as exc:
+            discarded.append(Discarded(_describe(raw), str(exc)))
+            lost_block |= raw["action"] == "add"
+    return steps, discarded, lost_block
+
+
 def check_reply(data: Any, request: AdviceRequest, catalog: Catalog) -> Advice:
     """Return the usable part of the plan. Raises `AdviceError` if it does not have its shape."""
-    plan, steps, discarded = _Plan(request, catalog), [], []
+    frozen, keep_blocks = frozenset(), False
     try:
-        for raw in data["steps"]:
-            try:
-                steps.append(plan.apply(raw))
-            except (_Rejected, UnknownName, PatchError) as exc:
-                discarded.append(Discarded(_describe(raw), str(exc)))
+        # Swapping or moving a block takes two steps, so whether they are right is only known
+        # at the end. If they are not, the plan is tried again without them. Each round forbids
+        # something more, so it ends.
+        while True:
+            plan = _Plan(request, catalog, frozen, keep_blocks)
+            steps, discarded, lost_block = _try_plan(data["steps"], plan)
+            wrong = plan.wrong_kinds() - frozen
+            half_swap = lost_block and any(s.action == "remove" for s in steps)
+            if not wrong and not half_swap:
+                break
+            frozen, keep_blocks = frozen | wrong, keep_blocks or half_swap
         summary = _clean(data["summary"])
         cautions = tuple(_clean(c) for c in data["cautions"])
     except (KeyError, TypeError, AttributeError) as exc:

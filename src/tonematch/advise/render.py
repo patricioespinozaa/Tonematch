@@ -6,7 +6,7 @@ from collections.abc import Iterable
 
 from tonematch.advise.check import Advice, Setting, Step
 from tonematch.advise.client import Reply
-from tonematch.advise.request import AdviceRequest, value_text
+from tonematch.advise.request import AdviceRequest, printable, value_text
 from tonematch.catalog.patch import PatchBlock
 
 
@@ -81,7 +81,7 @@ def render_advice(advice: Advice, request: AdviceRequest, reply: Reply) -> str:
             "salida._"
         ),
     ]
-    return "\n".join(lines)
+    return printable("\n".join(lines))  # the sheet can come from someone else
 
 
 def render_preview(request: AdviceRequest) -> str:

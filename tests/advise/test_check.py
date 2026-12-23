@@ -148,7 +148,7 @@ def plan(report, catalog):
 def test_block_to_raise_cannot_be_removed(plan):
     blocks = [("NYC Muff", {"SUSTN": 70}), ("ZNR", {})]
     advice = plan(blocks, {"gain": "subir"}, step("remove", "NYC Muff"))
-    assert "quita un bloque" in reason(advice)
+    assert "al revés" in reason(advice)
     assert plan(blocks, {"gain": "subir"}, step("remove", "ZNR")).steps
 
 
@@ -157,13 +157,15 @@ def test_block_added_back_keeps_its_values_and_direction(plan):
     remove = step("remove", "NYC Muff")
     lower = plan(blocks, {"gain": "bajar"}, remove, step("add", "NYC Muff", after="ZNR"))
     assert lower.chain[1].values == {"SUSTN": 70, "Tone": 58}
+    # Without the addition, the removal would only lose the block.
     higher = plan(blocks, {"gain": "bajar"}, remove, step("add", "NYC Muff", {"Sustain": "90"}))
-    assert "al revés" in higher.discarded[0].reason
+    assert higher.steps == ()
+    assert [b.effect.name for b in higher.chain] == ["NYC Muff", "ZNR"]
 
 
 def test_adding_what_should_be_lowered(plan):
     add = step("add", "Hall", after="Room", based_on=["reverb"])
-    assert "agrega un bloque" in reason(plan([("Room", {})], {"reverb": "bajar"}, add))
+    assert "al revés" in reason(plan([("Room", {})], {"reverb": "bajar"}, add))
     swap = plan(
         [("Room", {})],
         {"reverb": "bajar"},
@@ -247,3 +249,80 @@ def test_unknown_amp_knob_is_marked(report, sheet, catalog):
     request = build_request(report, catalog, validate_song(sheet).song)
     advice = check_reply(reply(step("amp", None, {"Cuerpo": "6"})), request, catalog)
     assert not advice.steps[0].settings[0].compared
+
+
+def names(advice):
+    return [b.effect.name for b in advice.chain]
+
+
+@pytest.mark.parametrize("action", ["subir", "bajar"])
+@pytest.mark.parametrize("add_first", [False, True])
+def test_swap_is_judged_as_a_whole(plan, action, add_first):
+    steps = [
+        step("remove", "Room", based_on=["reverb"]),
+        step("add", "Hall", after="ZNR", based_on=["reverb"]),
+    ]
+    blocks = [("ZNR", {}), ("Room", {})]
+    advice = plan(blocks, {"reverb": action}, *(reversed(steps) if add_first else steps))
+    assert names(advice) == ["ZNR", "Hall"]
+    assert advice.discarded == ()
+
+
+def test_block_to_raise_can_move(plan):
+    move = [step("remove", "NYC Muff"), step("add", "NYC Muff", {"Sustain": "85"}, after="ZNR")]
+    advice = plan([("NYC Muff", {"SUSTN": 70}), ("ZNR", {})], {"gain": "subir"}, *move)
+    assert names(advice) == ["ZNR", "NYC Muff"]
+    assert advice.chain[1].values["SUSTN"] == 85
+
+
+def test_one_removal_does_not_allow_two_additions(plan):
+    steps = [step(a, b, based_on=["reverb"]) for a, b in (("remove", "Room"), ("add", "Hall"))]
+    church = step("add", "Church", based_on=["reverb"])
+    assert names(plan([("Room", {})], {"reverb": "bajar"}, *steps, church)) == ["Room"]
+
+
+def test_half_of_a_swap_is_not_kept(plan):
+    bad = step("add", "Hall", {"Mix": "900"}, based_on=["gain"])
+    advice = plan([("Room", {}), ("NYC Muff", {})], {"gain": "subir"}, step("remove", "Room"), bad)
+    assert names(advice) == ["Room", "NYC Muff"]
+    assert "iba junto" in advice.discarded[0].reason
+
+
+def test_block_cannot_be_added_twice(plan):
+    advice = plan([("ZNR", {})], {"gain": "subir"}, step("add", "ZNR"))
+    assert "ya está en tu patch" in reason(advice)
+
+
+def test_repeating_a_described_value_does_not_lose_the_step(plan):
+    blocks = [("LowPassFL", {"FREQ": 60, "Sense": "FST100"}), ("ZNR", {})]
+    again = step("add", "LowPassFL", {"Sense": "FST100"}, after="ZNR")
+    advice = plan(blocks, {"gain": "subir"}, step("remove", "LowPassFL"), again)
+    assert names(advice) == ["ZNR", "LowPassFL"]
+
+
+def test_thousands_comma_is_not_a_decimal(plan):
+    delay = step("add", "AnalogDly", {"Time": "1,500 ms"}, based_on=["delay"])
+    assert "no es válido" in reason(plan([], {"delay": "subir"}, delay))
+
+
+@pytest.mark.parametrize("block", ["PDL Drive", "SpotBoost", "OutputBST"])
+def test_gain_blocks_without_a_mapped_control(plan, block):
+    add = step("add", block)
+    assert "al revés" in reason(plan([("ZNR", {})], {"gain": "bajar"}, add))
+    assert plan([("ZNR", {})], {"gain": "subir"}, add).steps
+
+
+def test_off_is_never_an_increase(plan):
+    off = step(block="MS 1959", settings={"Input1": "OFF"})
+    assert "al revés" in reason(plan([("MS 1959", {})], {"gain": "subir"}, off))
+
+
+def test_amp_scale_does_not_change_with_the_steps(report, sheet, catalog):
+    sheet["patches"][0]["amp"]["controls"] = {"Gain": 20, "Bass": 8}
+    report["suggestions"] = [
+        {"control_id": "gain", "action": "bajar"},
+        {"control_id": "bass", "action": "subir"},
+    ]
+    request = build_request(report, catalog, validate_song(sheet).song)
+    steps = [step("amp", None, {"Gain": "9"}), step("amp", None, {"Bass": "15"})]
+    assert len(check_reply(reply(*steps), request, catalog).steps) == 2

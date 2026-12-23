@@ -17,6 +17,7 @@ MODEL = "claude-opus-5-6"
 EFFORT = "medium"
 MAX_TOKENS = 16_000  # includes the model's thinking
 TIMEOUT_S = 600.0  # a long reply takes minutes
+CONNECT_S = 10.0
 KEY_VARIABLE = "ANTHROPIC_API_KEY"
 # If the model declines a request by mistake, the API retries it with another Claude model.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -58,7 +59,9 @@ def send(request: AdviceRequest) -> Reply:
     unreadable = "La API respondió algo que no puedo leer. Revisa tu conexión o proxy."
     try:
         # Without retries: a request that times out may be charged, and so would its copies.
-        with sdk.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=0) as client:
+        with sdk.Anthropic(
+            api_key=key, timeout=sdk.Timeout(TIMEOUT_S, connect=CONNECT_S), max_retries=0
+        ) as client:
             message = client.beta.messages.create(
                 model=MODEL,
                 max_tokens=MAX_TOKENS,
