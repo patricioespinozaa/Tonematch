@@ -32,6 +32,7 @@ un documento se descarta.
 | [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | implementada (heurística reemplazada por F0009) | análisis · recomendaciones · CLI |
 | [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
 | [F0009](features/F0009-analisis-v2.md) | Análisis v2: medidas robustas, ajuste por modelos, calibración y efectos | implementada | análisis · recomendaciones · evaluación |
+| [F0010](features/F0010-grabaciones-reales.md) | Evaluación con grabaciones reales ([guía de grabación](features/F0010-guia-de-grabacion.md)) | en curso: faltan las grabaciones | evaluación |
 
 ### Hoja de ruta (aún sin documento)
 
@@ -43,7 +44,6 @@ un documento se descarta.
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
 | F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
 | F0008 | Reproducción A/B y selección del fragmento sobre la forma de onda | F0007 |
-| F0010 | Evaluación con grabaciones reales (pares con cambios conocidos en el pedal) | F0009 |
 
 ## Fixes
 
