@@ -16,6 +16,7 @@ pytest                      # tests (must pass before each commit)
 ruff check . && ruff format --check .
 npx @fission-ai/openspec@2.4.2 validate --all --strict  # specs (Node 22.20 or later)
 tonematch compare --mine mine.wav --reference ref.wav --json report.json
+tonematch separate song.mp3  # guitar of a full song (needs the `separate` extra)
 tonematch serve             # local web interface at http://127.0.0.1:8765
 tonematch catalog "NYC Muff"  # parameters and ranges of a pedal effect
 tonematch tab validate my-tab.json  # errors of a practice tab, by field
@@ -61,7 +62,8 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
    JSON report and the catalog, never the audio.
 4. **Sign convention:** differences are `reference − mine`.
 5. **Copyrighted audio stays out of the repo.** Tests use synthetic signals from
-   `tests/conftest.py`. `samples/` is in `.gitignore`.
+   `tests/conftest.py`. `samples/` is in `.gitignore`. Separated guitars are cached in
+   `~/.tonematch/separated/`, never in the repo (ADR-0005).
 6. **Tests in the mirrored path:** `src/tonematch/x/y.py` → `tests/x/test_y.py`. Each
    `R-NN` requirement of a feature has a test or a documented manual check.
 7. **Evaluation before intuition** (ADR-0003). Any change in `analysis/` or
