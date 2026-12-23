@@ -18,7 +18,7 @@ ALLOWED = {
     "service": {"audio", "analysis", "catalog", "recommend", "songs"},
     "report": {"analysis", "service"},
     "evaluation": {"service"},
-    "web": {"audio", "analysis", "catalog", "recommend", "service", "report"},
+    "web": {"audio", "analysis", "catalog", "recommend", "songs", "service", "report"},
     "cli": {
         "audio",
         "analysis",

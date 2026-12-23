@@ -41,6 +41,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0010](features/F0010-grabaciones-reales.md) | Evaluation with real recordings ([recording guide](features/F0010-guia-de-grabacion.md)) | in progress: the recordings are missing | evaluation |
 | [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | implemented | catalog · CLI · songs |
 | [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | draft | web · CLI · tabs |
+| [F0013](features/F0013-comparar-desde-ficha.md) | Compare from a song sheet and save to it what was applied | implemented | songs · CLI · web |
 
 The issue of each open feature is linked in its record.
 
@@ -52,7 +53,6 @@ The issue of each open feature is linked in its record.
 | F0004 | Recommendations with an LLM from the JSON report and the catalog | F0001, F0002 | [#10](https://github.com/patricioespinozaa/Tonematch/issues/10) |
 | F0005 | Read and write pedal patches over USB MIDI (experimental) | R0001, F0002 | [#11](https://github.com/patricioespinozaa/Tonematch/issues/11) |
 | F0006 | Live mode (comparison while playing) | F0001 | [#12](https://github.com/patricioespinozaa/Tonematch/issues/12) |
-| F0013 | Use the song sheet as the starting point of `compare` and save to it what is marked as "Aplicado" | F0011, F0002 | [#17](https://github.com/patricioespinozaa/Tonematch/issues/17) |
 | F0014 | Show a guitar that follows the tab, first in 2D and later as a 3D model | F0012 | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
 
 ## Fixes

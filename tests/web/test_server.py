@@ -109,7 +109,7 @@ def test_compare_returns_report_with_summary(base_url, tmp_path):
         ],
     )
     assert status == 200, report
-    assert report["report_version"] == "0.4"
+    assert report["report_version"] == "0.5"
     assert len(report["curve"]["diff_db"]) == 20
     assert "effects" in report and "calibration" in report
     assert report["sources"] == {"mine": "mi toma.wav", "reference": ["original.wav", "cover.wav"]}

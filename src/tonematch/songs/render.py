@@ -99,3 +99,14 @@ def render_issues(name: str, issues: Sequence[Issue], song: Song | None) -> str:
     else:
         verdict = "Ficha válida."
     return "\n".join([*lines, f"{name}: {verdict}"])
+
+
+def render_applied(name: str, saved: Sequence[str], skipped: Sequence[str]) -> str:
+    """Return what was saved in a sheet and what is left to do by hand."""
+    lines = [f"Guardado en {name}:" if saved else f"No cambié nada en {name}."]
+    lines += [f"- {text}" for text in saved]
+    if skipped:
+        lines += ["", "Sin guardar:", *(f"- {text}" for text in skipped)]
+    if saved:
+        lines += ["", f"La versión anterior quedó en {name}.bak"]
+    return "\n".join(lines)
