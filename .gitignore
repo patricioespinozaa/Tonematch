@@ -9,7 +9,7 @@ dist/
 .pytest_cache/
 .ruff_cache/
 
-# Audio: nunca subir grabaciones ni pistas con derechos de autor
+# Audio: never upload copyrighted recordings or tracks
 samples/*
 !samples/README.md
 *.wav
@@ -18,10 +18,10 @@ samples/*
 *.ogg
 *.m4a
 
-# Salidas y caché
+# Output and cache
 informes/
 .cache/
 *.report.json
 
-# Secretos
+# Secrets
 .env

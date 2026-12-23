@@ -2,41 +2,41 @@
 
 ## Purpose
 
-Define un archivo de tablatura que se puede escribir a mano, validar y practicar, sin que las transcripciones entren al repositorio.
+Defines a tablature file that can be written by hand, validated and practiced, without transcriptions entering the repository.
 
 ## ADDED Requirements
 
-### Requirement: Forma mínima de la tab
+### Requirement: Minimum shape of the tab
 
-R-01. Una tab DEBE (MUST) ser un JSON con `tab_version`, `title`, `tuning`, `base_bpm`, al menos una pista en `tracks` y al menos un compás en `measures`.
+R-01. A tab MUST be a JSON with `tab_version`, `title`, `tuning`, `base_bpm`, at least one track in `tracks` and at least one measure in `measures`.
 
-#### Scenario: Tab mínima
+#### Scenario: Minimum tab
 
-- **GIVEN** una tab con esos campos, una pista y un compás
-- **WHEN** ejecuto `tonematch tab validate`
-- **THEN** sale con código 0
+- **GIVEN** a tab with those fields, one track and one measure
+- **WHEN** I run `tonematch tab validate`
+- **THEN** it exits with code 0
 
-### Requirement: Errores con la ruta del campo
+### Requirement: Errors with the field path
 
-R-02. `tonematch tab validate <ruta>` DEBE (MUST) informar los errores con la ruta del campo y salir con código distinto de 0 si hay errores.
+R-02. `tonematch tab validate <path>` MUST report errors with the field path and exit with a non-zero code if there are errors.
 
-#### Scenario: Nota fuera del compás
+#### Scenario: Note outside the measure
 
-- **GIVEN** un compás 4/4 con una nota en el casillero 16
-- **WHEN** valido la tab
-- **THEN** el error dice "measures[3].notes[2].slot: fuera del compás (0-15)" y el código es 1
+- **GIVEN** a 4/4 measure with a note in slot 16
+- **WHEN** I validate the tab
+- **THEN** the error says "measures[3].notes[2].slot: fuera del compás (0-15)" and the code is 1
 
-#### Scenario: Cuerda inexistente
+#### Scenario: Nonexistent string
 
-- **GIVEN** una nota en la cuerda 7
-- **WHEN** valido la tab
-- **THEN** el error dice que la cuerda debe estar entre 1 y 6
+- **GIVEN** a note on string 7
+- **WHEN** I validate the tab
+- **THEN** the error says that the string must be between 1 and 6
 
-### Requirement: Solo ejemplos inventados
+### Requirement: Made-up examples only
 
-R-15. El repositorio NO DEBE (MUST NOT) contener transcripciones de canciones con derechos: los ejemplos y tests usan riffs inventados.
+R-15. The repository MUST NOT contain transcriptions of copyrighted songs: examples and tests use made-up riffs.
 
-#### Scenario: Ejemplos del repositorio
+#### Scenario: Examples in the repository
 
-- **WHEN** reviso `examples/tabs/`
-- **THEN** todas las tabs son riffs inventados y las válidas pasan la validación
+- **WHEN** I review `examples/tabs/`
+- **THEN** all the tabs are made-up riffs and the valid ones pass validation

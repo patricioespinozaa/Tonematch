@@ -1,70 +1,67 @@
-# Plantilla de auditoría — tonematch
+# Audit template — tonematch
 
-Una auditoría es una revisión con alcance definido: precisión de las
-recomendaciones con audio real, dependencias y licencias, seguridad de la
-escritura al pedal, calidad del código, rendimiento. Produce hallazgos; cada
-hallazgo que se vaya a corregir termina en una feature (`FNNNN`) o un fix
-(`BNNNN`).
+An audit is a review with a defined scope: accuracy of the recommendations with real
+audio, dependencies and licenses, safety of writing to the pedal, code quality,
+performance. It produces findings; each finding that will be corrected ends in a feature
+(`FNNNN`) or a fix (`BNNNN`).
 
-**Cómo usarla:** copiar a `docs/audits/ANNNN-tema-AAAA-MM.md` (`A` + cuatro
-dígitos, siguiente número del índice en `docs/README.md`) y agregar la fila al
-índice. Una auditoría cerrada no se edita: si se repite, se crea una nueva que
-enlaza a la anterior.
+**How to use it:** copy to `docs/audits/ANNNN-topic-YYYY-MM.md` (`A` + four digits, the
+next number in the index in `docs/README.md`) and add the row to the index. A closed
+audit is not edited: if it is repeated, create a new one that links to the previous one.
 
 ---
 
-# ANNNN — Título de la auditoría
+# ANNNN — Audit title
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `en curso` · `cerrada` |
-| **Tipo** | precisión del análisis · licencias y dependencias · seguridad (pedal / secretos) · código · rendimiento · documentación |
-| **Autor** | nombre (email) |
-| **Fecha** | AAAA-MM-DD |
-| **Versión auditada** | commit o tag |
-| **Auditoría anterior** | ANNNN o "ninguna" |
+| **Status** | `in progress` · `closed` |
+| **Type** | analysis accuracy · licenses and dependencies · security (pedal / secrets) · code · performance · documentation |
+| **Author** | GitHub user |
+| **Date** | YYYY-MM-DD |
+| **Audited version** | commit or tag |
+| **Previous audit** | ANNNN or "none" |
 
-## 1. Resumen
+## 1. Summary
 
-Tres a cinco líneas: qué se revisó, la conclusión principal y cuántos
-hallazgos hay por severidad.
+Three to five lines: what was reviewed, the main conclusion and how many findings there
+are per severity.
 
-## 2. Alcance
+## 2. Scope
 
-- **Incluido:** módulos, archivos, dispositivos, canciones o pares de audio.
-- **Excluido:** y por qué.
+- **Included:** modules, files, devices, songs or audio pairs.
+- **Excluded:** and why.
 
-## 3. Metodología
+## 3. Methodology
 
-Cómo se revisó: herramientas, comandos, datos de prueba (pares mi
-grabación / referencia, sin incluir audio con derechos en el repo), criterios
-para clasificar severidad.
+How it was reviewed: tools, commands, test data (my recording / reference pairs, without
+copyrighted audio in the repo), criteria for classifying severity.
 
-## 4. Hallazgos
+## 4. Findings
 
-| ID | hallazgo | severidad (crítica · alta · media · baja · info) | evidencia | recomendación | seguimiento (FNNNN / BNNNN / "acepta riesgo") |
+| ID | finding | severity (critical · high · medium · low · info) | evidence | recommendation | follow-up (FNNNN / BNNNN / "risk accepted") |
 |---|---|---|---|---|---|
-| H-01 | … | … | archivo:línea, salida, métrica | … | … |
+| H-01 | … | … | file:line, output, metric | … | … |
 
-Detalle de cada hallazgo que lo necesite:
+Details of each finding that needs them:
 
-### H-01 — título
+### H-01 — title
 
-- **Qué se observó:** …
-- **Por qué importa:** …
-- **Recomendación:** …
+- **What was observed:** …
+- **Why it matters:** …
+- **Recommendation:** …
 
-## 5. Métricas (si aplica)
+## 5. Metrics (if applicable)
 
-| métrica | valor | referencia o umbral |
+| metric | value | reference or threshold |
 |---|---|---|
 
-## 6. Conclusión y próximos pasos
+## 6. Conclusion and next steps
 
-Qué se hace primero y quién. Fecha sugerida para la próxima auditoría.
+What comes first and who does it. Suggested date for the next audit.
 
-## 7. Historial
+## 7. History
 
-| fecha | autor | cambio |
+| date | author | change |
 |---|---|---|
-| AAAA-MM-DD | … | creada |
+| YYYY-MM-DD | … | created |

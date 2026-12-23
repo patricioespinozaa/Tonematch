@@ -1,34 +1,33 @@
-# ADR-0001 — Comparar archivos de audio antes que audio en vivo
+# ADR-0001 — Compare audio files before live audio
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `aceptado` |
-| **Fecha** | 2026-10-30 |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Origen** | conversación inicial del proyecto, F0001 |
+| **Status** | `accepted` |
+| **Date** | 2026-10-30 |
+| **Author** | p.bastian.2021@gmail.com |
+| **Origin** | initial project conversation, F0001 |
 
-## Contexto
+## Context
 
-El objetivo es acercar el sonido de mi guitarra con la Zoom G1X Four al de una
-canción. Se puede comparar en vivo (capturando la salida del pedal mientras
-toco) o a partir de archivos grabados.
+The goal is to bring the sound of my guitar through the Zoom G1X Four closer to that of a
+song. The comparison can happen live (capturing the pedal's output while I play) or from
+recorded files.
 
-## Decisión
+## Decision
 
-La primera versión trabaja solo con archivos: una grabación mía y una o más
-referencias ya grabadas. El modo en vivo queda para más adelante, reutilizando
-el mismo análisis.
+The first version works only with files: one recording of mine and one or more references
+already recorded. Live mode is left for later and will reuse the same analysis.
 
-## Alternativas consideradas
+## Alternatives considered
 
-| alternativa | a favor | en contra |
+| alternative | for | against |
 |---|---|---|
-| Archivos (elegida) | simple, reproducible, testeable, sin drivers de audio | ciclo más lento: grabar, guardar, comparar |
-| En vivo | respuesta inmediata al girar perillas | latencia, drivers por sistema operativo, difícil de testear |
+| Files (chosen) | simple, reproducible, testable, no audio drivers | slower cycle: record, save, compare |
+| Live | immediate response when turning knobs | latency, drivers per operating system, hard to test |
 
-## Consecuencias
+## Consequences
 
-- **Positivas:** el núcleo (`analysis/`, `recommend/`) no depende de cómo llega
-  el audio; el modo en vivo solo tendrá que entregar arrays de NumPy.
-- **Negativas:** cada iteración requiere volver a grabar.
-- **Qué actualizar:** nada más por ahora.
+- **Positive:** the core (`analysis/`, `recommend/`) does not depend on how the audio
+  arrives; live mode will only have to deliver NumPy arrays.
+- **Negative:** each iteration requires recording again.
+- **What to update:** nothing else for now.

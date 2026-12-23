@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tonematch"
 version = "0.3.0"
-description = "Compara tu tono de guitarra con el de una canción y sugiere ajustes para tu pedalera Zoom."
+description = "Compares your guitar tone with a song and suggests settings for your Zoom pedal."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -17,9 +17,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
-# Separación de la guitarra de una mezcla completa (F0003). Pesado: descarga modelos.
+# Separate the guitar from a full mix (F0003). Heavy: downloads models.
 separate = ["demucs>=4.0"]
-# Escritura al pedal por USB MIDI (F0005, experimental).
+# Write to the pedal over USB MIDI (F0005, experimental).
 midi = ["mido>=1.3", "python-rtmidi>=1.5"]
 
 [project.scripts]
@@ -34,7 +34,7 @@ tonematch = ["web/static/*", "catalog/*.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
-markers = ["slow: evaluación completa con respuesta conocida (~40 s)"]
+markers = ["slow: full evaluation with known answers (~40 s)"]
 
 [tool.ruff]
 line-length = 100

@@ -1,124 +1,119 @@
-# F0011 — Fichas de canción: guardar, validar y repetir la configuración de una canción
+# F0011 — Song sheets: save, validate and repeat the setup of a song
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `borrador` |
-| **Tipo** | feature |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Revisor** | auto-revisión |
-| **Creado** | 2026-12-23 |
-| **Última actualización** | 2026-12-23 |
-| **Versión del documento** | 0.2 |
-| **Módulo** | catálogo · CLI · transversal (nuevo `songs/`) |
-| **Cambio OpenSpec** | [`openspec/changes/add-song-sheets/`](../../openspec/changes/add-song-sheets/proposal.md) |
+| **Status** | `draft` |
+| **Type** | feature |
+| **Author** | p.bastian.2021@gmail.com |
+| **Reviewer** | self-review |
+| **Created** | 2026-12-23 |
+| **Last updated** | 2026-12-23 |
+| **Document version** | 0.2 |
+| **Module** | catalog · CLI · cross-cutting (new `songs/`) |
+| **OpenSpec change** | [`openspec/changes/add-song-sheets/`](../../openspec/changes/add-song-sheets/proposal.md) |
 | **Issue** | [#15](https://github.com/patricioespinozaa/Tonematch/issues/15) |
-| **Rama / PR** | [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2) |
-| **Relacionado** | R0002 (origen), F0002 (catálogo), F0012 (practicador), F0013 (reservado: la ficha como punto de partida de la comparación), `docs/architecture.md` |
+| **Branch / PR** | [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2) |
+| **Related** | R0002 (origin), F0002 (catalog), F0012 (practice), F0013 (reserved: the sheet as the starting point of the comparison), `docs/architecture.md` |
 
-> Los requisitos, el diseño y las tareas viven en el cambio de OpenSpec mientras está
-> en curso. Aquí queda el registro de la feature.
+> The requirements, design and tasks live in the OpenSpec change while it is in progress. This
+> document keeps the record of the feature.
 
-## 0. Resumen
+## 0. Summary
 
-Una **ficha de canción** guarda en un archivo cómo sonar como una canción con
-tu equipo: afinación, tempo, perillas del amplificador, la cadena del patch
-con cada parámetro, ajustes finos y fuentes. tonematch crea la ficha desde una
-plantilla, la valida y avisa de errores de armado conocidos (dos etapas de
-ampli, gate mal ubicado, dos modulaciones). Así, sumar una canción nueva es
-completar una ficha, no empezar de cero.
+A **song sheet** saves in a file how to sound like a song with your gear: tuning, tempo, amplifier
+knobs, the patch chain with each parameter, fine adjustments and sources. tonematch creates the sheet
+from a template, validates it and warns about known assembly mistakes (two amp stages, misplaced gate,
+two modulations). Adding a new song then means filling in a sheet, not starting from scratch.
 
-## 1. Contexto y problema
+## 1. Context and problem
 
-- **Problema:** las configuraciones de canción viven en capturas, notas y
-  conversaciones. El ampli no guarda presets, y el patch del pedal no dice de
-  dónde salió cada valor ni qué tocar si suena mal. Al pasar a otra canción
-  se repiten los mismos errores.
-- **Estado actual:** tonematch compara tomas (F0009) y sugiere perillas, pero
-  no tiene dónde guardar la configuración de una canción ni un punto de
-  partida para la comparación.
-- **Evidencia:** R0002. Seis canciones armadas a mano, con dos sugerencias de
-  parámetros al revés (Attack del Comp, MdCut) y tres problemas recurrentes
-  (ruido por apilar ganancia, gate mal ubicado, efecto sin memoria).
+- **Problem:** song setups live in screenshots, notes and conversations. The amp does not store presets,
+  and the pedal patch does not say where each value came from or what to touch if it sounds wrong. Moving
+  to another song repeats the same mistakes.
+- **Current state:** tonematch compares takes (F0009) and suggests knobs, but has nowhere to save the
+  setup of a song or a starting point for the comparison.
+- **Evidence:** R0002. Six songs set up by hand, with two parameter suggestions backwards (Comp Attack,
+  MdCut) and three recurring problems (noise from stacking gain, misplaced gate, an effect that does not
+  fit in memory).
 
-## 2. Objetivo y métricas de éxito
+## 2. Goal and success metrics
 
-Al terminar, el músico puede crear, validar y consultar desde la CLI una
-ficha por canción, y las seis canciones de R0002 existen como fichas de
-ejemplo que pasan la validación.
+When it is done, the musician can create, validate and look up one sheet per song from the CLI, and the
+six songs of R0002 exist as example sheets that pass validation.
 
-| métrica | valor actual | objetivo | cómo se mide |
+| metric | current value | target | how it is measured |
 |---|---|---|---|
-| Fichas de ejemplo válidas | 0 | 6/6 | `tonematch song validate examples/songs/*.json` |
-| Reglas de armado con test positivo y negativo | 0 | 5/5 (L-01 a L-05) | `pytest tests/songs/test_lint.py` |
-| Tiempo para crear una ficha nueva con la plantilla | — | ≤ 15 min | prueba manual con una canción nueva |
-| Dependencias nuevas | — | 0 | `pyproject.toml` |
+| Valid example sheets | 0 | 6/6 | `tonematch song validate examples/songs/*.json` |
+| Assembly rules with a positive and a negative test | 0 | 5/5 (L-01 to L-05) | `pytest tests/songs/test_lint.py` |
+| Time to create a new sheet from the template | — | ≤ 15 min | manual test with a new song |
+| New dependencies | — | 0 | `pyproject.toml` |
 
-## 3. Usuarios
+## 3. Users
 
-| usuario | qué necesita | qué cambia para él |
+| user | what they need | what changes for them |
 |---|---|---|
-| Músico | guardar y repetir la configuración de cada canción | una ficha por canción, con avisos cuando arma algo que suele sonar mal |
-| Contribuidor | un formato estable para agregar canciones o reglas | esquema versionado, reglas como funciones puras con su test |
-| Sistema / LLM (F0004) | contexto de la configuración actual | puede recibir la ficha (JSON) junto al informe, sin audio |
+| Musician | to save and repeat the setup of each song | one sheet per song, with warnings when they build something that usually sounds bad |
+| Contributor | a stable format to add songs or rules | versioned schema, rules as pure functions with their test |
+| System / LLM (F0004) | context of the current setup | can receive the sheet (JSON) along with the report, without audio |
 
-Depende del equipo: los nombres de bloques son los del G1X Four; el ampli
-real es libre (sus controles se guardan como pares nombre-valor).
+Depends on the gear: the block names are those of the G1X Four; the real amp is free-form (its controls
+are stored as name-value pairs).
 
-## 4. Alcance
+## 4. Scope
 
-Ver [`proposal.md`](../../openspec/changes/add-song-sheets/proposal.md#what-changes).
+See [`proposal.md`](../../openspec/changes/add-song-sheets/proposal.md#what-changes).
 
-## 5. Requisitos
+## 5. Requirements
 
-Ver [`song-sheets`](../../openspec/changes/add-song-sheets/specs/song-sheets/spec.md) y [`song-sheet-checks`](../../openspec/changes/add-song-sheets/specs/song-sheet-checks/spec.md). Cada requisito conserva su identificador R-NN.
+See [`song-sheets`](../../openspec/changes/add-song-sheets/specs/song-sheets/spec.md) and [`song-sheet-checks`](../../openspec/changes/add-song-sheets/specs/song-sheet-checks/spec.md). Each requirement keeps its R-NN identifier.
 
-## 6. Escenarios y criterios de aceptación
+## 6. Scenarios and acceptance criteria
 
-Ver los escenarios de cada requisito en los mismos archivos de la sección 5.
+See the scenarios of each requirement in the same files as section 5.
 
-## 7. Diseño de la solución
+## 7. Solution design
 
-Ver [Architecture](../../openspec/changes/add-song-sheets/design.md#architecture) en `design.md`.
+See [Architecture](../../openspec/changes/add-song-sheets/design.md#architecture) in `design.md`.
 
-## 8. Contratos y datos
+## 8. Contracts and data
 
-Ver [Contracts and Data](../../openspec/changes/add-song-sheets/design.md#contracts-and-data) en `design.md`.
+See [Contracts and Data](../../openspec/changes/add-song-sheets/design.md#contracts-and-data) in `design.md`.
 
-## 9. Interfaz y experiencia de uso
+## 9. Interface and user experience
 
-Ver [User Experience](../../openspec/changes/add-song-sheets/design.md#user-experience) en `design.md`.
+See [User Experience](../../openspec/changes/add-song-sheets/design.md#user-experience) in `design.md`.
 
-## 10. Decisiones
+## 10. Decisions
 
-Ver [Decisions](../../openspec/changes/add-song-sheets/design.md#decisions) en `design.md`.
+See [Decisions](../../openspec/changes/add-song-sheets/design.md#decisions) in `design.md`.
 
-## 11. IA / ML y heurísticas de audio
+## 11. AI / ML and audio heuristics
 
-Ver [Audio and Heuristics](../../openspec/changes/add-song-sheets/design.md#audio-and-heuristics) en `design.md`.
+See [Audio and Heuristics](../../openspec/changes/add-song-sheets/design.md#audio-and-heuristics) in `design.md`.
 
-## 12. Seguridad, derechos y equipo
+## 12. Security, rights and gear
 
-Ver [Security, Rights and Gear](../../openspec/changes/add-song-sheets/design.md#security-rights-and-gear) en `design.md`.
+See [Security, Rights and Gear](../../openspec/changes/add-song-sheets/design.md#security-rights-and-gear) in `design.md`.
 
-## 13. Riesgos, dependencias y preguntas abiertas
+## 13. Risks, dependencies and open questions
 
-Ver [Risks / Trade-offs](../../openspec/changes/add-song-sheets/design.md#risks--trade-offs) en `design.md`.
+See [Risks / Trade-offs](../../openspec/changes/add-song-sheets/design.md#risks--trade-offs) in `design.md`.
 
-## 14. Plan de implementación
+## 14. Implementation plan
 
-Ver [`tasks.md`](../../openspec/changes/add-song-sheets/tasks.md). El avance se marca ahí.
+See [`tasks.md`](../../openspec/changes/add-song-sheets/tasks.md). Progress is marked there.
 
 ## 15. Tests
 
-Cada tarea de [`tasks.md`](../../openspec/changes/add-song-sheets/tasks.md) indica el test o la prueba manual que la verifica.
+Each task in [`tasks.md`](../../openspec/changes/add-song-sheets/tasks.md) states the test or manual check that verifies it.
 
-## 16. Resultado
+## 16. Outcome
 
-Pendiente.
+Pending.
 
-## 17. Historial
+## 17. History
 
-| fecha | versión | autor | cambio |
+| date | version | author | change |
 |---|---|---|---|
-| 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | creado a partir de R0002 |
-| 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | requisitos, diseño y tareas pasan al cambio de OpenSpec; este documento queda como ficha y registro |
+| 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | created from R0002 |
+| 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | requirements, design and tasks move to the OpenSpec change; this document stays as the record |

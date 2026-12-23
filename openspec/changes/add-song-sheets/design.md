@@ -2,61 +2,62 @@
 
 ## Context
 
-El motivo está en `proposal.md` y los requisitos en `specs/`. Hoy `tonematch` no
-guarda nada por canción. `cli.py` y la web pasan por `service.py`, y las capas
-de `analysis/` y `recommend/` no se tocan.
+The motivation is in `proposal.md` and the requirements in `specs/`. Today `tonematch` stores
+nothing per song. `cli.py` and the web go through `service.py`, and the `analysis/` and
+`recommend/` layers are not touched.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Un formato estable y versionado que se pueda validar sin el pedal.
-- Reglas como funciones puras, fáciles de agregar y probar.
+- A stable, versioned format that can be validated without the pedal.
+- Rules as pure functions, easy to add and test.
 
 **Non-Goals:**
 
-- Validar rangos de parámetros: depende del catálogo de F0002.
-- Definir la vista web de fichas. La propuesta visual es exploratoria hasta que
-  se agregue a los requisitos.
+- Validating parameter ranges: it depends on the F0002 catalog.
+- Defining the web view for sheets. The visual proposal is exploratory until it is added to the
+  requirements.
 
 ## Architecture
 
 ```
 cli.py song …  ──▶ service.py (create_song, load_song, validate_song, list_songs)
                         │
-                        ├─▶ songs/io.py      leer/escribir JSON, carpeta de fichas
-                        ├─▶ songs/model.py   dataclasses + validación de forma
-                        ├─▶ songs/lint.py    reglas L-01…L-06 → lista de Warning
-                        ├─▶ songs/blocks.py  bloques conocidos y su rol (hasta F0002)
-                        └─▶ songs/render.py  ficha → Markdown para "show"
+                        ├─▶ songs/io.py      read/write JSON, sheets folder
+                        ├─▶ songs/model.py   dataclasses + shape validation
+                        ├─▶ songs/lint.py    rules L-01…L-06 → list of Warning
+                        ├─▶ songs/blocks.py  known blocks and their role (until F0002)
+                        └─▶ songs/render.py  sheet → Markdown for "show"
 ```
 
-- **Rol de cada bloque.** Las reglas no miran nombres sueltos sino roles:
-  `dynamics`, `gate`, `gain`, `amp_sim`, `cabinet`, `modulation`, `delay` y
-  `reverb`. `songs/blocks.py` mapea nombre → rol con los bloques de R0002
-  §4.3. Cuando exista el catálogo de F0002, el rol se lee de ahí y
-  `blocks.py` desaparece.
-- **Bloque desconocido:** no es error. Se acepta con aviso informativo y queda
-  fuera de las reglas que dependen del rol (salvo L-05, que solo cuenta).
-- **Sin trabajo pesado:** todo es lectura de JSON y reglas puras.
+- **Role of each block.** The rules look at roles, not at individual names: `dynamics`, `gate`,
+  `gain`, `amp_sim`, `cabinet`, `modulation`, `delay` and `reverb`. `songs/blocks.py` maps name →
+  role with the blocks in R0002 §4.3. When the F0002 catalog exists, the role is read from there
+  and `blocks.py` disappears.
+- **Unknown block:** not an error. It is accepted with an informational warning and is left out of
+  the rules that depend on the role (except L-05, which only counts).
+- **No heavy work:** everything is reading JSON and pure rules.
 
 ## Contracts and Data
 
-### Interfaz
+### Interface
 
-| comando o función | entrada | salida | errores | consumidor |
+| command or function | input | output | errors | consumer |
 |---|---|---|---|---|
-| `tonematch song new <slug> [--dir]` | slug en minúsculas con guiones | crea `<dir>/<slug>.json` desde la plantilla | 2: ya existe, slug inválido | músico |
-| `tonematch song list [--dir]` | — | tabla: slug, título, artista, afinación, memorias | — | músico |
-| `tonematch song show <slug\|ruta> [--dir]` | — | Markdown por patch | 1: no existe o no es válida | músico |
-| `tonematch song validate <slug\|ruta>… [--json]` | una o más fichas | errores y avisos; con `--json`, lista de objetos `{file, level, rule, path, message}` | 1: hay errores | músico, CI |
-| `service.validate_song(data) -> ValidationResult` | dict | `errors`, `warnings` | — | CLI, F0013, futura web |
+| `tonematch song new <slug> [--dir]` | lowercase slug with hyphens | creates `<dir>/<slug>.json` from the template | 2: already exists, invalid slug | musician |
+| `tonematch song list [--dir]` | — | table: slug, title, artist, tuning, memories | — | musician |
+| `tonematch song show <slug\|path> [--dir]` | — | Markdown per patch | 1: does not exist or is not valid | musician |
+| `tonematch song validate <slug\|path>… [--json]` | one or more sheets | errors and warnings; with `--json`, a list of objects `{file, level, rule, path, message}` | 1: there are errors | musician, CI |
+| `service.validate_song(data) -> ValidationResult` | dict | `errors`, `warnings` | — | CLI, F0013, future web |
 
-### Formatos de datos
+### Data formats
 
-| estructura | cambio | versión | compatibilidad |
+| structure | change | version | compatibility |
 |---|---|---|---|
-| Ficha de canción | nueva | `song_version` "1.0" | — |
+| Song sheet | new | `song_version` "1.0" | — |
+
+The values in the example are in Spanish because the musician writes them.
 
 ```json
 {
@@ -96,32 +97,32 @@ cli.py song …  ──▶ service.py (create_song, load_song, validate_song, li
 }
 ```
 
-| campo | tipo | obligatorio | notas |
+| field | type | required | notes |
 |---|---|---|---|
-| `song_version` | texto | sí | "1.0" |
-| `title`, `artist` | texto | sí | |
-| `tuning` | 6 textos | sí | de la 6ª a la 1ª; notas A–G con `#` o `b` opcional |
-| `tempo` | lista `{from_measure, bpm}` | no | los cambios de tempo, en orden |
-| `sources` | lista `{url, note}` | no | solo enlaces |
-| `patches[].id` | texto | sí | único dentro de la ficha |
-| `patches[].slot` | entero 0–99 | no | memoria del pedal |
-| `patches[].amp.channel` | `Clean` · `Drive` | sí | |
-| `patches[].amp.controls` | objeto nombre → número | sí | libre según el ampli |
-| `patches[].chain[]` | `{block, params}` | sí (puede estar vacía) | en orden de señal |
-| `patches[].chain[].params` | objeto nombre → número o texto | sí | `Detect: "GTRIN"`, `Tail: "On"` |
-| `patches[].tweaks[]` | `{if, then}` | no | ajustes finos |
+| `song_version` | text | yes | "1.0" |
+| `title`, `artist` | text | yes | |
+| `tuning` | 6 texts | yes | from the 6th to the 1st; notes A–G with an optional `#` or `b` |
+| `tempo` | list `{from_measure, bpm}` | no | the tempo changes, in order |
+| `sources` | list `{url, note}` | no | links only |
+| `patches[].id` | text | yes | unique within the sheet |
+| `patches[].slot` | integer 0–99 | no | pedal memory |
+| `patches[].amp.channel` | `Clean` · `Drive` | yes | |
+| `patches[].amp.controls` | object name → number | yes | free-form, depends on the amp |
+| `patches[].chain[]` | `{block, params}` | yes (may be empty) | in signal order |
+| `patches[].chain[].params` | object name → number or text | yes | `Detect: "GTRIN"`, `Tail: "On"` |
+| `patches[].tweaks[]` | `{if, then}` | no | fine adjustments |
 | `patches[].lint_ignore[]` | `{rule, reason}` | no | R-12 |
-| `firmware` | texto | no | versión del pedal con la que se armó |
-| `technique` | lista de textos | no | |
-| `status` | objeto de booleanos | no | |
+| `firmware` | text | no | version of the pedal it was built with |
+| `technique` | list of texts | no | |
+| `status` | object of booleans | no | |
 
-### Entradas y salidas
+### Inputs and outputs
 
-| entrada o salida | ubicación | formato | volumen |
+| input or output | location | format | volume |
 |---|---|---|---|
-| Fichas del usuario | `~/.tonematch/songs/` (o `--dir`) | JSON | < 10 KB cada una |
-| Fichas de ejemplo | `examples/songs/` en el repo | JSON | 6 archivos |
-| Plantilla | `src/tonematch/songs/template.json` | JSON | 1 archivo |
+| User sheets | `~/.tonematch/songs/` (or `--dir`) | JSON | < 10 KB each |
+| Example sheets | `examples/songs/` in the repo | JSON | 6 files |
+| Template | `src/tonematch/songs/template.json` | JSON | 1 file |
 
 ## User Experience
 
@@ -146,59 +147,57 @@ Afinación estándar · 97 BPM
 Si suena embarrado → Sustain 65 y Bass del ampli en 6
 ```
 
-- **Mensajes:** en español, con la ruta del campo y qué hacer. Los avisos
-  explican por qué (texto de R0002 §4.2).
-- **Vocabulario:** los nombres de bloque y parámetro son los que muestra
-  ToneLib Zoom, para copiarlos sin traducir.
+- **Messages:** in Spanish, with the field path and what to do. Warnings explain why (text from
+  R0002 §4.2).
+- **Vocabulary:** block and parameter names are the ones ToneLib Zoom shows, to copy them without
+  translating.
 
 ## Decisions
 
-| # | decisión | alternativa descartada | por qué | quién / cuándo |
+| # | decision | discarded alternative | why | who / when |
 |---|---|---|---|---|
-| 1 | JSON | YAML o TOML | stdlib, mismo formato que el informe y el catálogo | autor, 2026-12-23 |
-| 2 | Las reglas de armado son avisos, no errores | bloquear la ficha | son heurísticas de oído (R0002); hay casos válidos para romperlas | autor, 2026-12-23 |
-| 3 | Reglas por rol del bloque | reglas por nombre | sobreviven a bloques nuevos y pasan al catálogo de F0002 sin reescribirse | autor, 2026-12-23 |
-| 4 | Fichas del usuario fuera del repo; ejemplos dentro | todo en el repo | las fichas son datos personales; los ejemplos sirven de documentación y de test | autor, 2026-12-23 |
-| 5 | Esquema cerrado | aceptar campos extra | evita que se cuelen letras, tabs o audio (regla 5) y errores de tipeo | autor, 2026-12-23 |
-| 6 | Ampli real con controles libres | esquema fijo del Freeman | otros usuarios tienen otros amplis | autor, 2026-12-23 |
-| 7 | No leer formatos de ToneLib | importar patches desde ToneLib | regla 9 de `CLAUDE.md` | autor, 2026-12-23 |
-| 8 | `firmware` es opcional | obligatorio | una ficha sirve aunque no se sepa la versión; un bloque desconocido ya da aviso | autor, 2026-12-23 |
+| 1 | JSON | YAML or TOML | stdlib, same format as the report and the catalog | author, 2026-12-23 |
+| 2 | Assembly rules are warnings, not errors | block the sheet | they are heuristics by ear (R0002); there are valid cases for breaking them | author, 2026-12-23 |
+| 3 | Rules by block role | rules by name | they survive new blocks and move to the F0002 catalog without a rewrite | author, 2026-12-23 |
+| 4 | User sheets outside the repo; examples inside | everything in the repo | sheets are personal data; the examples serve as documentation and as tests | author, 2026-12-23 |
+| 5 | Closed schema | accept extra fields | prevents lyrics, tabs or audio from slipping in (rule 5), and typos | author, 2026-12-23 |
+| 6 | Real amp with free-form controls | fixed Freeman schema | other users have other amps | author, 2026-12-23 |
+| 7 | Do not read ToneLib formats | import patches from ToneLib | rule 9 of `CLAUDE.md` | author, 2026-12-23 |
+| 8 | `firmware` is optional | required | a sheet is useful even if the version is unknown; an unknown block already gives a warning | author, 2026-12-23 |
 
 ## Audio and Heuristics
 
-- **Componente:** reglas de armado L-01 a L-06 (heurísticas, sin audio).
-- **Versión:** `LINT_VERSION = "1.0"` al inicio de `songs/lint.py`, y la
-  lista de reglas con su id. Cambiar una regla sube la versión y se anota en
-  el historial de F0011.
-- **Evaluación:** cada regla tiene un caso que la dispara y uno que no
-  (ver `tasks.md`). Las seis fichas de ejemplo no deben dar avisos sin `lint_ignore`
-  justificado.
-- **Costo y límites:** despreciable.
-- **Reproducibilidad:** `pytest tests/songs`.
-- **Sin impacto en `tonematch evaluate`:** no toca `analysis/` ni `recommend/`.
+- **Component:** assembly rules L-01 to L-06 (heuristics, no audio).
+- **Version:** `LINT_VERSION = "1.0"` at the top of `songs/lint.py`, and the list of rules with their
+  id. Changing a rule raises the version and is noted in the F0011 history.
+- **Evaluation:** each rule has one case that triggers it and one that does not (see `tasks.md`). The
+  six example sheets must not give warnings without a justified `lint_ignore`.
+- **Cost and limits:** negligible.
+- **Reproducibility:** `pytest tests/songs`.
+- **No impact on `tonematch evaluate`:** it does not touch `analysis/` or `recommend/`.
 
 ## Security, Rights and Gear
 
-- **Derechos de autor:** la ficha solo guarda valores propios y enlaces. El
-  esquema cerrado (R-09) impide embeber letras, tabs o audio.
-- **Servicios externos:** ninguno.
-- **Secretos:** N/A.
-- **Pedal:** no se escribe al dispositivo.
-- **Marcas:** los nombres de bloques son los que muestra el editor; se usan
-  como referencia, igual que en el catálogo.
+- **Copyright:** the sheet stores only the user's own values and links. The closed schema (R-09)
+  prevents embedding lyrics, tabs or audio.
+- **External services:** none.
+- **Secrets:** N/A.
+- **Pedal:** nothing is written to the device.
+- **Trademarks:** block names are the ones the editor shows; they are used as a reference, as in the
+  catalog.
 
 ## Risks / Trade-offs
 
-| riesgo | impacto | mitigación |
+| risk | impact | mitigation |
 |---|---|---|
-| Los nombres de bloques cambian con el firmware | medio | guardar `firmware` opcional en la ficha; el bloque desconocido es aviso, no error |
-| Reglas demasiado estrictas que molestan | bajo | avisos con `lint_ignore` y motivo |
-| Duplicación con el catálogo de F0002 | medio | `songs/blocks.py` es temporal y se reemplaza al completar F0002 |
-| Valores de oído que no sirven en otro equipo | medio | la ficha dice para qué equipo es (`amp.model`, pastilla); F0013 la afina con tonematch |
+| Block names change with the firmware | medium | store an optional `firmware` in the sheet; an unknown block is a warning, not an error |
+| Rules so strict that they annoy | low | warnings with `lint_ignore` and a reason |
+| Duplication with the F0002 catalog | medium | `songs/blocks.py` is temporary and is replaced when F0002 is complete |
+| Values set by ear that do not work on other gear | medium | the sheet says what gear it is for (`amp.model`, pickup); F0013 refines it with tonematch |
 
-**Dependencias:** ninguna bloqueante. F0002 mejora la validación de rangos.
+**Dependencies:** none blocking. F0002 improves range validation.
 
 ## Open Questions
 
-- ¿La ficha guarda el último informe de comparación o solo lo enlaza? Se decide
-  en F0013 y no cambia este formato.
+- Does the sheet store the last comparison report or only link to it? It is decided in F0013 and does
+  not change this format.

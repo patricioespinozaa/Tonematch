@@ -1,79 +1,81 @@
-# Arquitectura
+# Architecture
 
-## Principio
+## Principle
 
-El análisis no sabe de dónde viene el audio ni a qué equipo van las
-sugerencias. Cada capa entrega datos simples (arrays, dataclasses, JSON) a la
-siguiente, para poder cambiar la entrada (archivo → en vivo), el equipo
-(G1X Four → otra pedalera) o el decisor (ajuste por modelos → LLM) sin tocar el resto.
+The analysis does not know where the audio comes from or what gear the suggestions are
+for. Each layer hands simple data (arrays, dataclasses, JSON) to the next, so the input
+(file → live), the gear (G1X Four → another pedal) or the decision maker (model fitting
+→ LLM) can change without touching the rest.
 
 ```
- entrada            medición              decisión               salida
+ input              measurement          decision               output
 ┌───────────┐   ┌──────────────────┐   ┌──────────────────┐   ┌──────────────┐
 │ audio/    │──▶│ analysis/        │──▶│ recommend/       │──▶│ report.py    │
 │ io.py     │   │ features.py      │   │ engine.py        │   │ Markdown/JSON│
-│ (F0006 en │   │ compare.py       │   │ eq_model.py      │   │ (F0005:      │
-│  vivo)    │   │                  │   │ calibration.py   │   │  pedal MIDI) │
+│ (F0006    │   │ compare.py       │   │ eq_model.py      │   │ (F0005: MIDI │
+│  live)    │   │                  │   │ calibration.py   │   │  pedal)      │
 │           │   │                  │   │ (F0004: LLM)     │   │              │
 └───────────┘   └──────────────────┘   └────────┬─────────┘   └──────────────┘
       ▲                                         ▼
- (F0003: separación)                      catalog/ (F0002)
+ (F0003: separation)                      catalog/ (F0002)
 ```
 
-## Módulos
+## Modules
 
-`tests/test_architecture.py` comprueba qué capa puede importar a cuál. Una carpeta
-nueva se agrega ahí y en esta tabla.
+`tests/test_architecture.py` checks which layer can import which. A new folder is added
+there and to this table.
 
-| módulo | responsabilidad | no debe |
+| module | responsibility | must not |
 |---|---|---|
-| `audio/io.py` | leer archivos, mono, remuestrear, recortar | analizar ni decidir |
-| `analysis/frames.py` | ventaneo y espectros comunes | — |
-| `analysis/spectrum.py` | curva en tercios de octava (mediana) y su ruido | conocer perillas |
-| `analysis/pitch.py` | f0 por trama (YIN) | — |
-| `analysis/harmonics.py` | riqueza armónica, inarmonicidad | — |
-| `analysis/dynamics.py` | ataques, sustain, rango, cola (RT60), silencios secos | — |
-| `analysis/effects.py` | autocorrelación de ataques (delay), modulación en notas largas | — |
-| `analysis/features.py` | `ToneProfile`: junta todas las medidas | conocer controles de amplificador |
-| `analysis/compare.py` | `ToneDiff`: referencia − mía, mediana de refs, incertidumbre, registro | sugerir cambios |
-| `recommend/eq_model.py` | formas de cada perilla y ajuste robusto con selección | decidir el orden ni redactar |
-| `recommend/calibration.py` | dB por 10 puntos por perilla: barrido y aprendizaje; persistencia | leer audio |
-| `recommend/engine.py` | `ToneDiff` → `Suggestion` (Gain, compresor, EQ, EQ gráfico, efectos) | leer archivos ni llamar a la red |
-| `recommend/device.py` | `Suggestion` + patch → bloque y parámetro reales (F0002) | leer archivos ni cambiar qué se sugiere |
-| `evaluation/` | guitarra sintética, efectos con parámetros conocidos, casos y runner | usarse en producción |
-| `catalog/` | efectos y parámetros por dispositivo (JSON); `loader.py` los valida y `patch.py` lee el patch escrito como texto | decidir qué sugerir |
-| `report.py` | formatear el resultado (JSON estricto v0.4, Markdown) | calcular |
-| `service.py` | caso de uso "comparar" y aprendizaje, común a CLI, web y evaluación | formatear ni conocer HTTP |
-| `cli.py` | analyze, compare, calibrate, catalog, evaluate, serve | contener lógica de análisis |
-| `web/server.py` | servidor local (stdlib), `POST /api/compare` (+ `learn`), estáticos | analizar; escuchar fuera de 127.0.0.1 |
-| `web/static/` | interfaz (HTML/CSS/JS sin build) | calcular medidas (solo muestra el informe) |
+| `audio/io.py` | read files, mono, resample, trim | analyze or decide |
+| `analysis/frames.py` | shared windowing and spectra | — |
+| `analysis/spectrum.py` | third-octave curve (median) and its noise | know about knobs |
+| `analysis/pitch.py` | f0 per frame (YIN) | — |
+| `analysis/harmonics.py` | harmonic richness, inharmonicity | — |
+| `analysis/dynamics.py` | onsets, sustain, range, tail (RT60), dry gaps | — |
+| `analysis/effects.py` | onset autocorrelation (delay), modulation in long notes | — |
+| `analysis/features.py` | `ToneProfile`: gathers all the measurements | know about amplifier controls |
+| `analysis/compare.py` | `ToneDiff`: reference − mine, median of refs, uncertainty, register | suggest changes |
+| `recommend/eq_model.py` | shape of each knob and robust fit with selection | decide the order or write text |
+| `recommend/calibration.py` | dB per 10 points for each knob: sweep and learning; persistence | read audio |
+| `recommend/engine.py` | `ToneDiff` → `Suggestion` (Gain, compressor, EQ, graphic EQ, effects) | read files or call the network |
+| `recommend/device.py` | `Suggestion` + patch → real block and parameter (F0002) | read files or change what is suggested |
+| `evaluation/` | synthetic guitar, effects with known parameters, cases and runner | be used in production |
+| `catalog/` | effects and parameters per device (JSON); `loader.py` validates them and `patch.py` reads the patch written as text | decide what to suggest |
+| `report.py` | format the result (strict JSON v0.4, Markdown) | compute |
+| `service.py` | the "compare" use case and learning, shared by CLI, web and evaluation | format or know about HTTP |
+| `cli.py` | analyze, compare, calibrate, catalog, evaluate, serve | contain analysis logic |
+| `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`), static files | analyze; listen outside 127.0.0.1 |
+| `web/static/` | interface (HTML/CSS/JS without a build) | compute measurements (it only shows the report) |
 
-## Flujo de decisión (F0009)
-
-```
-perfil (mío) ─┐
-perfiles (refs) ─┴─▶ compare: mediana, σ = ruido mío ⊕ ruido refs ⊕ desacuerdo, pesos por registro
-                      └─▶ engine: Gain (cresta+sustain) → Compresor → ajuste EQ (σ ×1,5 si hay
-                          efectos distintos) → EQ gráfico (residuo) → efectos → notas/avisos
-                            └─▶ device: cada sugerencia → bloque · parámetro · valor (catálogo + patch)
-```
-
-## Convenciones de datos
-
-- Audio interno: `numpy.float32`, mono, 44 100 Hz, rango [-1, 1].
-- Diferencias: siempre `referencia − mía` (positivo = a mí me falta).
-- Curva: 20 tercios de octava (100 Hz–8 kHz), dB, media ponderada cero (forma, no volumen).
-- Incertidumbre: σ por banda; las decisiones se toman en errores típicos, no en dB fijos.
-- Bandas amplias (5): dB relativos a la energía total entre 80 Hz y 10 kHz (interfaz).
-- Perillas: escala 0–100 genérica; la calibración da los dB por 10 puntos; `recommend/device.py` los traduce al rango real de cada parámetro.
-- Informe JSON estricto (sin NaN/Infinity) con `report_version` (hoy 0.4); subirla al cambiar su forma.
-  La interfaz web lo consume tal cual.
-- Historial de tomas: solo en el navegador (`localStorage`), no en el servidor.
-
-## Flujo de la interfaz web (F0007)
+## Decision flow (F0009)
 
 ```
-navegador ──multipart──▶ web/server.py ──▶ service.run_comparison() ──▶ report.to_dict()
-    ▲                         │ (archivos en carpeta temporal, se borran)          │
+profile (mine) ──┐
+profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ disagreement, weights by register
+                      └─▶ engine: Gain (crest+sustain) → Compressor → EQ fit (σ ×1.5 if the
+                          effects differ) → graphic EQ (residual) → effects → notes/warnings
+                            └─▶ device: each suggestion → block · parameter · value (catalog + patch)
+```
+
+## Data conventions
+
+- Internal audio: `numpy.float32`, mono, 44,100 Hz, range [-1, 1].
+- Differences: always `reference − mine` (positive = I am missing it).
+- Curve: 20 third-octave bands (100 Hz–8 kHz), dB, zero weighted mean (shape, not
+  volume).
+- Uncertainty: σ per band; decisions are made in standard errors, not in fixed dB.
+- Broad bands (5): dB relative to the total energy between 80 Hz and 10 kHz (interface).
+- Knobs: generic 0–100 scale; calibration gives the dB per 10 points;
+  `recommend/device.py` translates them to the real range of each parameter.
+- Strict JSON report (no NaN/Infinity) with `report_version` (0.4 today); raise it when
+  the shape changes. The web interface consumes it as is.
+- Take history: only in the browser (`localStorage`), not on the server.
+
+## Web interface flow (F0007)
+
+```
+browser ──multipart──▶ web/server.py ──▶ service.run_comparison() ──▶ report.to_dict()
+    ▲                         │ (files in a temporary folder, then deleted)        │
     └────────── JSON v0.4 ◀───┴────────────────────────────────────────────────────┘
 ```

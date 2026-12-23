@@ -1,94 +1,90 @@
-# R0002 — ¿Cómo se traduce el tono de una canción a una configuración repetible para mi equipo?
+# R0002 — How do you turn the tone of a song into a repeatable setup for my gear?
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `concluida` |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Fecha** | 2026-11-29 a 2026-12-23 |
-| **Tiempo asignado** | sin límite fijo: se hizo canción por canción mientras se tocaban |
-| **Alimenta a** | F0011 (fichas de canción), F0012 (practicador de tablaturas), F0002 (catálogo del G1X Four) |
+| **Status** | `concluded` |
+| **Author** | p.bastian.2021@gmail.com |
+| **Date** | 2026-11-29 to 2026-12-23 |
+| **Time budget** | no fixed limit: done song by song while playing them |
+| **Feeds** | F0011 (song sheets), F0012 (tab practice), F0002 (G1X Four catalog) |
 
-## 1. Pregunta
+## 1. Question
 
-¿Qué pasos y qué datos hacen falta para pasar de "quiero sonar como esta
-canción" a una configuración de amplificador y pedal que se pueda guardar,
-repetir y ajustar? De la respuesta depende qué guarda una ficha de canción
-(F0011) y qué necesita una herramienta para practicar la parte (F0012).
+What steps and what data does it take to go from "I want to sound like this song" to an
+amplifier and pedal setup that can be saved, repeated and adjusted? The answer decides what
+a song sheet stores (F0011) and what a tool for practicing the part needs (F0012).
 
-## 2. Qué ya se sabe
+## 2. What is already known
 
-- **Equipo usado:** Ibanez GRX120SP (humbuckers), Zoom G1X Four (firmware
-  2.00, 50 memorias, hasta 5 efectos por patch) y un amplificador Freeman
-  GA-20RT (Gain, Volume, Treble, Middle, Bass, Reverb y canal Clean/Drive; sin
-  memoria).
-- **Editor del pedal:** ToneLib Zoom 4.3.1 (freeware) muestra la cadena, los
-  parámetros de cada bloque y el uso de memoria. Zoom Guitar Lab hace lo mismo,
-  pero con más pasos. El firmware no es un editor.
-- **Fuentes del equipo original:** Equipboard, Premier Guitar (Rig Rundown),
-  Guitar World, MusicRadar, Bonedo y Sound On Sound. Dan el equipo de la
-  grabación, casi nunca valores de perillas.
-- **Tablaturas:** Songsterr (con ritmo y modo de audio original sincronizado)
-  y Ultimate Guitar (a menudo sin ritmo). Las transcripciones tienen
-  derechos de sus autores: no se copian al repositorio.
+- **Gear used:** Ibanez GRX120SP (humbuckers), Zoom G1X Four (firmware 2.00, 50 memories,
+  up to 5 effects per patch) and a Freeman GA-20RT amplifier (Gain, Volume, Treble, Middle,
+  Bass, Reverb and a Clean/Drive channel; no memory).
+- **Pedal editor:** ToneLib Zoom 4.3.1 (freeware) shows the chain, the parameters of each
+  block and the memory use. Zoom Guitar Lab does the same, with more steps. The firmware is
+  not an editor.
+- **Sources for the original gear:** Equipboard, Premier Guitar (Rig Rundown), Guitar World,
+  MusicRadar, Bonedo and Sound On Sound. They give the gear on the recording, almost never
+  knob values.
+- **Tablature:** Songsterr (with rhythm and a synchronized original-audio mode) and Ultimate
+  Guitar (often without rhythm). Transcriptions belong to their authors: they are not copied
+  to the repository.
 
-## 3. Experimentos
+## 3. Experiments
 
-Seis canciones armadas a mano, con prueba de oído contra la grabación. Los
-valores completos quedan como primeras fichas de ejemplo de F0011.
+Six songs set up by hand, checked by ear against the recording. The full values become the
+first example sheets of F0011.
 
-| # | canción | qué se probó | resultado |
+| # | song | what was tried | result |
 |---|---|---|---|
-| 1 | Loser (Tame Impala) | fuzz + flanger + delay corto + reverb, ampli en Clean | funciona; con phaser y flanger juntos se tapaba el riff, así que quedó solo el flanger |
-| 2 | Do I Wanna Know? (Arctic Monkeys) | overdrive suave + trémolo como efecto clave | funciona; el Rate del trémolo se ajusta de oído al pulso del riff |
-| 3 | R U Mine? (Arctic Monkeys) | NYC Muff con Sustain alto + ampli en Drive | demasiado ruido al rozar las cuerdas; con el ampli en Clean, Sustain 70 y un ZNR se resolvió |
-| 4 | Master of Puppets (Metallica) | Comp + HG THRTTL con MdCut alto + ZNR | funciona; dos drives apilados (DIST 1 + HG THRTTL) no aportaban, así que quedó uno |
-| 5 | Delusions of Saviour (Slayer) | dos variantes: MS 800 con el ampli en Clean, o HG THRTTL con el ampli en Drive | las dos sirven; el ZNR tenía que ir después de la ganancia y con Detect en GTRIN |
-| 6 | Call Me Little Sunshine (Ghost) | dos patches (intro limpia y riff) con el mismo ampli | el Chorus no cabía en memoria; se reemplazó por TapeEcho o se liberó espacio |
+| 1 | Loser (Tame Impala) | fuzz + flanger + short delay + reverb, amp on Clean | works; phaser and flanger together buried the riff, so only the flanger stayed |
+| 2 | Do I Wanna Know? (Arctic Monkeys) | soft overdrive + tremolo as the key effect | works; the tremolo Rate is set by ear to the pulse of the riff |
+| 3 | R U Mine? (Arctic Monkeys) | NYC Muff with high Sustain + amp on Drive | too much noise when brushing the strings; the amp on Clean, Sustain 70 and a ZNR solved it |
+| 4 | Master of Puppets (Metallica) | Comp + HG THRTTL with high MdCut + ZNR | works; two stacked drives (DIST 1 + HG THRTTL) added nothing, so one stayed |
+| 5 | Delusions of Saviour (Slayer) | two variants: MS 800 with the amp on Clean, or HG THRTTL with the amp on Drive | both work; the ZNR had to go after the gain, with Detect on GTRIN |
+| 6 | Call Me Little Sunshine (Ghost) | two patches (clean intro and riff) with the same amp | the Chorus did not fit in memory; it was replaced with TapeEcho, or space was freed |
 
-## 4. Conclusión y recomendación
+## 4. Conclusion and recommendation
 
-**Respuesta (confianza media-alta, basada en 6 canciones de estilos distintos):**
-el proceso es repetible si cada canción se guarda con estos datos, y si se
-revisan siempre las mismas reglas de armado.
+**Answer (medium-high confidence, based on 6 songs in different styles):** the process is
+repeatable if each song is saved with this data, and if the same assembly rules are always
+checked.
 
-### 4.1 Datos mínimos de una ficha
+### 4.1 Minimum data of a sheet
 
-1. Afinación por cuerda (las tabs no siempre coinciden: se confirma de oído)
-   y tempo, con sus cambios.
-2. Pastilla recomendada por sección.
-3. Ampli real: canal y cada perilla.
-4. Uno o más patches (por sección o como variantes A/B): número de memoria,
-   nombre y cadena de bloques en orden con todos sus parámetros.
-5. Ajustes finos del tipo "si suena X, mover Y".
-6. Fuentes (enlaces), nunca audio, letras ni tablaturas copiadas.
+1. Tuning per string (tabs do not always match: confirm by ear) and tempo, with its changes.
+2. Recommended pickup per section.
+3. Real amp: channel and every knob.
+4. One or more patches (per section or as A/B variants): memory number, name and chain of
+   blocks in order with all their parameters.
+5. Fine adjustments of the form "if it sounds X, move Y".
+6. Sources (links), never copied audio, lyrics or tablature.
 
-### 4.2 Reglas de armado (candidatas a validación automática en F0011)
+### 4.2 Assembly rules (candidates for automatic validation in F0011)
 
-| regla | descripción | origen |
+| rule | description | origin |
 |---|---|---|
-| L-01 | Con un simulador de ampli en el patch (MS 800), el ampli real va en Clean: dos etapas de distorsión de ampli suenan embarradas | Slayer, Ghost |
-| L-02 | El ZNR va después de la última etapa de ganancia y antes de delay y reverb | Master of Puppets, Slayer |
-| L-03 | No usar dos bloques de modulación a la vez | Loser |
-| L-04 | ZNR con Detect en GTRIN (EFXIN reacciona al ruido de la distorsión) | Slayer, Ghost |
-| L-05 | Máximo 5 bloques por patch (límite del G1X Four) y memoria finita: un efecto no instalado puede no caber | Ghost |
-| L-06 | Delay que sigue el tempo: negra = 60000/BPM ms, corchea = 30000/BPM ms | Ghost |
+| L-01 | With an amp simulator in the patch (MS 800), the real amp goes on Clean: two stages of amp distortion sound muddy | Slayer, Ghost |
+| L-02 | The ZNR goes after the last gain stage and before delay and reverb | Master of Puppets, Slayer |
+| L-03 | Do not use two modulation blocks at once | Loser |
+| L-04 | ZNR with Detect on GTRIN (EFXIN reacts to the distortion noise) | Slayer, Ghost |
+| L-05 | At most 5 blocks per patch (G1X Four limit) and finite memory: an effect that is not installed may not fit | Ghost |
+| L-06 | Delay that follows the tempo: quarter note = 60000/BPM ms, eighth note = 30000/BPM ms | Ghost |
 
-### 4.3 Hallazgos sobre parámetros (alimentan F0002)
+### 4.3 Findings about parameters (feed F0002)
 
-- **Comp · Attack:** Slow deja pasar el golpe de la púa y Fast lo aprieta.
-  Una sugerencia inicial al revés se corrigió.
-- **HG THRTTL · MdCut:** más alto = medios más cavados (65-70 para Metallica,
-  35-40 para Slayer). Una sugerencia de "subir MdCut para que suene menos
-  cavado" estaba al revés.
-- **TS Drive como empujón:** Gain muy bajo (~10) y Volume alto (~70). Con Gain
-  alto suena nasal.
-- **FD Spring · Lo/Hi:** en 100 retumba y suena áspero; el punto de partida es 60/70.
-- **NYC Muff · Balance:** 100 = fuzz completo; más bajo mezcla señal limpia.
+- **Comp · Attack:** Slow lets the pick attack through and Fast squeezes it. An initial
+  suggestion that had it backwards was corrected.
+- **HG THRTTL · MdCut:** higher = more scooped mids (65-70 for Metallica, 35-40 for Slayer).
+  A suggestion to "raise MdCut so it sounds less scooped" was backwards.
+- **TS Drive as a boost:** very low Gain (~10) and high Volume (~70). With high Gain it sounds
+  nasal.
+- **FD Spring · Lo/Hi:** at 100 it booms and sounds harsh; the starting point is 60/70.
+- **NYC Muff · Balance:** 100 = full fuzz; lower mixes in clean signal.
 
-Bloques y parámetros relevados con ToneLib Zoom (nombres, sin rangos
-confirmados; los rangos se completan en F0002 con el firmware):
+Blocks and parameters surveyed with ToneLib Zoom (names, without confirmed ranges; the ranges
+are completed in F0002 with the firmware):
 
-| bloque | categoría en ToneLib | parámetros |
+| block | ToneLib category | parameters |
 |---|---|---|
 | Comp | Dynamics | Sense, Attack (Slow/Fast), Tone, Volume |
 | ZNR | Dynamics | Detect (GTRIN/EFXIN), Depth, Threshold, Decay |
@@ -107,27 +103,23 @@ confirmados; los rangos se completan en F0002 con el firmware):
 | FD Spring | Reverb | Color (0/1), Lo, Hi, Mix |
 | Room | Reverb | PreD, Decay, Mix, Tail (Off/On) |
 
-### 4.4 Para practicar la parte (alimenta F0012)
+### 4.4 For practicing the part (feeds F0012)
 
-Lo que más costó fue el ritmo, no el tono: leer las barras de corcheas y
-semicorcheas, el palm mute parcial (solo bajo la línea P. M.), el conteo
-"1 e y a" y el picado alterno con golpes en el aire. Un visor con la tab, un
-cursor sincronizado con un metrónomo, repetición por compás o sección y
-navegación nota a nota resolvió esas dudas mejor que las explicaciones en
-texto.
+The hardest part was the rhythm, not the tone: reading eighth- and sixteenth-note beams,
+partial palm mute (only under the P. M. line), the "1 e & a" count and alternate picking with
+strokes in the air. A viewer with the tab, a cursor synchronized with a metronome, looping by
+measure or section and note-by-note navigation answered those questions better than written
+explanations.
 
-**Siguiente paso:** crear F0011 y F0012. Volcar la tabla de 4.3 al catálogo
-cuando se implemente F0002.
+**Next step:** create F0011 and F0012. Move the table in 4.3 to the catalog when F0002 is
+implemented.
 
-## 5. Riesgos detectados
+## 5. Risks found
 
-- **Valores de oído:** dependen de la guitarra, las pastillas y el ampli de
-  quien toca. Una ficha es un punto de partida, no una verdad; la comparación
-  de tonematch (F0009) sirve para afinarla.
-- **Errores de criterio que se cuelan:** dos sugerencias de parámetros estaban
-  al revés (Attack del Comp y MdCut). Las reglas tienen que quedar escritas y
-  probadas, no solo recordadas.
-- **Transcripciones con derechos:** las tabs y sus ritmos no pueden vivir en
-  el repositorio. El practicador tiene que cargarlas desde la PC del usuario.
-- **Memoria del pedal:** una ficha puede pedir un efecto que no cabe en el
-  pedal de otra persona.
+- **Values set by ear:** they depend on the player's guitar, pickups and amp. A sheet is a
+  starting point, not a truth; the tonematch comparison (F0009) serves to refine it.
+- **Judgment errors that slip in:** two parameter suggestions were backwards (Comp Attack and
+  MdCut). The rules have to be written and tested, not just remembered.
+- **Copyrighted transcriptions:** tabs and their rhythms cannot live in the repository. The
+  practice tool has to load them from the user's computer.
+- **Pedal memory:** a sheet may ask for an effect that does not fit in someone else's pedal.

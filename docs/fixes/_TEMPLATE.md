@@ -1,71 +1,68 @@
-# Plantilla de fix — tonematch
+# Fix template — tonematch
 
-Un fix se documenta cuando corrige un comportamiento incorrecto que ya está en
-`main`. Un error trivial (typo, mensaje) no necesita documento: basta el
-commit. Si la corrección cambia el diseño de una feature, actualizar también su
-documento en `docs/features/`.
+A fix is documented when it corrects wrong behavior that is already in `main`. A trivial
+error (typo, message) needs no document: the commit is enough. If the correction changes
+the design of a feature, update its document in `docs/features/` too.
 
-**Cómo usarla:** copiar a `docs/fixes/BNNNN-nombre-corto.md` (`B` + cuatro
-dígitos, siguiente número del índice en `docs/README.md`) y agregar la fila al
-índice en el mismo PR. Una sección que no aplica dice "N/A" y por qué.
+**How to use it:** copy to `docs/fixes/BNNNN-short-name.md` (`B` + four digits, the next
+number in the index in `docs/README.md`) and add the row to the index in the same PR. A
+section that does not apply says "N/A" and why.
 
 ---
 
-# BNNNN — Título del fix
+# BNNNN — Fix title
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `abierto` · `en curso` · `corregido` · `no se corrige` |
-| **Severidad** | alta (sugerencias equivocadas, crash, riesgo para el pedal) · media · baja |
-| **Autor** | nombre (email) |
-| **Detectado** | AAAA-MM-DD, por quién o cómo (test, uso real, auditoría AXXXX) |
-| **Corregido** | AAAA-MM-DD, versión |
-| **Módulo** | audio · análisis · recomendaciones · catálogo · separación · LLM · pedal (MIDI) · CLI |
-| **Feature afectada** | FNNNN |
-| **Issue / PR** | enlaces |
+| **Status** | `open` · `in progress` · `fixed` · `won't fix` |
+| **Severity** | high (wrong suggestions, crash, risk to the pedal) · medium · low |
+| **Author** | GitHub user |
+| **Detected** | YYYY-MM-DD, by whom or how (test, real use, audit AXXXX) |
+| **Fixed** | YYYY-MM-DD, version |
+| **Module** | audio · analysis · recommendations · catalog · separation · LLM · pedal (MIDI) · CLI |
+| **Affected feature** | FNNNN |
+| **Issue / PR** | links |
 
-## 1. Síntoma
+## 1. Symptom
 
-Qué ve el usuario. Copiar la salida o el mensaje de error real.
+What the user sees. Copy the real output or error message.
 
-## 2. Cómo reproducirlo
+## 2. How to reproduce it
 
-Pasos mínimos, con el comando exacto. Si depende de un audio concreto,
-describirlo (duración, formato, frecuencia de muestreo, tipo de sonido) o
-reproducirlo con una señal sintética; no subir audio con derechos de autor.
+Minimal steps, with the exact command. If it depends on a specific audio file, describe
+it (length, format, sample rate, type of sound) or reproduce it with a synthetic signal;
+do not upload copyrighted audio.
 
 ```
 tonematch compare --mine … --reference …
 ```
 
-- **Esperado:** …
-- **Obtenido:** …
-- **Entorno:** sistema operativo, versión de Python, versión de tonematch,
-  pedal y firmware si aplica.
+- **Expected:** …
+- **Actual:** …
+- **Environment:** operating system, Python version, tonematch version, pedal and firmware
+  if applicable.
 
-## 3. Causa raíz
+## 3. Root cause
 
-Por qué pasa, no solo dónde. Si una suposición del diseño era incorrecta,
-decirlo explícitamente.
+Why it happens, not only where. If a design assumption was wrong, say so explicitly.
 
-## 4. Solución
+## 4. Solution
 
-Qué se cambió y por qué esa opción. Alternativas descartadas.
+What changed and why that option. Discarded alternatives.
 
-## 5. Test de regresión
+## 5. Regression test
 
-| test | archivo | falla antes del fix | pasa después |
+| test | file | fails before the fix | passes after |
 |---|---|---|---|
 
-## 6. Impacto
+## 6. Impact
 
-- ¿Hay informes o patches generados con la versión con error que conviene
-  rehacer?
-- ¿Cambia el formato del informe JSON (`REPORT_VERSION`)?
-- ¿Hace falta actualizar umbrales o la documentación de la feature?
+- Are there reports or patches generated with the faulty version that should be redone?
+- Does the JSON report format change (`REPORT_VERSION`)?
+- Do thresholds or the feature's documentation need an update?
 
-## 7. Historial
+## 7. History
 
-| fecha | autor | cambio |
+| date | author | change |
 |---|---|---|
-| AAAA-MM-DD | … | creado |
+| YYYY-MM-DD | … | created |

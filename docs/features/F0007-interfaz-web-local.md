@@ -1,298 +1,286 @@
-# F0007 — Interfaz web local: subir archivos, ver el informe e iterar
+# F0007 — Local web interface: upload files, see the report and iterate
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `implementada` (v0.2.0) |
-| **Tipo** | feature |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Revisor** | auto-revisión |
-| **Creado** | 2026-10-30 |
-| **Última actualización** | 2026-10-30 |
-| **Versión del documento** | 1.0 |
-| **Módulo** | CLI · web · transversal |
-| **Cambio OpenSpec** | N/A |
+| **Status** | `implemented` (v0.2.0) |
+| **Type** | feature |
+| **Author** | p.bastian.2021@gmail.com |
+| **Reviewer** | self-review |
+| **Created** | 2026-10-30 |
+| **Last updated** | 2026-10-30 |
+| **Document version** | 1.0 |
+| **Module** | CLI · web · cross-cutting |
+| **OpenSpec change** | N/A |
 | **Issue** | — |
-| **Rama / PR** | — |
-| **Relacionado** | F0001 (análisis que se muestra), diseño "tonematch — vistas" (canvas de Claude Design), `docs/architecture.md` |
+| **Branch / PR** | — |
+| **Related** | F0001 (the analysis it shows), design "tonematch — vistas" (Claude Design canvas), `docs/architecture.md` |
 
-## 0. Resumen
+## 0. Summary
 
-`tonematch serve` abre en el navegador una página local donde eliges tu
-grabación y las referencias desde tu PC, pulsas "Comparar" y ves qué perillas
-mover, gráficos de las diferencias y cómo vas mejorando toma a toma. Nada sale
-de tu computadora.
+`tonematch serve` opens a local page in the browser where you choose your recording and the
+references from your computer, press "Comparar" and see which knobs to move, charts of the
+differences and how you improve take after take. Nothing leaves your computer.
 
-## 1. Contexto y problema
+The names of the views and the messages are quoted in Spanish, as the user sees them: Subir
+(upload), Informe (report), Iteraciones (iterations), Comparar (compare), Aplicado (applied).
 
-- **Problema:** la CLI de F0001 funciona, pero escribir rutas y leer tablas en
-  Markdown es incómodo para el ciclo grabar → comparar → ajustar.
-- **Estado actual:** solo `tonematch compare` por consola.
-- **Evidencia:** pedido del usuario; diseño de cuatro vistas aprobado en el
-  canvas "tonematch — vistas".
+## 1. Context and problem
 
-## 2. Objetivo y métricas de éxito
+- **Problem:** the F0001 CLI works, but typing paths and reading Markdown tables is awkward for the
+  record → compare → adjust cycle.
+- **Current state:** only `tonematch compare` on the console.
+- **Evidence:** user request; four-view design approved in the "tonematch — vistas" canvas.
 
-Al terminar, el músico puede comparar archivos desde el navegador sin usar la
-terminal (salvo para arrancar `tonematch serve`) y ver el informe y su
-evolución, sin conexión a internet.
+## 2. Goal and success metrics
 
-| métrica | valor actual | objetivo | cómo se mide |
+When it is done, the musician can compare files from the browser without using the terminal (except
+to start `tonematch serve`) and see the report and its evolution, without an internet connection.
+
+| metric | current value | target | how it is measured |
 |---|---|---|---|
-| Clics desde abrir la página hasta ver el informe | — | ≤ 3 (elegir, elegir, comparar) | prueba manual |
-| Dependencias nuevas | — | 0 | `pyproject.toml` |
-| Funciona a 390 px de ancho sin scroll horizontal | — | sí | prueba en navegador (ver §15) |
+| Clicks from opening the page to seeing the report | — | ≤ 3 (choose, choose, compare) | manual test |
+| New dependencies | — | 0 | `pyproject.toml` |
+| Works at 390 px wide without horizontal scrolling | — | yes | browser test (see §15) |
 
-## 3. Usuarios
+## 3. Users
 
-| usuario | qué necesita | qué cambia para él |
+| user | what they need | what changes for them |
 |---|---|---|
-| Músico | comparar sin escribir comandos ni rutas | elige archivos con el selector o arrastrándolos |
-| Contribuidor | tocar la UI sin toolchain de frontend | HTML, CSS y JS planos, sin build |
+| Musician | to compare without typing commands or paths | chooses files with the picker or by dragging them |
+| Contributor | to touch the UI without a frontend toolchain | plain HTML, CSS and JS, no build |
 
-## 4. Alcance
+## 4. Scope
 
-### 4.1 Incluido
+### 4.1 Included
 
-- Comando `tonematch serve [--port] [--no-browser]`, solo en `127.0.0.1`.
-- Vista **Subir**: selector y arrastrar-soltar, una grabación propia y una o
-  más referencias, fragmento opcional por lado, botón deshabilitado hasta que
-  falte nada, progreso y errores.
-- Vista **Informe**: KPIs, sugerencias ordenadas con "Aplicado", diferencia
-  por banda (gráfico divergente con zona de umbral), perfil de frecuencias,
-  medidores de saturación/brillo/dinámica, descarga del JSON, estado "sin
-  cambios".
-- Vista **Iteraciones**: diferencia media por toma con objetivo (mitad de la
-  primera), sugerencias de cada toma y tabla de bandas por toma. Historial en
-  el navegador, agrupado por conjunto de referencias.
-- `service.py`: caso de uso común a CLI y web.
+- `tonematch serve [--port] [--no-browser]` command, only on `127.0.0.1`.
+- **Subir** view: picker and drag and drop, one own recording and one or more references, optional
+  range per side, button disabled until nothing is missing, progress and errors.
+- **Informe** view: KPIs, ordered suggestions with "Aplicado", difference per band (diverging chart
+  with a threshold zone), frequency profile, saturation/brightness/dynamics meters, JSON download,
+  "no changes" state.
+- **Iteraciones** view: mean difference per take with a target (half of the first one), suggestions
+  of each take and a table of bands per take. History in the browser, grouped by set of references.
+- `service.py`: use case shared by CLI and web.
 
-### 4.2 Fuera de alcance
+### 4.2 Out of scope
 
-- Grabar desde el navegador (micrófono / interfaz): sigue siendo con archivos
-  (ADR-0001).
-- Separar la guitarra de la mezcla (F0003).
-- Cuentas, servidor público o acceso desde otra máquina de la red.
-- Guardar el historial en el servidor o sincronizarlo entre dispositivos.
+- Recording from the browser (microphone / interface): it still works with files (ADR-0001).
+- Separating the guitar from the mix (F0003).
+- Accounts, a public server or access from another machine on the network.
+- Storing the history on the server or syncing it between devices.
 
-### 4.3 Después (backlog)
+### 4.3 Later (backlog)
 
-- Reproducir los dos audios en la página (A/B) con forma de onda y selección
-  del fragmento arrastrando.
-- Nombres de parámetros del G1X Four en las sugerencias (F0002).
-- Exportar el historial.
+- Playing both audios on the page (A/B) with a waveform and selecting the range by dragging.
+- G1X Four parameter names in the suggestions (F0002).
+- Exporting the history.
 
-## 5. Requisitos
+## 5. Requirements
 
-| ID | requisito | tipo | prioridad |
+| ID | requirement | type | priority |
 |---|---|---|---|
-| R-01 | `tonematch serve` DEBE servir la interfaz en `http://127.0.0.1:<puerto>/` y abrir el navegador salvo `--no-browser`. | funcional | Must |
-| R-02 | El usuario DEBE poder elegir su grabación (1) y referencias (≥ 1) desde su PC, por selector o arrastrando. | funcional | Must |
-| R-03 | "Comparar" DEBE estar deshabilitado y explicar qué falta mientras falten archivos. | funcional | Must |
-| R-04 | `POST /api/compare` DEBE devolver el informe JSON (v0.2) o un 400 con `detail` legible que nombre el archivo afectado. | funcional | Must |
-| R-05 | El informe DEBE mostrar sugerencias ordenadas, diferencia por banda con umbral, perfil por banda y medidores de saturación, brillo y dinámica. | funcional | Must |
-| R-06 | Sin sugerencias, DEBE mostrarse el estado "tu tono ya se parece". | funcional | Must |
-| R-07 | Cada comparación DEBE guardarse como toma en el navegador; la vista Iteraciones muestra las tomas con las mismas referencias. | funcional | Should |
-| R-08 | El usuario DEBE poder descargar el informe JSON. | funcional | Should |
-| R-09 | El servidor NO DEBE escuchar fuera de `127.0.0.1` ni guardar los audios tras responder. | no funcional | Must |
-| R-10 | Solo se admiten WAV/FLAC/OGG/MP3 y hasta 200 MB por comparación. | no funcional | Must |
-| R-11 | Sin dependencias nuevas de Python ni build de frontend. | no funcional | Should |
-| R-12 | Usable a 390 px de ancho, controles de ≥ 44 px, contraste AA. | no funcional | Should |
+| R-01 | `tonematch serve` MUST serve the interface at `http://127.0.0.1:<port>/` and open the browser unless `--no-browser`. | functional | Must |
+| R-02 | The user MUST be able to choose their recording (1) and references (≥ 1) from their computer, with the picker or by dragging. | functional | Must |
+| R-03 | "Comparar" MUST be disabled and explain what is missing while files are missing. | functional | Must |
+| R-04 | `POST /api/compare` MUST return the JSON report (v0.2) or a 400 with a readable `detail` that names the affected file. | functional | Must |
+| R-05 | The report MUST show ordered suggestions, difference per band with a threshold, profile per band, and saturation, brightness and dynamics meters. | functional | Must |
+| R-06 | Without suggestions, the "your tone is already similar" state MUST be shown. | functional | Must |
+| R-07 | Each comparison MUST be saved as a take in the browser; the Iteraciones view shows the takes with the same references. | functional | Should |
+| R-08 | The user MUST be able to download the JSON report. | functional | Should |
+| R-09 | The server MUST NOT listen outside `127.0.0.1` or keep the audio after responding. | non-functional | Must |
+| R-10 | Only WAV/FLAC/OGG/MP3 are accepted, up to 200 MB per comparison. | non-functional | Must |
+| R-11 | No new Python dependencies or frontend build. | non-functional | Should |
+| R-12 | Usable at 390 px wide, controls of ≥ 44 px, AA contrast. | non-functional | Should |
 
-## 6. Escenarios y criterios de aceptación
-
-```
-R-03 · Escenario: falta la referencia
-  DADO  que elegí solo mi grabación
-  CUANDO miro la barra de acción
-  ENTONCES "Comparar" está deshabilitado y dice "Falta al menos una referencia"
-
-R-04 · Escenario: comparación correcta con dos referencias
-  DADO  mi grabación y dos referencias válidas
-  CUANDO pulso Comparar
-  ENTONCES recibo 200, report_version "0.2", sources con los nombres originales
-           y se abre la vista Informe
-
-R-04 · Escenario: grabación en silencio
-  DADO  una grabación de ceros
-  CUANDO comparo
-  ENTONCES recibo 400 con detail que empieza por "mia.wav:" y menciona silencio,
-           y la vista Subir muestra el error
-
-R-04 · Escenario: formato no admitido
-  DADO  un archivo .txt como grabación
-  CUANDO comparo
-  ENTONCES recibo 400 con "formato no admitido"
-
-R-04 · Escenario: fragmento invertido
-  DADO  inicio 5 y fin 2
-  CUANDO comparo
-  ENTONCES recibo 400 "El fin del fragmento debe ser mayor que el inicio."
-
-R-06 · Escenario: tonos parecidos
-  DADO  un informe sin sugerencias
-  CUANDO se muestra
-  ENTONCES aparece "Tu tono ya se parece a la referencia" en lugar de la lista
-
-R-07 · Escenario: segunda toma
-  DADO  una comparación previa con las mismas referencias
-  CUANDO comparo una nueva toma
-  ENTONCES Iteraciones muestra 2 barras, la línea objetivo y la tabla con 2 columnas
-
-R-09 · Escenario: ruta fuera de la interfaz
-  DADO  el servidor en marcha
-  CUANDO pido /../pyproject.toml
-  ENTONCES recibo 404
-```
-
-## 7. Diseño de la solución
+## 6. Scenarios and acceptance criteria
 
 ```
-navegador (index.html + app.js)
+R-03 · Scenario: the reference is missing
+  GIVEN I chose only my recording
+  WHEN  I look at the action bar
+  THEN  "Comparar" is disabled and says "Falta al menos una referencia"
+
+R-04 · Scenario: correct comparison with two references
+  GIVEN my recording and two valid references
+  WHEN  I press Comparar
+  THEN  I get 200, report_version "0.2", sources with the original names
+        and the Informe view opens
+
+R-04 · Scenario: silent recording
+  GIVEN a recording of zeros
+  WHEN  I compare
+  THEN  I get 400 with a detail that starts with "mia.wav:" and mentions silence,
+        and the Subir view shows the error
+
+R-04 · Scenario: unsupported format
+  GIVEN a .txt file as the recording
+  WHEN  I compare
+  THEN  I get 400 with "formato no admitido"
+
+R-04 · Scenario: inverted range
+  GIVEN start 5 and end 2
+  WHEN  I compare
+  THEN  I get 400 "El fin del fragmento debe ser mayor que el inicio."
+
+R-06 · Scenario: similar tones
+  GIVEN a report without suggestions
+  WHEN  it is shown
+  THEN  "Tu tono ya se parece a la referencia" appears instead of the list
+
+R-07 · Scenario: second take
+  GIVEN a previous comparison with the same references
+  WHEN  I compare a new take
+  THEN  Iteraciones shows 2 bars, the target line and the table with 2 columns
+
+R-09 · Scenario: path outside the interface
+  GIVEN the server running
+  WHEN  I request /../pyproject.toml
+  THEN  I get 404
+```
+
+## 7. Solution design
+
+```
+browser (index.html + app.js)
    │  FormData: mine, reference×N, start, end, ref_start, ref_end
    ▼
 web/server.py  POST /api/compare
    ├─ parse_multipart()        (email.parser, stdlib)
-   ├─ archivos → carpeta temporal (se borra al responder)
-   ├─ service.run_comparison()  ← mismo caso de uso que la CLI
+   ├─ files → temporary folder (deleted on response)
+   ├─ service.run_comparison()  ← same use case as the CLI
    └─ report.to_dict()          → JSON v0.2
    ▼
 app.js: renderReport() / saveTake() → localStorage → renderIterations()
 ```
 
-- Las vistas son secciones de una sola página, navegadas por `#subir`,
-  `#informe`, `#iteraciones`.
-- Los gráficos son `div` con CSS (sin librería), siguiendo el canvas.
-- El historial vive en `localStorage` (`tonematch.history.v1`), agrupado por
-  la lista ordenada de nombres de referencia.
-- No hay trabajo asíncrono: una petición por comparación (≈ 1 s para 30 s de
-  audio). El progreso por pasos es orientativo.
+- The views are sections of a single page, navigated with `#subir`, `#informe`, `#iteraciones`.
+- Charts are `div` elements with CSS (no library), following the canvas.
+- The history lives in `localStorage` (`tonematch.history.v1`), grouped by the sorted list of
+  reference names.
+- There is no asynchronous work: one request per comparison (≈ 1 s for 30 s of audio). The step
+  progress is indicative.
 
-## 8. Contratos y datos
+## 8. Contracts and data
 
-### 8.1 Interfaz
+### 8.1 Interface
 
-| método y ruta | petición | respuesta | errores (`detail`) | consumidor |
+| method and path | request | response | errors (`detail`) | consumer |
 |---|---|---|---|---|
-| `GET /` · `/app.js` · `/app.css` | — | estáticos | 404 "No encontrado." | navegador |
-| `GET /api/health` | — | `{"status":"ok","version"}` | — | diagnóstico |
-| `POST /api/compare` | multipart: `mine` (1 archivo), `reference` (≥ 1), `start`, `end`, `ref_start`, `ref_end` (opcionales, segundos; admite coma) | informe JSON v0.2 | 400: "Falta tu grabación.", "Falta al menos una referencia.", "<archivo>: formato no admitido…", "<archivo>: …silencio…", "El fin del fragmento…"; 413: "…200 MB…"; 500: "Error inesperado…" | `app.js` |
-| `tonematch serve [--port N] [--no-browser]` | — | servidor en primer plano | código 2 si el puerto está ocupado | músico |
+| `GET /` · `/app.js` · `/app.css` | — | static files | 404 "No encontrado." | browser |
+| `GET /api/health` | — | `{"status":"ok","version"}` | — | diagnostics |
+| `POST /api/compare` | multipart: `mine` (1 file), `reference` (≥ 1), `start`, `end`, `ref_start`, `ref_end` (optional, seconds; accepts a comma) | JSON report v0.2 | 400: "Falta tu grabación.", "Falta al menos una referencia.", "<file>: formato no admitido…", "<file>: …silencio…", "El fin del fragmento…"; 413: "…200 MB…"; 500: "Error inesperado…" | `app.js` |
+| `tonematch serve [--port N] [--no-browser]` | — | server in the foreground | code 2 if the port is taken | musician |
 
-### 8.2 Formatos de datos
+### 8.2 Data formats
 
-| estructura | cambio | versión | compatibilidad |
+| structure | change | version | compatibility |
 |---|---|---|---|
-| Informe JSON | se agrega `summary` (`mean_abs_db`, `band_threshold_db`, `suggestion_count`, `first_control`) | 0.1 → 0.2 | solo agrega campos; los lectores de 0.1 siguen funcionando |
-| Textos de `reason` | coma decimal y nombre legible de la banda | — | cambia el texto, no la forma |
-| Historial del navegador | nuevo: `refKey`, `references`, `mine`, `at`, `mean_abs_db`, `band_db`, `threshold`, `suggestions` | `tonematch.history.v1` | — |
+| JSON report | adds `summary` (`mean_abs_db`, `band_threshold_db`, `suggestion_count`, `first_control`) | 0.1 → 0.2 | only adds fields; 0.1 readers still work |
+| `reason` texts | decimal comma and readable band name | — | changes the text, not the shape |
+| Browser history | new: `refKey`, `references`, `mine`, `at`, `mean_abs_db`, `band_db`, `threshold`, `suggestions` | `tonematch.history.v1` | — |
 
-### 8.3 Entradas y salidas
+### 8.3 Inputs and outputs
 
-| entrada o salida | ubicación | formato | volumen |
+| input or output | location | format | volume |
 |---|---|---|---|
-| Audios subidos | carpeta temporal del sistema, se borra al responder | WAV/FLAC/OGG/MP3 | ≤ 200 MB por petición |
-| Informe | respuesta HTTP; descarga opcional | JSON | < 10 KB |
-| Historial | `localStorage` del navegador | JSON | ≤ 200 tomas |
+| Uploaded audio | the system's temporary folder, deleted on response | WAV/FLAC/OGG/MP3 | ≤ 200 MB per request |
+| Report | HTTP response; optional download | JSON | < 10 KB |
+| History | the browser's `localStorage` | JSON | ≤ 200 takes |
 
-## 9. Interfaz y experiencia de uso
+## 9. Interface and user experience
 
-- **Diseño de referencia:** canvas "tonematch — vistas" (Subir, Informe,
-  Iteraciones, Estados). Azul = tu grabación, ámbar = referencia; los
-  marcadores también difieren en forma (círculo / cuadrado).
-- **Estados:** sin archivos (botón deshabilitado + qué falta) · procesando
-  (pasos + barra) · error (tarjeta con el `detail` y qué revisar) · éxito ·
-  sin cambios · informe vacío · iteraciones vacías.
-- **Mensajes:** sin conexión con el servidor → "¿Sigue abierta la terminal
-  con `tonematch serve`?".
-- **Accesibilidad:** inputs reales con `label`, botones reales, `aria-label`
-  en gráficos con los valores, foco visible, objetivos ≥ 44 px.
+- **Reference design:** "tonematch — vistas" canvas (Subir, Informe, Iteraciones, States). Blue =
+  your recording, amber = reference; the markers also differ in shape (circle / square).
+- **States:** no files (disabled button + what is missing) · processing (steps + bar) · error (card
+  with the `detail` and what to check) · success · no changes · empty report · empty iterations.
+- **Messages:** no connection to the server → "¿Sigue abierta la terminal con `tonematch serve`?"
+  (is the terminal still open).
+- **Accessibility:** real inputs with a `label`, real buttons, `aria-label` with the values on
+  charts, visible focus, targets ≥ 44 px.
 
-## 10. Decisiones
+## 10. Decisions
 
-| # | decisión | alternativa descartada | por qué | quién / cuándo |
+| # | decision | discarded alternative | why | who / when |
 |---|---|---|---|---|
-| 1 | Servidor con `http.server` de la stdlib | FastAPI / Flask | cero dependencias nuevas; suficiente para un usuario local | autor, 2026-10-30 |
-| 2 | HTML/CSS/JS planos, sin framework ni build | React + Vite | 3 archivos, sin toolchain; fácil de modificar | autor, 2026-10-30 |
-| 3 | Historial en `localStorage` | archivo en el servidor | no hay estado en el servidor; privado por navegador | autor, 2026-10-30 |
-| 4 | Solo `127.0.0.1` | escuchar en la red local | herramienta personal; evita exponer un endpoint de subida | autor, 2026-10-30 |
-| 5 | Caso de uso en `service.py`, compartido con la CLI | duplicar la orquestación | una sola fuente de verdad | autor, 2026-10-30 |
-| 6 | Gráficos con `div` | librería de gráficos | coincide con el canvas y no requiere red | autor, 2026-10-30 |
+| 1 | Server with the stdlib's `http.server` | FastAPI / Flask | zero new dependencies; enough for one local user | author, 2026-10-30 |
+| 2 | Plain HTML/CSS/JS, no framework or build | React + Vite | 3 files, no toolchain; easy to modify | author, 2026-10-30 |
+| 3 | History in `localStorage` | file on the server | no state on the server; private per browser | author, 2026-10-30 |
+| 4 | Only `127.0.0.1` | listen on the local network | personal tool; avoids exposing an upload endpoint | author, 2026-10-30 |
+| 5 | Use case in `service.py`, shared with the CLI | duplicate the orchestration | a single source of truth | author, 2026-10-30 |
+| 6 | Charts with `div` | charting library | matches the canvas and needs no network | author, 2026-10-30 |
 
-## 11. IA / ML y heurísticas de audio
+## 11. AI / ML and audio heuristics
 
-N/A: muestra lo que calcula F0001. Las escalas de los medidores (saturación
-3·10⁻⁴…0,3 log, brillo 200 Hz…4 kHz log, cresta 3…20 dB) son orientativas y se
-recalibrarán junto con F0001 §11.
+N/A: it shows what F0001 computes. The meter scales (saturation 3·10⁻⁴…0.3 log, brightness
+200 Hz…4 kHz log, crest 3…20 dB) are indicative and will be recalibrated along with F0001 §11.
 
-## 12. Seguridad, derechos y equipo
+## 12. Security, rights and gear
 
-- El servidor escucha solo en `127.0.0.1`; los audios se escriben en una
-  carpeta temporal con nombres saneados y se borran al terminar.
-- Rutas estáticas por lista blanca (`STATIC_FILES`): no hay acceso al disco
-  por URL.
-- Límite de 200 MB por petición; extensiones permitidas por lista blanca.
-- La única petición externa es la hoja de Google Fonts (opcional; sin red se
-  usan las fuentes del sistema). Ningún audio ni informe sale del equipo.
-- Los nombres de archivo se insertan con `textContent`, nunca como HTML.
+- The server listens only on `127.0.0.1`; audio is written to a temporary folder with sanitized
+  names and deleted when done.
+- Static paths come from an allowlist (`STATIC_FILES`): there is no disk access by URL.
+- Limit of 200 MB per request; allowed extensions come from an allowlist.
+- The only external request is the Google Fonts stylesheet (optional; without a network the system
+  fonts are used). No audio or report leaves the computer.
+- File names are inserted with `textContent`, never as HTML.
 
-## 13. Riesgos, dependencias y preguntas abiertas
+## 13. Risks, dependencies and open questions
 
-| riesgo | impacto | mitigación |
+| risk | impact | mitigation |
 |---|---|---|
-| Archivos grandes (canción completa en WAV) tardan en subir y analizarse | medio | recomendar recortar; límite de 200 MB |
-| MP3 depende de la versión de libsndfile instalada | medio | mensaje claro; recomendar WAV/FLAC |
-| El historial se pierde al borrar datos del navegador | bajo | botón de descarga del JSON |
-| Puerto 8765 ocupado | bajo | `--port` y mensaje con sugerencia |
+| Large files (a full song in WAV) take long to upload and analyze | medium | recommend trimming; 200 MB limit |
+| MP3 depends on the installed libsndfile version | medium | clear message; recommend WAV/FLAC |
+| The history is lost when browser data is cleared | low | JSON download button |
+| Port 8765 is taken | low | `--port` and a message with a suggestion |
 
-**Preguntas abiertas:**
+**Open questions:**
 
-1. ¿Agregar reproducción A/B y selección del fragmento sobre la forma de onda?
-   — autor (backlog).
+1. Add A/B playback and range selection on the waveform? — author (backlog).
 
-## 14. Plan de implementación
+## 14. Implementation plan
 
-| # | tarea | requisito(s) | estimación | real |
+| # | task | requirement(s) | estimate | actual |
 |---|---|---|---|---|
-| 1 | Diseño de vistas en Claude Design | R-05, R-06, R-07 | 0,5 d | 0,5 d |
-| 2 | `service.py` y CLI sobre él | — | 0,25 d | 0,25 d |
-| 3 | Informe v0.2 (`summary`) | R-04 | 0,25 d | 0,25 d |
-| 4 | Servidor y API | R-01, R-04, R-09, R-10 | 0,5 d | 0,5 d |
-| 5 | Interfaz: Subir | R-02, R-03 | 0,5 d | 0,5 d |
-| 6 | Interfaz: Informe | R-05, R-06, R-08 | 0,5 d | 0,5 d |
-| 7 | Interfaz: Iteraciones | R-07 | 0,5 d | 0,5 d |
-| 8 | Tests y prueba en navegador (escritorio y móvil) | todos | 0,5 d | 0,5 d |
+| 1 | View design in Claude Design | R-05, R-06, R-07 | 0.5 d | 0.5 d |
+| 2 | `service.py` and the CLI on top of it | — | 0.25 d | 0.25 d |
+| 3 | Report v0.2 (`summary`) | R-04 | 0.25 d | 0.25 d |
+| 4 | Server and API | R-01, R-04, R-09, R-10 | 0.5 d | 0.5 d |
+| 5 | Interface: Subir | R-02, R-03 | 0.5 d | 0.5 d |
+| 6 | Interface: Informe | R-05, R-06, R-08 | 0.5 d | 0.5 d |
+| 7 | Interface: Iteraciones | R-07 | 0.5 d | 0.5 d |
+| 8 | Tests and browser check (desktop and mobile) | all | 0.5 d | 0.5 d |
 
 ## 15. Tests
 
-| escenario | test | tipo | archivo |
+| scenario | test | type | file |
 |---|---|---|---|
-| R-01 estáticos | `test_index_and_assets_are_served` | integración | `tests/web/test_server.py` |
-| R-09 ruta externa | `test_unknown_path_is_404` | integración | `tests/web/test_server.py` |
-| R-04 éxito | `test_compare_returns_report_with_summary` | integración | `tests/web/test_server.py` |
-| R-04 sin referencia | `test_missing_reference_is_400` | integración | `tests/web/test_server.py` |
-| R-04 silencio | `test_silence_reports_file_name_without_internal_prefix` | integración | `tests/web/test_server.py` |
-| R-04 formato | `test_unsupported_format_is_400` | integración | `tests/web/test_server.py` |
-| R-04 fragmento | `test_inverted_segment_is_400` | integración | `tests/web/test_server.py` |
-| Caso de uso | `test_run_comparison_*` | unitario | `tests/test_service.py` |
-| R-02, R-03, R-05, R-07, R-12 | flujo completo en Chrome headless a 1280 y 390 px (2 tomas, error, sin scroll horizontal) | manual | — (2026-10-30, OK) |
+| R-01 static files | `test_index_and_assets_are_served` | integration | `tests/web/test_server.py` |
+| R-09 external path | `test_unknown_path_is_404` | integration | `tests/web/test_server.py` |
+| R-04 success | `test_compare_returns_report_with_summary` | integration | `tests/web/test_server.py` |
+| R-04 no reference | `test_missing_reference_is_400` | integration | `tests/web/test_server.py` |
+| R-04 silence | `test_silence_reports_file_name_without_internal_prefix` | integration | `tests/web/test_server.py` |
+| R-04 format | `test_unsupported_format_is_400` | integration | `tests/web/test_server.py` |
+| R-04 range | `test_inverted_segment_is_400` | integration | `tests/web/test_server.py` |
+| Use case | `test_run_comparison_*` | unit | `tests/test_service.py` |
+| R-02, R-03, R-05, R-07, R-12 | full flow in headless Chrome at 1280 and 390 px (2 takes, error, no horizontal scrolling) | manual | — (2026-10-30, OK) |
 
-## 16. Resultado
+## 16. Outcome
 
-- **Qué se entregó:** una página local que se abre con `tonematch serve`, donde
-  eliges tus archivos, ves qué cambiar con gráficos claros y sigues tu
-  progreso entre tomas. No requiere instalar nada más.
-- **Diferencias con el plan:** los motivos de las sugerencias pasaron a usar
-  coma decimal y nombres de banda legibles (antes `'presence'`), detectado en
-  la prueba en navegador.
-- **Deuda técnica:** sin tests automáticos del JS (no hay framework de tests
-  de frontend); se cubre con la prueba manual documentada.
-- **Docs actualizados:** `README.md`, `CLAUDE.md`, `docs/README.md`,
-  `docs/architecture.md`, F0001 (historial).
+- **Delivered:** a local page that opens with `tonematch serve`, where you choose your files, see
+  what to change with clear charts and follow your progress between takes. Nothing else needs to be
+  installed.
+- **Differences from the plan:** the reasons of the suggestions now use a decimal comma and readable
+  band names (previously `'presence'`), found in the browser check.
+- **Technical debt:** no automatic tests for the JS (there is no frontend test framework); it is
+  covered by the documented manual check.
+- **Updated docs:** `README.md`, `CLAUDE.md`, `docs/README.md`, `docs/architecture.md`, F0001
+  (history).
 
-## 17. Historial
+## 17. History
 
-| fecha | versión | autor | cambio |
+| date | version | author | change |
 |---|---|---|---|
-| 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | creado a partir del diseño de vistas |
-| 2026-10-30 | 1.0 | p.bastian.2021@gmail.com | implementado; 24 tests y prueba en navegador |
-| 2026-10-31 | 1.1 | p.bastian.2021@gmail.com | F0009: curva de diferencia, efectos, avisos, confianza, calibración y aprendizaje desde "Aplicado" |
+| 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | created from the view design |
+| 2026-10-30 | 1.0 | p.bastian.2021@gmail.com | implemented; 24 tests and browser check |
+| 2026-10-31 | 1.1 | p.bastian.2021@gmail.com | F0009: difference curve, effects, warnings, confidence, calibration and learning from "Aplicado" |

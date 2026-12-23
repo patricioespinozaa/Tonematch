@@ -1,44 +1,44 @@
-# Plantilla de investigación — tonematch
+# Research template — tonematch
 
-Una investigación responde una pregunta antes de comprometerse a construir algo
-(¿se puede escribir un patch al G1X Four por SysEx? ¿qué separador aísla mejor
-la guitarra?). Su resultado es una recomendación, no código de producción. Los
-prototipos van en `research/` en la raíz o en una rama, nunca en `src/`.
+Research answers a question before committing to build something (can a patch be written
+to the G1X Four over SysEx? which separator isolates the guitar best?). Its result is a
+recommendation, not production code. Prototypes go in `research/` at the root or in a
+branch, never in `src/`.
 
-**Cómo usarla:** copiar a `docs/research/RNNNN-tema.md` y agregar la fila al
-índice en `docs/README.md`.
+**How to use it:** copy to `docs/research/RNNNN-topic.md` and add the row to the index in
+`docs/README.md`.
 
 ---
 
-# RNNNN — Pregunta de investigación
+# RNNNN — Research question
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `en curso` · `concluida` · `abandonada` |
-| **Autor** | nombre (email) |
-| **Fecha** | AAAA-MM-DD |
-| **Tiempo asignado** | p. ej. 2 días (al vencer, se concluye con lo que haya) |
-| **Alimenta a** | FNNNN |
+| **Status** | `in progress` · `concluded` · `abandoned` |
+| **Author** | GitHub user |
+| **Date** | YYYY-MM-DD |
+| **Time budget** | e.g. 2 days (when it runs out, conclude with what there is) |
+| **Feeds** | FNNNN |
 
-## 1. Pregunta
+## 1. Question
 
-Una frase. Qué decisión depende de la respuesta.
+One sentence. What decision depends on the answer.
 
-## 2. Qué ya se sabe
+## 2. What is already known
 
-Fuentes (repositorios, documentación, foros) con enlace y licencia si se piensa
-reutilizar código.
+Sources (repositories, documentation, forums) with a link, and the license if you plan to
+reuse code.
 
-## 3. Experimentos
+## 3. Experiments
 
-| # | qué se probó | cómo | resultado |
+| # | what was tried | how | result |
 |---|---|---|---|
 
-## 4. Conclusión y recomendación
+## 4. Conclusion and recommendation
 
-Respuesta a la pregunta, nivel de confianza y siguiente paso (crear FNNNN,
-descartar, investigar más).
+Answer to the question, confidence level and next step (create FNNNN, discard, research
+further).
 
-## 5. Riesgos detectados
+## 5. Risks found
 
 …

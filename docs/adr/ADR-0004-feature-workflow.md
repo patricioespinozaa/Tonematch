@@ -24,9 +24,9 @@ whoever read them. All documentation was in Spanish.
    The document in `docs/features/` is a short record that links to it.
 3. CI enforces what a script can check: OpenSpec validation, imports between
    layers, branch and PR names, and the PR description.
-4. New documentation, docstrings and comments are in English. The interface
-   stays in Spanish because its users read Spanish. Existing Spanish text can
-   stay until someone decides to translate it.
+4. Documentation, docstrings and comments are in English. The interface stays in
+   Spanish because its users read Spanish. The text that already existed in
+   Spanish was translated right after this decision; its file names were kept.
 
 ## Alternatives considered
 

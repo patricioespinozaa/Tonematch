@@ -1,30 +1,30 @@
 # Tasks
 
-## 1. Formato y validador
+## 1. Format and validator
 
-- [ ] 1.1 Crear `tabs/schema.py` con los errores por ruta de campo (R-01, R-02); verificar con `pytest tests/tabs/test_schema.py`
-- [ ] 1.2 Agregar `tonematch tab validate` vía `service.py` (R-02); verificar los códigos de salida en `tests/test_cli.py`
-- [ ] 1.3 Crear dos tabs inventadas, los casos de `examples/tabs/invalid/` y la guía de transcripción (R-15); verificar con `test_examples_validate` y `test_invalid_examples_report_expected_errors`
+- [ ] 1.1 Create `tabs/schema.py` with errors by field path (R-01, R-02); verify with `pytest tests/tabs/test_schema.py`
+- [ ] 1.2 Add `tonematch tab validate` through `service.py` (R-02); verify the exit codes in `tests/test_cli.py`
+- [ ] 1.3 Create two made-up tabs, the cases in `examples/tabs/invalid/` and the transcription guide (R-15); verify with `test_examples_validate` and `test_invalid_examples_report_expected_errors`
 
-## 2. Vista y dibujo
+## 2. View and drawing
 
-- [ ] 2.1 Servir `practice.js` desde la lista blanca y agregar la pestaña Practicar; verificar con `test_practice_asset_is_served`
-- [ ] 2.2 Cargar y validar la tab en el navegador, con sus errores (R-03, R-13); verificar en la pestaña de red que no se envía y que un título con HTML se ve como texto
-- [ ] 2.3 Dibujar secciones, notas, técnicas y conteo en SVG (R-04, R-06); verificar las dos tabs de ejemplo a 1280 y 390 px
-- [ ] 2.4 Agregar el selector de pista (R-11); verificar con la tab de ejemplo de dos pistas
+- [ ] 2.1 Serve `practice.js` from the allowlist and add the Practicar tab; verify with `test_practice_asset_is_served`
+- [ ] 2.2 Load and validate the tab in the browser, with its errors (R-03, R-13); verify in the network panel that it is not sent and that a title with HTML shows as text
+- [ ] 2.3 Draw sections, notes, techniques and count in SVG (R-04, R-06); verify the two example tabs at 1280 and 390 px
+- [ ] 2.4 Add the track selector (R-11); verify with the two-track example tab
 
-## 3. Reproducción y controles
+## 3. Playback and controls
 
-- [ ] 3.1 Programar click y tonos con el reloj de Web Audio y mover el cursor (R-05); verificar el escenario del compás 2/4 a otro tempo
-- [ ] 3.2 Agregar el tempo y los sonidos por separado (R-09, R-10); verificar los límites 40 y 200 y la cuenta de entrada con el click apagado
-- [ ] 3.3 Agregar repetición, navegación, clic y atajos (R-07, R-08, R-12); verificar cada escenario de `specs/tab-practice/spec.md` a mano
-- [ ] 3.4 Actualizar la regla 2 de `CLAUDE.md` y `docs/architecture.md`; verificar que describen la vista nueva
+- [ ] 3.1 Schedule click and tones with the Web Audio clock and move the cursor (R-05); verify the scenario of the 2/4 measure at another tempo
+- [ ] 3.2 Add the tempo and the separate sounds (R-09, R-10); verify the 40 and 200 limits and the count-in with the click off
+- [ ] 3.3 Add looping, navigation, click and shortcuts (R-07, R-08, R-12); verify each scenario of `specs/tab-practice/spec.md` by hand
+- [ ] 3.4 Update rule 2 of `CLAUDE.md` and `docs/architecture.md`; verify that they describe the new view
 
-## 4. Integración
+## 4. Integration
 
-- [ ] 4.1 Recorrer el flujo completo a 1280 y 390 px, con controles de 44 px y contraste AA (R-14), y anotar el resultado en F0012
-- [ ] 4.2 Comprobar que `pyproject.toml` no suma dependencias y que `pytest` y `ruff` pasan
+- [ ] 4.1 Go through the full flow at 1280 and 390 px, with 44 px controls and AA contrast (R-14), and note the result in F0012
+- [ ] 4.2 Check that `pyproject.toml` adds no dependencies and that `pytest` and `ruff` pass
 
 ## Workflow follow-up
 
-- Archivar con `openspec archive add-tab-practice` y completar las secciones 16 y 17 de F0012.
+- Archive with `openspec archive add-tab-practice` and complete sections 16 and 17 of F0012.

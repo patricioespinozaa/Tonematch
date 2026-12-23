@@ -1,8 +1,7 @@
 schema: spec-driven
 
 context: |
-  Write new artifacts in English. The changes add-song-sheets and
-  add-tab-practice started in Spanish and stay in Spanish until archived.
+  Write all artifacts in English.
   Text the user sees (CLI, report, web) is in Spanish: quote it as is.
   Follow the steps in docs/workflow.md. The project rules are in CLAUDE.md and
   take priority.

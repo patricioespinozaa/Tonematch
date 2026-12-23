@@ -10,8 +10,8 @@ links to them instead of repeating them. See [`workflow.md`](../workflow.md).
   number is the highest `F` in the [index](../README.md) plus one, counting the
   reserved ones. Add the row to the index in the same PR.
 - Delete the guidance text as you fill in each section.
-- Records up to F0012 follow the previous template, in Spanish. They stay as
-  they are.
+- Records up to F0012 follow the previous template, with 17 numbered sections.
+  They stay as they are.
 
 ---
 
