@@ -199,3 +199,65 @@ def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
         env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
         subprocess.run([*command, "--dir", str(folder)], stdout=file, env=env, check=True)
     assert "→" in out.read_text(encoding="utf-8")
+
+
+def test_compare_from_a_sheet_and_save_the_applied_change(tmp_path, capsys):
+    mine, ref, report = tmp_path / "a.wav", tmp_path / "b.wav", tmp_path / "r.json"
+    wavfile.write(mine, SR, Amp(drive_db=6)(performance("riff", seed=1, seconds=12)))
+    wavfile.write(ref, SR, Amp(drive_db=6, middle_db=6)(performance("riff", seed=2, seconds=12)))
+    main(["song", "new", "x", "--dir", str(tmp_path)])
+    sheet = tmp_path / "x.json"
+    data = json.loads(sheet.read_text(encoding="utf-8"))
+    data["patches"][0]["chain"] = [{"block": "MS 800", "params": {"Middle": 40}}]
+    sheet.write_text(json.dumps(data), encoding="utf-8")
+    takes = ["compare", "--mine", str(mine), "--reference", str(ref), "--no-calibration"]
+    song = ["--song", str(sheet)]
+    assert main([*takes, *song, "--json", str(report)]) == 0
+    out = capsys.readouterr().out
+    assert "**Ficha:** Título de la canción · patch `principal`" in out
+    assert "MS 800 · Middle: 40 → " in out
+    assert "tonematch song apply" in out
+
+    save = ["song", "apply", str(sheet), "--report", str(report), "--changes", "1"]
+    assert main([*save, "--amp", "Bass=6"]) == 0
+    out = capsys.readouterr().out
+    assert "MS 800 · Middle: 40 → " in out
+    assert "Ampli · Bass: 5 → 6" in out
+    patch = json.loads(sheet.read_text(encoding="utf-8"))["patches"][0]
+    assert patch["chain"][0]["params"]["Middle"] > 40
+    assert patch["amp"]["controls"]["Bass"] == 6
+    assert main(save) == 0
+    assert "No cambié nada" in capsys.readouterr().out
+    backup = tmp_path / "x.json.bak"
+    assert main([*save, "--amp", "Bass=6"]) == 0  # nothing new: the backup is still the original
+    assert json.loads(backup.read_text(encoding="utf-8")) == data
+    capsys.readouterr()
+
+    folder = ["--song", "x", "--dir", str(tmp_path)]
+    assert main([*takes, *folder, "--json", str(report)]) == 0
+    assert f"song apply x --dir {tmp_path} --report {report}" in capsys.readouterr().out
+
+    assert main([*takes, *song, "--patch", "ZNR"]) == 2
+    assert "no las dos cosas" in capsys.readouterr().err
+    assert main([*takes, *song, "--song-patch", "otro"]) == 2
+    assert "no tiene el patch" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "options",
+    [[], ["--changes", "1"], ["--report", "r.json"], ["--amp", "Bass"], ["--amp", "=3"]],
+)
+def test_song_apply_rejects_incomplete_options(tmp_path, options, capsys):
+    main(["song", "new", "x", "--dir", str(tmp_path)])
+    assert main(["song", "apply", "x", "--dir", str(tmp_path), *options]) == 2
+    assert "Error:" in capsys.readouterr().err
+    assert not (tmp_path / "x.json.bak").exists()
+
+
+@pytest.mark.parametrize("content", ["nada", "{}", "[]", '{"song": {"title": 1}}'])
+def test_song_apply_rejects_other_files_as_report(tmp_path, content, capsys):
+    main(["song", "new", "x", "--dir", str(tmp_path)])
+    (tmp_path / "r.txt").write_text(content, encoding="utf-8")
+    options = ["--report", str(tmp_path / "r.txt"), "--changes", "1"]
+    assert main(["song", "apply", "x", "--dir", str(tmp_path), *options]) == 2
+    assert "Error:" in capsys.readouterr().err

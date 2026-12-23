@@ -48,14 +48,16 @@ there and to this table.
 | `catalog/` | effects and parameters per device (JSON); `loader.py` validates them and `patch.py` reads the patch written as text | decide what to suggest |
 | `songs/model.py` | shape of a song sheet and its errors by field (F0011) | read files or give advice |
 | `songs/lint.py` | assembly rules of a sheet, with the roles and ranges of `catalog/` | reject a sheet |
-| `songs/io.py` | folder, names, reading and creation of sheets | validate them |
-| `songs/render.py` | sheet, list and issues as terminal text | read files |
-| `report.py` | format the result (strict JSON v0.4, Markdown) | compute |
+| `songs/apply.py` | patch of a sheet for `compare`, and changes of a report back to the sheet (F0013) | read or write files |
+| `songs/io.py` | folder, names, reading, creation and safe writing of sheets | validate them |
+| `songs/render.py` | sheet, list, issues and saved changes as terminal text | read files |
+| `report.py` | format the result (strict JSON v0.5, Markdown) | compute |
 | `service.py` | the "compare" use case and learning, and the song sheets, shared by CLI, web and evaluation | format or know about HTTP |
 | `cli.py` | analyze, separate, compare, calibrate, catalog, song, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`, `ref_segments`), static files | analyze; listen outside 127.0.0.1 |
+| `web/songs.py` | `GET /api/songs` and `POST /api/songs/apply`: sheets by name, never by path (F0013) | change a sheet without `service.py` |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute measurements (it only shows the report); the waveform and the playback volume serve to choose and to listen, and are never a result |
-| `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`). `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js`, which opens the report |
+| `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`, `songs.js`). `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js`, which opens the report |
 
 ## Decision flow (F0009)
 
@@ -77,7 +79,7 @@ profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ d
 - Broad bands (5): dB relative to the total energy between 80 Hz and 10 kHz (interface).
 - Knobs: generic 0–100 scale; calibration gives the dB per 10 points;
   `recommend/device.py` translates them to the real range of each parameter.
-- Strict JSON report (no NaN/Infinity) with `report_version` (0.4 today); raise it when
+- Strict JSON report (no NaN/Infinity) with `report_version` (0.5 today); raise it when
   the shape changes. The web interface consumes it as is.
 - Separated guitars: `~/.tonematch/separated/`, only from the command line; the web server stores
   no audio (ADR-0005).
@@ -88,5 +90,5 @@ profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ d
 ```
 browser ──multipart──▶ web/server.py ──▶ service.run_comparison() ──▶ report.to_dict()
     ▲                         │ (files in a temporary folder, then deleted)        │
-    └────────── JSON v0.4 ◀───┴────────────────────────────────────────────────────┘
+    └────────── JSON v0.5 ◀───┴────────────────────────────────────────────────────┘
 ```

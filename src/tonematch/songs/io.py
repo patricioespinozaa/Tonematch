@@ -1,16 +1,19 @@
-"""Files of the song sheets: folder, names, reading and creation. It does not validate them."""
+"""Files of the song sheets: folder, names, reading and writing. It does not validate them."""
 
 from __future__ import annotations
 
 import json
 import os
 import re
+import shutil
+import tempfile
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
 DEFAULT_DIR = Path.home() / ".tonematch" / "songs"
 DIR_VARIABLE = "TONEMATCH_SONGS_DIR"
+LINE_WIDTH = 96
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -50,7 +53,9 @@ def read_sheet(path: Path) -> Any:
     """Return the JSON of a sheet, without checking its shape."""
     try:
         text = path.read_text(encoding="utf-8-sig")
-        return json.loads(text, object_pairs_hook=_unique_keys)
+        data = json.loads(text, object_pairs_hook=_unique_keys)
+        json.dumps(data, ensure_ascii=False).encode()  # half an emoji (\ud83c) cannot be saved
+        return data
     except FileNotFoundError as exc:
         raise SongFileError(f"No existe la ficha {path}") from exc
     except (OSError, UnicodeDecodeError) as exc:
@@ -61,7 +66,7 @@ def read_sheet(path: Path) -> Any:
         ) from exc
     except SongFileError as exc:
         raise SongFileError(f"{path.name}: {exc}") from exc
-    except (RecursionError, ValueError) as exc:  # too deep, or a number with too many digits
+    except (RecursionError, ValueError) as exc:  # too deep, too many digits or broken text
         raise SongFileError(f"{path.name} no parece una ficha: no se pudo interpretar") from exc
 
 
@@ -85,6 +90,47 @@ def create_sheet(slug: str, folder: str | Path | None = None) -> Path:
     except OSError as exc:
         raise SongFileError(f"No se pudo crear {path}: {exc}") from exc
     return path
+
+
+def format_sheet(data: Any, indent: int = 0) -> str:
+    """Return JSON that is easy to edit by hand: what fits in one line stays in one line."""
+    line = json.dumps(data, ensure_ascii=False)
+    if not isinstance(data, (dict, list)) or not data:
+        return line
+    if indent and len(line) + indent <= LINE_WIDTH:
+        return line
+    pad, end = " " * (indent + 2), " " * indent
+    if isinstance(data, dict):
+        rows = [
+            f"{pad}{json.dumps(k, ensure_ascii=False)}: {format_sheet(v, indent + 2)}"
+            for k, v in data.items()
+        ]
+        return "{\n" + ",\n".join(rows) + f"\n{end}}}"
+    rows = [pad + format_sheet(v, indent + 2) for v in data]
+    return "[\n" + ",\n".join(rows) + f"\n{end}]"
+
+
+def save_sheet(path: Path, data: Any) -> Path:
+    """Replace a sheet and return its backup, `<name>.json.bak`, with the previous content."""
+    path = path.resolve()  # a link keeps pointing to the sheet
+    backup = path.with_name(path.name + ".bak")
+    temporary = None
+    try:
+        backup.write_bytes(path.read_bytes())
+        # Written next to it and then moved, so an interruption never leaves half a sheet.
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=path.parent, suffix=".tmp", delete=False
+        ) as file:
+            temporary = Path(file.name)
+            file.write(format_sheet(data) + "\n")
+        shutil.copymode(path, temporary)
+        temporary.replace(path)
+    except OSError as exc:
+        raise SongFileError(f"No se pudo guardar {path}: {exc}") from exc
+    finally:
+        if temporary:
+            temporary.unlink(missing_ok=True)
+    return backup
 
 
 def sheet_files(folder: str | Path | None = None) -> list[Path]:

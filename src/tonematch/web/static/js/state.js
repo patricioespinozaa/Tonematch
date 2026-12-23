@@ -8,4 +8,4 @@ export const BANDS = [
   { key: "presence", name: "Presencia", short: "Presencia", hint: "5–10 kHz · Presence" },
 ];
 
-export const state = { mine: null, refs: [], report: null, applied: new Set(), takeId: null };
+export const state = { mine: null, refs: [], report: null, applied: new Set(), takeId: null, song: null };

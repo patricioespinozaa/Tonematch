@@ -105,6 +105,14 @@ main.wrap { padding-block: 40px 64px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .field input { min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); font: inherit; font-family: var(--mono); }
 
+.field select { min-height: 44px; width: 100%; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); font: inherit; text-overflow: ellipsis; }
+
+/* Song sheet: starting point and saving (F0013) */
+.song-summary { font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.song-save__row { justify-content: space-between; }
+.song-save__row p { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.song-save__list { margin: 0; padding-left: 18px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; border: 0; }
 .btn--primary { background: var(--ref); color: #141619; font-weight: 600; }

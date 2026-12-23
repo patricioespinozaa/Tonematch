@@ -2,6 +2,7 @@
 import { $, el, svg, ICON_DOWN, ICON_UP } from "./dom.js";
 import { clamp01, nf0, nf1, nf2, pct, signed, stem } from "./format.js";
 import { persistApplied } from "./history.js";
+import { initSongSave, renderSongSave, resetSongSave } from "./songs.js";
 import { BANDS, state } from "./state.js";
 
 export function renderReport() {
@@ -31,6 +32,7 @@ export function renderReport() {
     kpi("Empieza por", el("span", {}, s.first_control ? s.first_control.split(" (")[0] : "Nada que cambiar"), true));
 
   renderSuggestions(r.suggestions);
+  resetSongSave();
   if (r.curve) renderCurve(r.curve);
   $("#curve-section").hidden = !r.curve;
   renderDiverging(r.diff.band_db, s.band_thresholds_db || {}, s.band_threshold_db);
@@ -76,6 +78,7 @@ function renderSuggestions(list) {
               e.target.checked ? state.applied.add(i) : state.applied.delete(i);
               li.classList.toggle("is-applied", e.target.checked);
               persistApplied();
+              renderSongSave();
             },
           }),
           "Aplicado")));
@@ -243,5 +246,6 @@ function downloadReport() {
 
 export function initReport() {
   $("#btn-download").addEventListener("click", downloadReport);
+  initSongSave();
   renderReport();
 }
