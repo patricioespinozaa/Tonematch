@@ -39,8 +39,8 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
 6. **Review** with `/code-review high <PR number>`, post it on the PR in the
    [standard format](docs/workflow.md#post-the-review), resolve the findings and
    record the outcome in the description.
-7. **Close:** archive the change and mark the PR as ready. The repository owner
-   merges it.
+7. **Close:** archive the change and mark the PR as ready. Once it is
+   reviewed, with every thread resolved and every check green, merge it.
 
 ## Project rules
 

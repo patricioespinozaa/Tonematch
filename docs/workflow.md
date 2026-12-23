@@ -13,7 +13,7 @@ the project rules and takes priority over this page.
 | 4. Verify | clean local run | `Pruebas`, `Ruff`, `Evaluación`, `OpenSpec` |
 | 5. Open a draft PR | PR with the template filled in | review |
 | 6. Review | `code-review` at `high`, findings resolved | `PR rules` |
-| 7. Close | archived change, PR ready to merge | `PR rules`, repository owner |
+| 7. Close | archived change, PR ready to merge | `PR rules` |
 
 ## 0. Open the issue
 
@@ -228,7 +228,8 @@ comment there. Leave it in the summary, with its outcome under the table.
 2. Update the links in the feature record, then complete its "Outcome" and
    "History" sections and its status in the index.
 3. Mark the PR as ready for review. `PR rules` now checks the description too.
-4. The repository owner merges it once every check is green. Prefer "Squash and
+4. Merge it once every check is green and every review thread is resolved. The
+   repository owner allows an assistant to do it for its own PRs. Prefer "Squash and
    merge": the PR title becomes the commit message.
 
 If a feature takes several PRs, archive the change in the last one.
