@@ -7,6 +7,7 @@ listens only on 127.0.0.1: it is a personal tool, not a public service.
 from __future__ import annotations
 
 import json
+import math
 import mimetypes
 import re
 import shutil
@@ -41,6 +42,9 @@ STATIC_FILES = {
     "/js/format.js": "js/format.js",
     "/js/history.js": "js/history.js",
     "/js/iterations.js": "js/iterations.js",
+    "/js/listen.js": "js/listen.js",
+    "/js/player.js": "js/player.js",
+    "/js/range.js": "js/range.js",
     "/js/report.js": "js/report.js",
     "/js/state.js": "js/state.js",
     "/js/upload.js": "js/upload.js",
@@ -70,6 +74,8 @@ def _float_or_none(value: str | None, field: str) -> float | None:
         number = float(value.replace(",", "."))
     except ValueError:
         raise BadRequest(f"'{field}' debe ser un número de segundos.") from None
+    if not math.isfinite(number):
+        raise BadRequest(f"'{field}' debe ser un número de segundos.")
     if number < 0:
         raise BadRequest(f"'{field}' no puede ser negativo.")
     return number
@@ -78,9 +84,47 @@ def _float_or_none(value: str | None, field: str) -> float | None:
 def _segment(fields: dict[str, str], start_key: str, end_key: str) -> Segment:
     start = _float_or_none(fields.get(start_key), start_key)
     end = _float_or_none(fields.get(end_key), end_key)
+    return _ordered(start, end)
+
+
+def _ordered(start: float | None, end: float | None) -> Segment:
     if start is not None and end is not None and end <= start:
         raise BadRequest("El fin del fragmento debe ser mayor que el inicio.")
     return Segment(start, end)
+
+
+def parse_ref_segments(raw: str | None, names: list[str]) -> list[Segment] | None:
+    """One range per reference, sent by the Subir view as `[[start, end], …]` in seconds.
+
+    `null` means the start or the end of the file. Returns None if the field was not sent.
+    """
+    if not raw:
+        return None
+
+    def seconds(value: object) -> float | None:
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError
+        number = float(value)
+        if not math.isfinite(number) or number < 0:
+            raise ValueError
+        return number
+
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, list) or len(data) != len(names):
+            raise ValueError
+        pairs = [(seconds(start), seconds(end)) for start, end in data]
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        raise BadRequest("Los tramos de las referencias no son válidos.") from None
+    segments = []
+    for name, (start, end) in zip(names, pairs, strict=True):
+        try:
+            segments.append(_ordered(start, end))
+        except BadRequest as exc:  # say which reference failed
+            raise BadRequest(f"{name}: {exc}") from None
+    return segments
 
 
 def parse_multipart(
@@ -162,6 +206,7 @@ def compare_upload(
                 ref_paths,
                 mine_segment=_segment(fields, "start", "end"),
                 reference_segment=_segment(fields, "ref_start", "ref_end"),
+                reference_segments=parse_ref_segments(fields.get("ref_segments"), ref_names),
                 calibration=calibration,
                 learn=learn,
                 patch=fields.get("patch"),

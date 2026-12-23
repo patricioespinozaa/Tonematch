@@ -11,6 +11,9 @@ Changes that a user of ToneMatch can notice. The format follows
 - Suggestions name the real block and parameter of the Zoom G1X Four. Describe
   your patch with `--patch` or in the web interface to get exact values (F0002).
 - `tonematch catalog` lists the pedal's effects and their ranges (F0002).
+- The Subir view plays your recording and the reference, switches between them
+  while they sound, and lets you choose the range on the waveform (F0008).
+- Each reference can have its own range in the web interface (F0008).
 
 ### Changed
 

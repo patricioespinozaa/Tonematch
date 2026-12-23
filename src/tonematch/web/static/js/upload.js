@@ -1,6 +1,7 @@
 /* View 1, "Subir": choose the files and ask the server for the comparison. */
 import { $, el, svg, ICON_FILE, ICON_X } from "./dom.js";
 import { fileSize } from "./format.js";
+import { initListen, rangeOf, renderListen } from "./listen.js";
 import { learnPayload, saveTake } from "./history.js";
 import { renderReport } from "./report.js";
 import { state } from "./state.js";
@@ -52,6 +53,7 @@ function renderUpload() {
   $("#missing").textContent = ready ? "" :
     !hasMine && !state.refs.length ? "Falta elegir tu grabación y una referencia" :
     !hasMine ? "Falta elegir tu grabación" : "Falta al menos una referencia";
+  renderListen();
 }
 
 function wireDrop(zone, onFiles) {
@@ -98,10 +100,10 @@ async function onSubmit(e) {
   const form = new FormData();
   form.append("mine", state.mine, state.mine.name);
   for (const f of state.refs) form.append("reference", f, f.name);
-  for (const key of ["start", "end", "ref_start", "ref_end"]) {
-    const v = e.target.elements[key].value.trim();
-    if (v) form.append(key, v);
-  }
+  const { start, end } = rangeOf(state.mine);
+  if (start !== null) form.append("start", start);
+  if (end !== null) form.append("end", end);
+  form.append("ref_segments", JSON.stringify(state.refs.map((f) => [rangeOf(f).start, rangeOf(f).end])));
   const patch = $("#in-patch").value.trim();
   try { localStorage.setItem(PATCH_KEY, patch); } catch { /* no storage: it is just not remembered */ }
   if (patch) form.append("patch", patch);
@@ -133,6 +135,7 @@ export function initUpload() {
   wireDrop($("#drop-mine"), (files) => setMine(files[0]));
   wireDrop($("#drop-ref"), addRefs);
   $("#form").addEventListener("submit", onSubmit);
+  initListen();
   try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* no storage */ }
   renderUpload();
 }
