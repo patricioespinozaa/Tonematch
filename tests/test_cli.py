@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from scipy.io import wavfile
 
 from tonematch.cli import main
@@ -85,3 +88,16 @@ def test_catalog_command(capsys):
     assert "Sin confirmar" in capsys.readouterr().out
     assert main(["catalog", "nada parecido"]) == 2
     assert "Categorías: dynamics" in capsys.readouterr().err
+
+
+def test_tab_validate_exit_codes(tmp_path, capsys):
+    good = "examples/tabs/riff-de-ejemplo.json"
+    bad = "examples/tabs/invalid/nota-fuera-del-compas.json"
+    root = Path(__file__).parents[1]
+    assert main(["tab", "validate", str(root / good)]) == 0
+    assert "válida" in capsys.readouterr().out
+    assert main(["tab", "validate", str(root / good), str(root / bad)]) == 1
+    assert "measures[3].notes[2].slot: fuera del compás (0-15)" in capsys.readouterr().out
+    assert main(["tab", "validate", "--json", str(tmp_path / "nada.json")]) == 1
+    [result] = json.loads(capsys.readouterr().out)
+    assert result["errors"] == [{"path": "", "message": "No se pudo abrir nada.json: no existe."}]

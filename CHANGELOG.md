@@ -12,6 +12,11 @@ Changes that a user of ToneMatch can notice. The format follows
   your patch with `--patch` or in the web interface to get exact values (F0002).
 - `tonematch catalog` lists the pedal's effects and their ranges (F0002).
 
+- "Practicar" view in the web interface: opens a tab from your computer and plays
+  it with a metronome, a cursor, the count for each note, adjustable tempo and
+  repetition. The tab never leaves the browser (F0012).
+- `tonematch tab validate` checks a tab and says which field is wrong (F0012).
+
 ### Changed
 
 - JSON report 0.4: adds `device` and `value_db` (F0002).

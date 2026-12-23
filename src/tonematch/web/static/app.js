@@ -2,16 +2,20 @@
    Entry point: starts each view and shows the one in the address bar. */
 import { $ } from "./js/dom.js";
 import { initIterations, renderIterations } from "./js/iterations.js";
+import { initPractice, leavePractice } from "./js/practice/view.js";
 import { initReport } from "./js/report.js";
 import { initUpload } from "./js/upload.js";
 
-// Each view is <section id="view-NAME"> in index.html; onShow runs every time it appears.
+// Each view is <section id="view-NAME"> in index.html; onShow runs every time it appears
+// and onHide every time another one replaces it.
 const VIEWS = {
   subir: { init: initUpload },
   informe: { init: initReport },
   iteraciones: { init: initIterations, onShow: renderIterations },
+  practicar: { init: initPractice, onHide: leavePractice },
 };
 const DEFAULT_VIEW = "subir";
+let current = null;
 
 function route() {
   const tab = location.hash.slice(1);
@@ -21,6 +25,8 @@ function route() {
     if (a.dataset.tab === view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  if (current && current !== view) VIEWS[current].onHide?.();
+  current = view;
   VIEWS[view].onShow?.();
   window.scrollTo(0, 0);
 }

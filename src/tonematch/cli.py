@@ -1,10 +1,11 @@
-"""Command line: analyze, compare, calibrate, catalog, evaluate and serve."""
+"""Command line: analyze, compare, calibrate, catalog, tab, evaluate and serve."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from tonematch.analysis.features import AnalysisError
@@ -13,7 +14,7 @@ from tonematch.catalog.loader import UnknownName, load_catalog
 from tonematch.recommend.calibration import DEFAULT_PATH, Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_json, to_markdown
-from tonematch.service import Segment, profile_file, run_comparison
+from tonematch.service import Segment, profile_file, run_comparison, validate_tab_file
 
 
 def _calibration(args: argparse.Namespace) -> Calibration:
@@ -97,6 +98,22 @@ def cmd_catalog(args: argparse.Namespace) -> int:
             if p.unconfirmed:
                 print(f"    Sin confirmar: {p.unconfirmed}")
     return 0
+
+
+def cmd_tab_validate(args: argparse.Namespace) -> int:
+    results = [(path, validate_tab_file(path)) for path in args.path]
+    if args.json:
+        report = [{"file": path, "errors": [asdict(e) for e in found]} for path, found in results]
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        for path, found in results:
+            if not found:
+                print(f"{path}: válida")
+                continue
+            print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
+            for error in found:
+                print(f"  {error}")
+    return 1 if any(found for _, found in results) else 0
 
 
 def cmd_evaluate(args: argparse.Namespace) -> int:
@@ -187,6 +204,13 @@ def build_parser() -> argparse.ArgumentParser:
     g = sub.add_parser("catalog", help="Muestra los efectos del pedal, sus parámetros y rangos.")
     g.add_argument("name", nargs="?", help="efecto o categoría, p. ej. 'NYC Muff' o drive")
     g.set_defaults(func=cmd_catalog)
+
+    t = sub.add_parser("tab", help="Tablaturas para practicar.")
+    tab_sub = t.add_subparsers(dest="tab_command", required=True)
+    v = tab_sub.add_parser("validate", help="Revisa el formato de una o más tabs.")
+    v.add_argument("path", nargs="+", help="archivo .json de la tab")
+    v.add_argument("--json", action="store_true", help="mostrar los errores en JSON")
+    v.set_defaults(func=cmd_tab_validate)
 
     e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
     e.add_argument("--json", help="guardar resultados en JSON")

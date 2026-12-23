@@ -1,0 +1,261 @@
+/* View "Practicar": opens a tab and connects the controls, the player and the sheet. */
+import { $, el, wireDrop } from "../dom.js";
+import { openTab, TabFileError } from "./file.js";
+import { Player } from "./player.js";
+import { loadPreferences, savePreferences } from "./preferences.js";
+import { describe, drawSection, stringsAndFrets, techniquesUsed } from "./sheet.js";
+import {
+  clampTempo, isStandardTuning, neighborNote, notesAt, sectionOf, syllable, trackAt,
+} from "./song.js";
+import { SLOTS_PER_BEAT } from "./schema.js";
+
+const TEMPO_STEP = 5;
+const MAX_ERRORS_SHOWN = 5;
+const EXAMPLE = "riff-de-ejemplo.json";
+const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
+
+const preferences = loadPreferences();
+let song = null;
+let at = { measure: 0, slot: 0 };
+let track = null; // guitar that the user picked; null: the first of each section
+let sheet = null;
+let shown = ""; // what the sheet shows now, to redraw it only if it changes
+let ended = false;
+let openings = 0; // so that a slow file does not replace one opened later
+
+const tempo = () => preferences.tempo ?? clampTempo(song.baseBpm);
+
+const player = new Player(
+  () => ({ ...preferences, song, track, tempo: tempo() }),
+  {
+    count: (left) => say(`Prepárate: ${left}`),
+    slot: (position) => moveTo(position),
+    end: () => { ended = true; renderPlay(); say("Fin de la canción"); },
+  },
+);
+
+/* ---------- open a tab ---------- */
+
+async function open(getFile) {
+  const turn = ++openings;
+  try {
+    const file = await getFile();
+    const opened = await openTab(file);
+    if (turn !== openings) return;
+    stop();
+    song = opened;
+    track = null;
+    ended = false;
+    $("#practice-error").hidden = true;
+    renderSong(file.name);
+    moveTo({ measure: 0, slot: 0 });
+    $("#practice-play").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  } catch (error) {
+    if (!(error instanceof TabFileError)) throw error;
+    if (turn === openings) showError(error);
+  }
+}
+
+function openFile(file) {
+  if (file) open(async () => file);
+}
+
+function openExample() {
+  open(async () => {
+    const response = await fetch(`/examples/${EXAMPLE}`).catch(() => null);
+    if (!response?.ok) throw new TabFileError("No hay conexión con tonematch. ¿Sigue abierta la terminal con `tonematch serve`?");
+    return new File([await response.blob()], EXAMPLE);
+  });
+}
+
+function showError({ message, problems }) {
+  const rest = problems.length - MAX_ERRORS_SHOWN;
+  $("#practice-error-title").textContent = message;
+  $("#practice-error-list").replaceChildren(
+    ...problems.slice(0, MAX_ERRORS_SHOWN).map((p) => el("li", {}, p)),
+    rest > 0 && el("li", {}, rest === 1 ? "y 1 error más" : `y ${rest} errores más`) || "");
+  $("#practice-error-help").hidden = !problems.length;
+  $("#practice-error").hidden = false;
+  $("#practice-error").scrollIntoView({ block: "nearest" });
+}
+
+/* ---------- show ---------- */
+
+function renderSong(fileName) {
+  $("#practice-empty").hidden = true;
+  $("#practice-ready").hidden = false;
+  $("#practice-title").textContent = song.title;
+  $("#practice-file").textContent = fileName;
+  const tuning = isStandardTuning(song.tuning) ? "afinación estándar" : `afinación ${song.tuning.join(" ")}`;
+  $("#practice-facts").textContent = [song.artist, tuning, `${song.baseBpm} BPM`].filter(Boolean).join(" · ");
+  $("#practice-techniques").replaceChildren(...techniquesUsed(song).map((t) => el("span", {}, t)));
+  shown = "";
+  renderTempo();
+  renderLoop();
+}
+
+/* A group of buttons where one is pressed. */
+function renderChoice(node, options, current, pick) {
+  node.replaceChildren(...options.map(([value, name]) =>
+    el("button", { type: "button", "aria-pressed": String(value === current), onclick: () => pick(value) }, name)));
+  node.querySelector('[aria-pressed="true"]')?.setAttribute("data-current", "");
+}
+
+function renderLoop() {
+  renderChoice($("#practice-loop"), Object.entries(LOOP_NAMES), preferences.loop, (loop) => {
+    set({ loop });
+    renderLoop();
+    focusCurrent("#practice-loop");
+  });
+}
+
+function renderTempo() {
+  $("#practice-tempo").textContent = String(tempo());
+}
+
+function renderPlay() {
+  for (const button of document.querySelectorAll("[data-practice-play]")) {
+    button.setAttribute("aria-label", player.playing ? "Pausar" : "Tocar");
+    button.querySelector("[data-icon=play]").toggleAttribute("hidden", player.playing);
+    button.querySelector("[data-icon=pause]").toggleAttribute("hidden", !player.playing);
+  }
+  // Reading every sixteenth note aloud would cover the metronome.
+  $("#practice-now").setAttribute("aria-live", player.playing ? "off" : "polite");
+}
+
+function renderSection() {
+  const section = sectionOf(song, at.measure);
+  const shownTrack = trackAt(song, at.measure, track);
+  const key = JSON.stringify([section.first, shownTrack, tempo()]);
+  if (key === shown) return;
+  shown = key;
+  renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
+    (s) => { seek({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
+  $("#practice-sections").hidden = song.sections.length < 2;
+  const names = new Map(song.tracks.map((t) => [t.id, t.name]));
+  renderChoice($("#practice-tracks"), section.tracks.map((id) => [id, names.get(id)]), shownTrack,
+    (id) => { track = id; renderSection(); showPosition(); focusCurrent("#practice-tracks"); });
+  $("#practice-tracks").hidden = section.tracks.length < 2;
+  sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, seek);
+}
+
+/* The buttons of a group are drawn again after a click: keep the focus on the chosen one. */
+function focusCurrent(group) {
+  $(`${group} [data-current]`)?.focus({ preventScroll: true });
+}
+
+function say(text) {
+  $("#practice-say").textContent = text;
+}
+
+function showPosition() {
+  sheet.moveTo(at);
+  const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
+  say(`Di «${syllable(at.slot)}»`);
+  $("#practice-where").textContent = [
+    sectionOf(song, at.measure).name,
+    `compás ${song.measures[at.measure].number}`,
+    `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
+    note && `${stringsAndFrets(note)}, ${describe(note)}`,
+    note?.hint,
+  ].filter(Boolean).join(" · ");
+}
+
+function moveTo(position) {
+  const newMeasure = position.measure !== at.measure;
+  at = position;
+  renderSection();
+  showPosition();
+  if (newMeasure && player.playing) sheet.node(at.measure).scrollIntoView({ block: "nearest" });
+}
+
+/* ---------- controls ---------- */
+
+function set(changes) {
+  Object.assign(preferences, changes);
+  savePreferences(preferences);
+}
+
+function toggle() {
+  if (player.playing) return stop();
+  if (ended) moveTo({ measure: 0, slot: 0 });
+  ended = false;
+  player.play(at);
+  renderPlay();
+}
+
+function stop() {
+  if (!player.playing) return;
+  player.pause();
+  renderPlay();
+  showPosition(); // a count-in may have been on screen
+}
+
+function seek(position) {
+  ended = false;
+  player.seek(position);
+  moveTo(position);
+}
+
+function changeTempo(step) {
+  set({ tempo: clampTempo(tempo() + step) });
+  renderTempo();
+  renderSection();
+  sheet.moveTo(at);
+}
+
+function previousMeasure() {
+  // While it plays, the first beat still counts as the start: otherwise it could never go back.
+  const inside = at.slot >= (player.playing ? SLOTS_PER_BEAT : 1);
+  seek({ measure: inside ? at.measure : Math.max(0, at.measure - 1), slot: 0 });
+}
+
+function nextMeasure() {
+  if (at.measure + 1 < song.measures.length) seek({ measure: at.measure + 1, slot: 0 });
+}
+
+function stepNote(direction) {
+  const position = neighborNote(song, at, direction, track);
+  if (position) seek(position);
+}
+
+function onKey(event) {
+  if (!song || $("#view-practicar").hidden || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.target.closest("select, textarea, input:not([type=checkbox])")) return;
+  const isSpace = event.key === " ";
+  if (isSpace && event.target.closest("input, a")) return;
+  const actions = {
+    " ": () => { if (!event.repeat) toggle(); },
+    ArrowLeft: () => (event.shiftKey ? previousMeasure() : stepNote(-1)),
+    ArrowRight: () => (event.shiftKey ? nextMeasure() : stepNote(1)),
+  };
+  if (!Object.hasOwn(actions, event.key)) return;
+  event.preventDefault(); // space would also scroll, or press the focused button
+  if (event.type === "keydown") actions[event.key]();
+}
+
+export function initPractice() {
+  for (const input of document.querySelectorAll("[data-practice-file]")) {
+    input.addEventListener("change", () => { openFile(input.files[0]); input.value = ""; });
+  }
+  // The whole view takes a dropped tab, also when there is one open.
+  wireDrop($("#view-practicar"), (files) => openFile(files[0]));
+  $("#practice-example").addEventListener("click", openExample);
+  document.querySelectorAll("[data-practice-play]").forEach((b) => b.addEventListener("click", toggle));
+  $("#practice-slower").addEventListener("click", () => changeTempo(-TEMPO_STEP));
+  $("#practice-faster").addEventListener("click", () => changeTempo(TEMPO_STEP));
+  $("#practice-prev-measure").addEventListener("click", previousMeasure);
+  $("#practice-next-measure").addEventListener("click", nextMeasure);
+  $("#practice-prev-note").addEventListener("click", () => stepNote(-1));
+  $("#practice-next-note").addEventListener("click", () => stepNote(1));
+  for (const name of ["click", "notes"]) {
+    const box = $(`#practice-${name}`);
+    box.checked = preferences[name];
+    box.addEventListener("change", () => set({ [name]: box.checked }));
+  }
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
+}
+
+export const leavePractice = stop;

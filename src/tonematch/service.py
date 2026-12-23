@@ -1,9 +1,10 @@
-""" "Compare" use case: shared by the CLI, the web interface and the evaluation."""
+"""Use cases shared by the CLI, the web interface and the evaluation: compare, validate a tab."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -15,6 +16,9 @@ from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
+from tonematch.tabs import schema
+from tonematch.tabs.files import TabReadError, read_tab
+from tonematch.tabs.schema import TabError
 
 
 @dataclass(frozen=True)
@@ -125,3 +129,16 @@ def run_comparison(
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
     return _finish(mine, refs, calibration, learn, blocks)
+
+
+def validate_tab(data: Any) -> list[TabError]:
+    """Return the problems of a practice tab; empty if it is valid."""
+    return schema.validate_tab(data)
+
+
+def validate_tab_file(path: str | Path) -> list[TabError]:
+    """Like `validate_tab`, for a file. One that cannot be read gives one error without a path."""
+    try:
+        return validate_tab(read_tab(path))
+    except TabReadError as exc:
+        return [TabError("", str(exc))]

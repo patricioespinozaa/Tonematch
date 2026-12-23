@@ -22,19 +22,20 @@ CSS and JS without a build, served from an allowlist on `127.0.0.1`.
 ```
 browser
   index.html  #practicar
-  practice.js ── FileReader ──▶ parseTab() ──▶ validateTab() (same rules as Python)
+  practice/view.js ── file.js: File ──▶ JSON ──▶ schema.js (same rules as Python)
         │                                         │
         │                              errors → error card
         ▼
-  buildTimeline(): list of sixteenth notes {measure, slot, seconds}
+  song.js: measures, sections, next position and seconds of each sixteenth note
         │
-        ├─ renderSection(): SVG of the visible section
-        └─ scheduler (Web Audio): schedules clicks and tones ~120 ms ahead every 25 ms;
+        ├─ sheet.js: draws the visible section
+        └─ player.js (Web Audio): schedules clicks and tones ~120 ms ahead every 25 ms;
            requestAnimationFrame reads the queue and moves the cursor by AudioContext.currentTime
 
 python
-  tabs/schema.py  validate_tab(dict) → errors with a path
-  cli.py tab validate ── service.validate_tab()
+  tabs/schema.py  validate_tab(data) → errors with a path
+  tabs/files.py   read_tab(path) → data
+  cli.py tab validate ── service.validate_tab_file()
 ```
 
 - **Timeline:** each measure has `len` sixteenth notes (16 in 4/4, 8 in 2/4, 12 in 3/4). The time of
@@ -43,7 +44,8 @@ python
   drift. The drawing only reads which event has already sounded.
 - **One section at a time:** the current section is drawn. In "whole song", the view changes by itself
   when moving to the next section.
-- **Server:** it only serves `practice.js`, added to `STATIC_FILES`. There is no new endpoint.
+- **Server:** it only serves the modules in `practice/` and one example tab, added to `STATIC_FILES`. There
+  is no new endpoint.
 - **Double validation:** Python (`tabs/schema.py`, with tests) and JS (in the browser, to give errors
   without a server). Both follow the table in "Data formats". A Python test compares the messages with
   a shared list in `examples/tabs/invalid/`.
@@ -55,7 +57,8 @@ python
 | command or function | input | output | errors | consumer |
 |---|---|---|---|---|
 | `tonematch tab validate <path>… [--json]` | tab files | errors per field | 1: there are errors | musician, CI |
-| `service.validate_tab(data) -> list[Error]` | dict | errors | — | CLI |
+| `service.validate_tab(data) -> list[TabError]` | JSON data | errors | — | other features |
+| `service.validate_tab_file(path) -> list[TabError]` | file | errors | a file that cannot be read is one error without a path | CLI |
 | `#practicar` view | file chosen in the browser | drawing and playback | error card | musician |
 
 No changes to the JSON report or to `POST /api/compare`.
@@ -65,7 +68,7 @@ No changes to the JSON report or to `POST /api/compare`.
 | structure | change | version | compatibility |
 |---|---|---|---|
 | Practice tab | new | `tab_version` "1.0" | — |
-| The server's `STATIC_FILES` | adds `practice.js` | — | — |
+| The server's `STATIC_FILES` | adds `js/practice/*.js` and `examples/riff-de-ejemplo.json` | — | — |
 
 Example with a **made-up** riff:
 
@@ -105,10 +108,11 @@ Example with a **made-up** riff:
 | `tuning` | 6 texts | yes | from the 6th to the 1st (same as F0011) |
 | `base_bpm` | number | yes | reference tempo of the tab |
 | `tracks[]` | `{id, name}` | yes | at least one track |
-| `sections[]` | `{name, from, to, tracks?}` | no | without sections, the whole tab is one; `tracks` orders the selector (the first is the initial one) |
+| `sections[]` | `{name, from, to, tracks?}` | no | without sections, the whole tab is one; they follow each other from measure 1 to the last; `tracks` orders the selector (the first is the initial one) |
 | `measures[].number` | integer | yes | consecutive from 1 |
 | `measures[].time` | `4/4` · `3/4` · `2/4` | no | 4/4 by default |
 | `measures[].bpm` | number | no | by default, that of the previous measure |
+| `measures[].notes` | list | no | without it, the measure is silent |
 | `notes[].track` | track id | yes | |
 | `notes[].slot` | integer | yes | sixteenth note within the measure: 0 to 4·beats−1 |
 | `notes[].frets` | list `[string, fret]` | yes | string 1 = the thinnest, 6 = the thickest; fret as text (`"13"`, `"x"`) |
@@ -150,10 +154,14 @@ Example with a **made-up** riff:
 | 3 | Sixteenth-note grid | free durations (triplets, thirty-second notes) | covers the R0002 cases; triplets are added in another version of the format | author, 2026-12-23 |
 | 4 | Web Audio with oscillators, no samples | sampled guitar sound | no audio files in the repo and no network | author, 2026-12-23 |
 | 5 | The new view lives in `web/static/` | separate application | reuses `tonematch serve`; rule 2 still holds: the web does not compute audio measurements | author, 2026-12-23 |
-| 6 | SVG generated in JS | canvas | scales well on mobile and allows a click per note | author, 2026-12-23 |
+| 6 | Notes as HTML buttons (TabMeasure in the design system) | SVG, canvas | the approved design uses them, and the keyboard and screen readers reach each note | implementation, 2026-12-23 |
 | 7 | No triplets in version 1.0 | include them now | no R0002 song needs them | author, 2026-12-23 |
 | 8 | The last position is not saved | save it per tab | `localStorage` stores only preferences; it can be added without changing the format | author, 2026-12-23 |
 | 9 | One measure per row at 390 px and two on wide screens | always two | the notes would be too close together to tap | author, 2026-12-23 |
+| 10 | Sections cover every measure, in order | allow gaps | a measure outside every section could not be reached in the view | implementation, 2026-12-23 |
+| 11 | The tab gives no octave: each string takes the pitch nearest to the standard tuning | ask for the octave | same `tuning` as F0011; covers the usual drop and lowered tunings | implementation, 2026-12-23 |
+| 12 | On a phone the status bar stays in view and has its own play button | the controls only at the top | the controls scroll away while the tab plays | implementation, 2026-12-23 |
+| 13 | Space plays or pauses even with the focus on a button; Enter presses it | let space press the button | after clicking a note, space would go back to it instead of pausing | implementation, 2026-12-23 |
 
 `CLAUDE.md` rule 2 says that the interface "only shows the report". The practice view does not compute
 audio measurements, but it adds a new responsibility to `web/static/`: that rule and

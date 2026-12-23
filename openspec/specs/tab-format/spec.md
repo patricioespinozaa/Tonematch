@@ -1,10 +1,10 @@
-# Spec Delta
+# tab-format Specification
 
 ## Purpose
 
 Defines a tablature file that can be written by hand, validated and practiced, without transcriptions entering the repository.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Minimum shape of the tab
 
@@ -31,6 +31,16 @@ R-02. `tonematch tab validate <path>` MUST report errors with the field path and
 - **GIVEN** a note on string 7
 - **WHEN** I validate the tab
 - **THEN** the error says that the string must be between 1 and 6
+
+### Requirement: Sections cover the tab
+
+R-16. If a tab has `sections`, they MUST follow each other from the first measure to the last, so that every measure can be practiced.
+
+#### Scenario: Gap between sections
+
+- **GIVEN** a section that ends in measure 2 and the next one that starts in measure 4
+- **WHEN** I validate the tab
+- **THEN** the error in `sections[1].from` says that it must be 3
 
 ### Requirement: Made-up examples only
 

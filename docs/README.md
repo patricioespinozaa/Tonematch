@@ -39,7 +39,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0009](features/F0009-analisis-v2.md) | Analysis v2: robust measurements, model fitting, calibration and effects | implemented | analysis · recommendations · evaluation |
 | [F0010](features/F0010-grabaciones-reales.md) | Evaluation with real recordings ([recording guide](features/F0010-guia-de-grabacion.md)) | in progress: the recordings are missing | evaluation |
 | [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | draft | catalog · CLI · songs |
-| [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | draft | web · CLI · tabs |
+| [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | implemented | web · CLI · tabs |
 
 The issue of each open feature is linked in its record.
 
