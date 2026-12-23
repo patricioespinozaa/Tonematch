@@ -29,7 +29,7 @@ REPORT_FIELDS = (
 SONG_FIELDS = ("title", "artist", "tuning", "tempo", "technique")
 SECTION_FIELDS = ("name", "role", "pickup", "amp", "chain", "tweaks")
 
-ACTIONS = ("set", "add", "remove", "amp")
+ACTIONS = ("set", "add", "remove", "move", "replace", "amp")
 SONG_EVIDENCE = "song"
 EVIDENCE = (
     "gain",
@@ -61,10 +61,11 @@ Rules:
   well when the sheet supports the step.
 - Use only blocks, parameters and values from the catalog below, spelled the same way.
 - Prefer moving what is already in the patch to adding blocks. The patch holds at most
-  {max_effects} blocks: remove one before adding to a full patch.
+  {max_effects} blocks, and a block can be in it only once.
 - Actions: "set" changes parameters of a block in the patch. "add" inserts a block; put in
   "after" the block that goes before it, or null for the start of the chain. "remove" takes a
-  block out. "amp" moves knobs of the real amplifier, and only the ones listed in the sheet.
+  block out. "move" puts a block after another one, without changing its values. "replace"
+  puts "new_block" in the place of a block; never write it as "remove" and "add". "amp" moves knobs of the real amplifier, and only the ones listed in the sheet.
 - Write numbers alone, without the unit and with a decimal point.
 - Give a value only when you can justify it from the data. Otherwise use null and say in
   "why" which way to move it and what to listen for.
@@ -102,6 +103,7 @@ REPLY_SCHEMA = _object(
                 {
                     "action": {"type": "string", "enum": list(ACTIONS)},
                     "block": _NULLABLE,
+                    "new_block": _NULLABLE,
                     "after": _NULLABLE,
                     "settings": _list(_object({"param": {"type": "string"}, "value": _NULLABLE})),
                     "based_on": _list({"type": "string", "enum": list(EVIDENCE)}),
@@ -214,7 +216,7 @@ def build_request(
     if version not in SUPPORTED_REPORTS:
         found = f"versión {version}" if version else "sin versión"
         raise AdviceError(
-            f"No es un informe de tonematch que pueda leer ({found}). Vuelve a comparar y usa el "
+            f"No es un informe de tonematch que pueda leer ({printable(found)}). Vuelve a comparar y usa el "
             "JSON nuevo."
         )
     if report.get("suggestions") == []:
@@ -232,7 +234,7 @@ def build_request(
     except AdviceError:
         raise
     except (KeyError, TypeError, AttributeError, ValueError) as exc:
-        raise AdviceError(f"El informe está incompleto o dañado: {exc}") from exc
+        raise AdviceError(f"El informe está incompleto o dañado: {printable(str(exc))}") from exc
     if song and section:
         sheet, part = asdict(song), asdict(section)
         data["song"] = {k: sheet[k] for k in SONG_FIELDS} | {

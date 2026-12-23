@@ -29,6 +29,16 @@ def test_resulting_patch_can_be_pasted_in_compare(request_, catalog):
     assert parse_patch(patch_text(request_.patch), catalog) == request_.patch
 
 
+def test_replaced_and_moved_blocks(request_, catalog):
+    data = reply(
+        step("move", "ZNR"),
+        step("replace", "NYC Muff", {"Gain": "90"}, new_block="TS Drive"),
+    )
+    text = render_advice(check_reply(data, request_, catalog), request_, REPLY)
+    assert "1. **Mueve ZNR al inicio de la cadena**" in text
+    assert "2. **Cambia NYC Muff por TS Drive** · Gain: 90" in text
+
+
 def test_plan_without_steps_points_to_the_report(request_, catalog):
     text = render_advice(check_reply(reply(), request_, catalog), request_, REPLY)
     assert "Usa las sugerencias del informe" in text

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from tonematch.advise.render import render_advice, render_preview
-from tonematch.advise.request import NothingToPlan
+from tonematch.advise.request import NothingToPlan, printable
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
 from tonematch.catalog.loader import UnknownName, load_catalog
@@ -167,7 +167,7 @@ def cmd_advise(args: argparse.Namespace) -> int:
         result = load_song(args.song, args.dir)
         if result.song is None:
             name = sheet_path(args.song, args.dir).name
-            print(render_issues(name, result.issues, None), file=sys.stderr)
+            print(printable(render_issues(name, result.issues, None)), file=sys.stderr)
             return 1
         song = result.song
     try:

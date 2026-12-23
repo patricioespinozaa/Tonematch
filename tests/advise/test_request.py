@@ -119,3 +119,14 @@ def test_control_characters_of_a_sheet_are_escaped(report, sheet, catalog):
     data = build_request(report, catalog, validate_song(sheet).song).data
     assert all(c.isprintable() or c == "\n" for c in data)
     assert json.loads(data)["song"]["technique"] == [note]
+
+
+def test_errors_of_the_report_are_escaped(report, catalog):
+    report["device"]["patch"] = [{"block": "X\x1b[2J", "params": {}}]
+    with pytest.raises(AdviceError) as error:
+        build_request(report, catalog)
+    assert str(error.value).isprintable()
+    report["report_version"] = "\x1b[2J"
+    with pytest.raises(AdviceError) as error:
+        build_request(report, catalog)
+    assert str(error.value).isprintable()

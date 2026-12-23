@@ -49,8 +49,8 @@ cli.py advise ──▶ service.prepare_advice ──▶ advise/request.py   fie
 | title, artist, tuning, tempo, technique, and one patch with its amp, chain and tweaks | sheet, only with `--song` | links, memory number, status, other patches |
 | instructions and catalog | the program | — |
 
-**Reply:** JSON with a closed schema: `summary`, `steps` (`action`, `block`, `after`,
-`settings`, `based_on`, `why`) and `cautions`. It is internal and is not saved.
+**Reply:** JSON with a closed schema: `summary`, `steps` (`action`, `block`, `new_block`,
+`after`, `settings`, `based_on`, `why`) and `cautions`. It is internal and is not saved.
 
 The JSON report does not change. `SUPPORTED_REPORTS` lists the versions that `advise` reads,
 and a test fails if `REPORT_VERSION` is raised without adding it.
@@ -96,9 +96,9 @@ Tu patch quedaría así:
   modulation and graphic EQ have no single direction to compare. A parameter or amp knob that the
   catalog does not map is recognized by its name, and an amp knob that is not recognized is shown
   as not compared.
-- A plan cannot end with fewer blocks of gain, compressor or reverb when that should go up, or
-  with more when it should go down. It is judged at the end, because swapping or moving a block
-  takes two steps. If it fails, those steps are discarded together.
+- A block of gain, compressor or reverb cannot be removed when that should go up, or added when it
+  should go down. Replacing a block is a single action, so that both halves are judged together,
+  and the new block is compared with the old one by the position of its controls.
 
 ## Security, Rights and Gear
 

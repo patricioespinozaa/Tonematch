@@ -37,10 +37,13 @@ def _change(setting: Setting, new: bool) -> str:
 
 
 def _step(step: Step) -> str:
-    settings = ", ".join(_setting(s, step.action == "add") for s in step.settings)
-    if step.action == "add":
+    new = step.action in ("add", "replace")
+    settings = ", ".join(_setting(s, new) for s in step.settings)
+    if step.action in ("add", "move"):
         place = f"después de {step.after}" if step.after else "al inicio de la cadena"
-        head = f"Agrega {step.block} {place}"
+        head = f"{'Agrega' if new else 'Mueve'} {step.block} {place}"
+    elif step.action == "replace":
+        head = f"Cambia {step.block} por {step.new_block}"
     elif step.action == "remove":
         head = f"Quita {step.block}"
     else:

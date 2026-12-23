@@ -1,8 +1,12 @@
+import random
+
 import pytest
 
 from tests.advise.conftest import reply, step
-from tonematch.advise.check import check_reply
+from tonematch.advise.check import _kinds, check_reply
+from tonematch.advise.render import patch_text
 from tonematch.advise.request import AdviceError, build_request
+from tonematch.catalog.patch import PatchError, parse_patch
 from tonematch.service import validate_song
 
 
@@ -152,27 +156,9 @@ def test_block_to_raise_cannot_be_removed(plan):
     assert plan(blocks, {"gain": "subir"}, step("remove", "ZNR")).steps
 
 
-def test_block_added_back_keeps_its_values_and_direction(plan):
-    blocks = [("NYC Muff", {"SUSTN": 70, "Tone": 58}), ("ZNR", {})]
-    remove = step("remove", "NYC Muff")
-    lower = plan(blocks, {"gain": "bajar"}, remove, step("add", "NYC Muff", after="ZNR"))
-    assert lower.chain[1].values == {"SUSTN": 70, "Tone": 58}
-    # Without the addition, the removal would only lose the block.
-    higher = plan(blocks, {"gain": "bajar"}, remove, step("add", "NYC Muff", {"Sustain": "90"}))
-    assert higher.steps == ()
-    assert [b.effect.name for b in higher.chain] == ["NYC Muff", "ZNR"]
-
-
 def test_adding_what_should_be_lowered(plan):
-    add = step("add", "Hall", after="Room", based_on=["reverb"])
-    assert "al revés" in reason(plan([("Room", {})], {"reverb": "bajar"}, add))
-    swap = plan(
-        [("Room", {})],
-        {"reverb": "bajar"},
-        step("remove", "Room", based_on=["reverb"]),
-        add | {"after": None},
-    )
-    assert len(swap.steps) == 2
+    add = step("add", "Hall", based_on=["reverb"])
+    assert "al revés" in reason(plan([("ZNR", {})], {"reverb": "bajar"}, add))
 
 
 def test_values_that_the_catalog_only_describes_are_not_accepted(plan):
@@ -255,37 +241,88 @@ def names(advice):
     return [b.effect.name for b in advice.chain]
 
 
+def replace(old, new, settings=None):
+    return step("replace", old, settings, new_block=new)
+
+
 @pytest.mark.parametrize("action", ["subir", "bajar"])
-@pytest.mark.parametrize("add_first", [False, True])
-def test_swap_is_judged_as_a_whole(plan, action, add_first):
-    steps = [
-        step("remove", "Room", based_on=["reverb"]),
-        step("add", "Hall", after="ZNR", based_on=["reverb"]),
-    ]
-    blocks = [("ZNR", {}), ("Room", {})]
-    advice = plan(blocks, {"reverb": action}, *(reversed(steps) if add_first else steps))
-    assert names(advice) == ["ZNR", "Hall"]
-    assert advice.discarded == ()
+def test_replace_keeps_the_place(plan, action):
+    blocks = [("NYC Muff", {}), ("ZNR", {})]
+    advice = plan(blocks, {"gain": action}, replace("NYC Muff", "TS Drive"))
+    assert names(advice) == ["TS Drive", "ZNR"]
+    assert advice.steps[0].new_block == "TS Drive"
 
 
-def test_block_to_raise_can_move(plan):
-    move = [step("remove", "NYC Muff"), step("add", "NYC Muff", {"Sustain": "85"}, after="ZNR")]
-    advice = plan([("NYC Muff", {"SUSTN": 70}), ("ZNR", {})], {"gain": "subir"}, *move)
-    assert names(advice) == ["ZNR", "NYC Muff"]
-    assert advice.chain[1].values["SUSTN"] == 85
+def test_replace_is_compared_with_the_old_block(plan):
+    blocks = [("NYC Muff", {"SUSTN": 70})]
+
+    def gain(value):
+        return replace("NYC Muff", "TS Drive", {"Gain": value})
+
+    lower = plan(blocks, {"gain": "subir"}, gain("10"))
+    assert "al revés" in reason(lower)
+    assert names(lower) == ["NYC Muff"]
+    assert plan(blocks, {"gain": "subir"}, gain("90")).steps
+    assert plan(blocks, {"gain": "bajar"}, gain("10")).steps
 
 
-def test_one_removal_does_not_allow_two_additions(plan):
-    steps = [step(a, b, based_on=["reverb"]) for a, b in (("remove", "Room"), ("add", "Hall"))]
-    church = step("add", "Church", based_on=["reverb"])
-    assert names(plan([("Room", {})], {"reverb": "bajar"}, *steps, church)) == ["Room"]
+@pytest.mark.parametrize(
+    ("new", "action", "expected"),
+    [
+        ("Aco.Sim", "subir", "al revés"),
+        ("ZNR", "subir", "ya está"),
+        ("Inventado", "subir", "catálogo"),
+        (None, "subir", "catálogo"),
+    ],
+)
+def test_wrong_replacements(plan, new, action, expected):
+    blocks = [("NYC Muff", {}), ("ZNR", {})]
+    assert expected in reason(plan(blocks, {"gain": action}, replace("NYC Muff", new)))
 
 
-def test_half_of_a_swap_is_not_kept(plan):
-    bad = step("add", "Hall", {"Mix": "900"}, based_on=["gain"])
-    advice = plan([("Room", {}), ("NYC Muff", {})], {"gain": "subir"}, step("remove", "Room"), bad)
-    assert names(advice) == ["Room", "NYC Muff"]
-    assert "iba junto" in advice.discarded[0].reason
+def test_replacing_something_else_with_what_should_go_down(plan):
+    advice = plan([("ZNR", {})], {"gain": "bajar"}, replace("ZNR", "NYC Muff"))
+    assert "al revés" in reason(advice)
+    assert advice.discarded[0].step == "Reemplazar ZNR por NYC Muff"
+
+
+@pytest.mark.parametrize(
+    ("block", "after", "expected"),
+    [
+        ("NYC Muff", "ZNR", ["ZNR", "NYC Muff", "Hall"]),
+        ("NYC Muff", "Hall", ["ZNR", "Hall", "NYC Muff"]),
+        ("Hall", None, ["Hall", "NYC Muff", "ZNR"]),
+        ("Hall", "NYC Muff", ["NYC Muff", "Hall", "ZNR"]),
+        ("ZNR", "NYC Muff", None),
+        ("ZNR", "ZNR", None),
+        ("NYC Muff", None, None),
+    ],
+)
+def test_move_keeps_the_values(plan, block, after, expected):
+    blocks = [("NYC Muff", {"SUSTN": 70}), ("ZNR", {}), ("Hall", {})]
+    advice = plan(blocks, {"gain": "subir"}, step("move", block, after=after))
+    if expected is None:
+        assert "no cambia nada" in reason(advice)
+    else:
+        assert names(advice) == expected
+        assert {"SUSTN": 70} in [b.values for b in advice.chain]
+
+
+def test_a_discarded_step_does_not_drag_the_others(plan):
+    advice = plan(
+        [("NYC Muff", {}), ("AnalogDly", {})],
+        {"gain": "bajar", "reverb": "bajar"},
+        step("remove", "NYC Muff"),
+        replace("AnalogDly", "TapeEcho"),
+        step("add", "Hall", based_on=["reverb"]),
+    )
+    assert names(advice) == ["TapeEcho"]
+    assert len(advice.discarded) == 1
+
+
+def test_unused_input_of_a_new_amp_can_be_off(plan):
+    amp = step("add", "MS 1959", {"Input1": "70", "Input2": "OFF"})
+    assert plan([], {"gain": "subir"}, amp).steps
 
 
 def test_block_cannot_be_added_twice(plan):
@@ -294,10 +331,9 @@ def test_block_cannot_be_added_twice(plan):
 
 
 def test_repeating_a_described_value_does_not_lose_the_step(plan):
-    blocks = [("LowPassFL", {"FREQ": 60, "Sense": "FST100"}), ("ZNR", {})]
-    again = step("add", "LowPassFL", {"Sense": "FST100"}, after="ZNR")
-    advice = plan(blocks, {"gain": "subir"}, step("remove", "LowPassFL"), again)
-    assert names(advice) == ["ZNR", "LowPassFL"]
+    blocks = [("LowPassFL", {"FREQ": 60, "Sense": "FST100"})]
+    again = step(block="LowPassFL", settings={"Sense": "FST100", "FREQ": "70"})
+    assert plan(blocks, {"gain": "subir"}, again).chain[0].values["FREQ"] == 70
 
 
 def test_thousands_comma_is_not_a_decimal(plan):
@@ -326,3 +362,54 @@ def test_amp_scale_does_not_change_with_the_steps(report, sheet, catalog):
     request = build_request(report, catalog, validate_song(sheet).song)
     steps = [step("amp", None, {"Gain": "9"}), step("amp", None, {"Bass": "15"})]
     assert len(check_reply(reply(*steps), request, catalog).steps) == 2
+
+
+def test_random_plans_always_leave_a_valid_patch(report, catalog):
+    rng = random.Random(4)
+    effects = list(catalog.effects.values())
+
+    def values(effect):
+        chosen = rng.sample(effect.params, min(3, len(effect.params)))
+        texts = {}
+        for p in chosen:
+            options = [*p.options, *p.special]
+            if p.range:
+                options.append(str(rng.randint(*map(int, p.range))))
+            if options:
+                texts[p.id] = rng.choice(options)
+        return texts
+
+    applied = 0
+    for _ in range(1500):
+        pool = rng.sample(effects, 7)
+        text = " > ".join(
+            f"{e.name}: " + ", ".join(f"{k}={v}" for k, v in values(e).items() if v != "0")
+            for e in pool[: rng.randint(1, 5)]
+        )
+        try:
+            patch = parse_patch(text, catalog)
+        except PatchError:  # a value that the parameter excludes
+            continue
+        report["device"]["patch"] = [b.to_dict() for b in patch]
+        controls = rng.sample(["gain", "compressor", "reverb", "bass"], 3)
+        moves = {c: rng.choice(["subir", "bajar"]) for c in controls}
+        report["suggestions"] = [{"control_id": c, "action": a} for c, a in moves.items()]
+        steps = []
+        for _ in range(4):
+            action = rng.choice(["set", "add", "remove", "move", "replace"])
+            block, new, after = (rng.choice(pool) for _ in range(3))
+            settings = values(new if action == "replace" else block)
+            names_ = {"new_block": new.name, "after": after.name, "based_on": controls}
+            steps.append(step(action, block.name, settings, **names_))
+        advice = check_reply(reply(*steps), build_request(report, catalog), catalog)
+
+        applied += len(advice.steps)
+        assert len(advice.steps) + len(advice.discarded) == len(steps)
+        if advice.chain:
+            assert parse_patch(patch_text(advice.chain), catalog) == list(advice.chain)
+        for kind, action in moves.items():
+            before, after = (
+                sum(kind in _kinds(b.effect) for b in chain) for chain in (patch, advice.chain)
+            )
+            assert after >= before if action == "subir" else after <= before
+    assert applied > 1000

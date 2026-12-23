@@ -80,6 +80,7 @@ def step(action="set", block="NYC Muff", settings=None, **changes):
     base = {
         "action": action,
         "block": block,
+        "new_block": None,
         "after": None,
         "settings": [{"param": k, "value": v} for k, v in (settings or {}).items()],
         "based_on": ["gain"],
