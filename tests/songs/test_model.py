@@ -76,6 +76,7 @@ def test_root_must_be_an_object(data):
         ("tuning", "EADGBE", "tuning"),
         ("tempo", [{"from_measure": 1, "bpm": 0}], "tempo[0].bpm"),
         ("tempo", [{"from_measure": 1, "bpm": float("nan")}], "tempo[0].bpm"),
+        ("tempo", [{"from_measure": 1, "bpm": 10**400}], "tempo[0].bpm"),
         ("tempo", [{"from_measure": 5, "bpm": 9}] * 2, "tempo[1].from_measure"),
         ("sources", [{"url": "C:/tab.gp5"}], "sources[0].url"),
         ("status", {"patch_saved": "yes"}, "status.patch_saved"),

@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from scipy.io import wavfile
@@ -169,3 +172,13 @@ def test_advise_with_a_simulated_reply(tmp_path, capsys, monkeypatch):
     captured = capsys.readouterr()
     assert "Sustain: 70 → 85" in captured.out
     assert "Enviando" in captured.err
+
+
+def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
+    folder = Path(__file__).parents[1] / "examples" / "songs"
+    out = tmp_path / "ficha.md"
+    command = [sys.executable, "-m", "tonematch.cli", "song", "show", "r-u-mine"]
+    with out.open("wb") as file:
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+        subprocess.run([*command, "--dir", str(folder)], stdout=file, env=env, check=True)
+    assert "→" in out.read_text(encoding="utf-8")

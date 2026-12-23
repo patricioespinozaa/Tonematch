@@ -1,10 +1,10 @@
-# Spec Delta
+# song-sheet-checks Specification
 
 ## Purpose
 
 Warns about known assembly mistakes in the pedal chain and the amp before wasting time trying them by ear.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Warnings do not invalidate the sheet
 
@@ -134,7 +134,7 @@ R-13. When the sheet has a tempo and a delay block, validation MUST report the q
 
 ### Requirement: L-07 names and values of the catalog
 
-R-14. The system MUST warn when a known block has a parameter that does not exist or a value outside what the pedal accepts.
+R-14. The system MUST warn when a known block has a parameter that does not exist, a parameter written twice under its two names, or a value outside what the pedal accepts.
 
 #### Scenario: Value out of range
 

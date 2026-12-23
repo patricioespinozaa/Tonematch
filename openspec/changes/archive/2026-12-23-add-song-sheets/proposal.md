@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0011](../../../docs/features/F0011-fichas-de-cancion.md).
+Feature record: [F0011](../../../../docs/features/F0011-fichas-de-cancion.md).
 
 ## Why
 
