@@ -12,7 +12,7 @@ def test_plan_shows_steps_result_and_discarded(request_, catalog):
     data = reply(
         step(settings={"Sustain": "85", "Balance": "90"}),
         step("add", "Hall", {"Mix": "20", "Decay": None}, after="ZNR", based_on=["reverb"]),
-        step("remove", "Room"),
+        step("move", "Room"),
     )
     text = render_advice(check_reply(data, request_, catalog), request_, REPLY)
     assert "1. **NYC Muff** · Sustain: 70 → 85, Balance: 90 (no sé en cuánto está ahora)" in text
@@ -20,7 +20,7 @@ def test_plan_shows_steps_result_and_discarded(request_, catalog):
     assert (
         "    NYC Muff: Sustain=85, Tone=58, Balance=90 > ZNR: Detect=GTRIN > Hall: Mix=20" in text
     )
-    assert "- Quitar Room: Room no está en tu patch" in text
+    assert "- Mover Room: Room no está en tu patch" in text
     assert "- Cuidado." in text
     assert "123 tokens de entrada" in text
 

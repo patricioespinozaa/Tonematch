@@ -270,7 +270,7 @@ def test_replace_is_compared_with_the_old_block(plan):
     ("new", "action", "expected"),
     [
         ("Aco.Sim", "subir", "al revés"),
-        ("ZNR", "subir", "ya está"),
+        ("ZNR", "bajar", "ya está"),
         ("Inventado", "subir", "catálogo"),
         (None, "subir", "catálogo"),
     ],
@@ -308,16 +308,73 @@ def test_move_keeps_the_values(plan, block, after, expected):
         assert {"SUSTN": 70} in [b.values for b in advice.chain]
 
 
-def test_a_discarded_step_does_not_drag_the_others(plan):
-    advice = plan(
-        [("NYC Muff", {}), ("AnalogDly", {})],
-        {"gain": "bajar", "reverb": "bajar"},
-        step("remove", "NYC Muff"),
-        replace("AnalogDly", "TapeEcho"),
-        step("add", "Hall", based_on=["reverb"]),
-    )
-    assert names(advice) == ["TapeEcho"]
-    assert len(advice.discarded) == 1
+def test_removals_and_additions_stand_or_fall_together(plan):
+    blocks = [("NYC Muff", {}), ("AnalogDly", {})]
+    moves = {"gain": "bajar", "reverb": "subir"}
+    remove = step("remove", "NYC Muff")
+    good = step("add", "Hall", based_on=["reverb"])
+    bad = step("add", "Hall", {"Mix": "900"}, based_on=["reverb"])
+    swap = replace("AnalogDly", "TapeEcho")
+    assert names(plan(blocks, moves, remove, good, swap)) == ["Hall", "TapeEcho"]
+    advice = plan(blocks, moves, remove, bad, swap)
+    assert names(advice) == ["NYC Muff", "TapeEcho"]
+    assert len(advice.discarded) == 2
+
+
+def test_block_cannot_leave_and_come_back(plan):
+    steps = [step("remove", "Exciter"), step("add", "Exciter", {"Bass": "20"})]
+    advice = plan([("Exciter", {"Bass": 70})], {"bass": "subir", "gain": "subir"}, *steps)
+    assert advice.chain[0].values == {"Bass": 70}
+
+
+def test_new_block_is_set_in_one_step(plan):
+    later = step(block="TS Drive", settings={"Gain": "10"})
+    first = replace("NYC Muff", "TS Drive")
+    advice = plan([("NYC Muff", {"SUSTN": 70})], {"gain": "subir"}, first, later)
+    assert advice.chain[0].values == {}
+    assert "otro paso ya" in advice.discarded[0].reason
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "control", "accepted"),
+    [
+        (("Room", {"Decay": 25, "Mix": 20}), ("FD Spring", {"Mix": "60"}), "reverb", True),
+        (
+            ("Room", {"Decay": 25, "Mix": 60}),
+            ("Hall", {"Decay": "26", "Mix": "0"}),
+            "reverb",
+            False,
+        ),
+        (("DZ DRV", {"MID": 30, "MidCut": 0}), ("MS 800", {"MID": "60"}), "middle", True),
+        (("HG THRTTL", {"MdCut": 18}), ("MS 800", {"MID": "82"}), "middle", True),
+    ],
+)
+def test_replacement_compares_each_control_with_itself(plan, old, new, control, accepted):
+    raw = step("replace", old[0], new[1], new_block=new[0], based_on=[control])
+    assert bool(plan([old], {control: "subir"}, raw).steps) is accepted
+
+
+def test_replacement_without_a_known_value_is_marked(plan):
+    raw = replace("NYC Muff", "TS Drive", {"Gain": "90", "Tone": "50"})
+    settings = plan([("NYC Muff", {})], {"gain": "bajar"}, raw).steps[0].settings
+    assert [s.compared for s in settings] == [False, True]
+
+
+def test_move_can_change_values(plan):
+    blocks = [("NYC Muff", {"SUSTN": 70}), ("ZNR", {})]
+
+    def move(value):
+        raw = step("move", "NYC Muff", {"Sustain": value}, after="ZNR")
+        return plan(blocks, {"gain": "subir"}, raw)
+
+    assert move("85").chain[1].values == {"SUSTN": 85}
+    assert "al revés" in reason(move("50"))
+    assert names(move("50")) == ["NYC Muff", "ZNR"]
+
+
+def test_new_amp_needs_an_input(plan):
+    off = step("add", "MS 1959", {"Input1": "OFF", "Input2": "OFF"})
+    assert "sin ninguna entrada" in reason(plan([], {"gain": "subir"}, off))
 
 
 def test_unused_input_of_a_new_amp_can_be_off(plan):

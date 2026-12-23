@@ -98,7 +98,8 @@ Tu patch quedaría así:
   as not compared.
 - A block of gain, compressor or reverb cannot be removed when that should go up, or added when it
   should go down. Replacing a block is a single action, so that both halves are judged together,
-  and the new block is compared with the old one by the position of its controls.
+  and the new block is compared with the old one by the position of its controls. If the reply
+  still uses a removal and an addition, both are kept or neither.
 
 ## Security, Rights and Gear
 

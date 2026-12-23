@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, NamedTuple
 
 from tonematch.advise.request import (
     ACTIONS,
@@ -71,7 +71,7 @@ class Setting:
     param: str  # visible name
     value: Value | None  # None: to be set by ear
     start: Value | None = None  # None: unknown
-    compared: bool = True  # False: amp knob that no measurement can be matched with
+    compared: bool = True  # False: it could not be compared with the measurements
 
 
 @dataclass(frozen=True)
@@ -120,49 +120,54 @@ def _against(action: str, start: Value | None, value: Value | None, invert: bool
     return after < before if wanted_up else after > before
 
 
-def _controls(effect: Effect, param: Param) -> set[tuple[str, bool]]:
-    """Return the suggestions that a parameter carries out, and whether it is inverted."""
-    found = {
-        (control_id, control.invert)
+class _Role(NamedTuple):
+    """What a parameter does in terms of the suggestions."""
+
+    control_id: str
+    key: str  # same key: comparable between blocks. Decay and Mix both raise the reverb
+    invert: bool
+
+
+def _roles(effect: Effect, param: Param) -> list[_Role]:
+    found = [
+        _Role(control_id, key, control.invert)
         for control_id, keys in _MOVES.items()
         for key in keys
         if (control := effect.controls.get(key)) and control.param == param.id
-    }
+    ]
     named = _NAMES.get(param.id.casefold())
     if named and not found:
-        categories = _GAIN_CATEGORIES if named[0] == "gain" else _TONE_CATEGORIES
+        control_id, invert = named
+        categories = _GAIN_CATEGORIES if control_id == "gain" else _TONE_CATEGORIES
         if effect.category in categories:
-            found.add(named)
+            found.append(_Role(control_id, f"{control_id}_cut" if invert else control_id, invert))
     return found
 
 
 def _kinds(effect: Effect) -> set[str]:
     """Return the suggestions that having this block at all carries out."""
-    moved = {control_id for p in effect.params for control_id, _ in _controls(effect, p)}
-    if (
-        effect.category == "drive" and effect.name not in _NO_GAIN
-    ):  # some have no parameter called Gain
+    moved = {role.control_id for p in effect.params for role in _roles(effect, p)}
+    # Some drives have no parameter called Gain.
+    if effect.category == "drive" and effect.name not in _NO_GAIN:
         moved.add("gain")
     return moved & set(_WHOLE_BLOCK)
 
 
-def _positions(block: PatchBlock) -> dict[str, float]:
+def _positions(block: PatchBlock) -> dict[tuple[str, str], float]:
     """Return how far up each control is, from 0 to 1, to compare two different blocks.
 
-    With several parameters for the same control, the highest one counts.
+    The key is `(control_id, key)` of its role. With two gain inputs, the highest one counts.
     """
-    found: dict[str, float] = {}
+    found: dict[tuple[str, str], float] = {}
     for param_id, value in block.values.items():
         param = block.effect.param(param_id)
-        if not param.range:
+        if not param.range or (isinstance(value, str) and value != _OFF):
             continue
-        up = 0.0 if value == _OFF else value
-        if isinstance(up, str):
-            continue
-        up = max(0.0, (up - param.range[0]) / param.span)
-        for control_id, invert in _controls(block.effect, param):
-            place = 1 - up if invert else up
-            found[control_id] = max(place, found.get(control_id, 0.0))
+        up = 0.0 if value == _OFF else (value - param.range[0]) / param.span
+        for role in _roles(block.effect, param):
+            place = round(1 - up if role.invert else up, 3)
+            key = (role.control_id, role.key)
+            found[key] = max(place, found.get(key, 0.0))
     return found
 
 
@@ -183,11 +188,14 @@ def _plain(param: Param, text: str) -> str:
 class _Plan:
     """Apply the steps of the LLM on a copy of the patch.
 
-    Each step is judged by itself. That is why swapping and moving a block are one action each:
-    as a removal and an addition, one half could be discarded without the other.
+    Each step is judged by itself, so swapping and moving a block are one action each. If the LLM
+    still writes a swap as a removal and an addition, `check_reply` keeps both or neither: with
+    `separate` False, those two actions are rejected.
     """
 
-    def __init__(self, request: AdviceRequest, catalog: Catalog) -> None:
+    def __init__(self, request: AdviceRequest, catalog: Catalog, separate: bool = True) -> None:
+        self.separate = separate
+        self.settled: set[str] = set()  # blocks that a step brought or took out
         self.request, self.catalog = request, catalog
         self.chain = [PatchBlock(b.effect, dict(b.values)) for b in request.patch]
         self.amp = dict(request.section.amp.controls) if request.section else {}
@@ -210,15 +218,20 @@ class _Plan:
             return Step(action, None, self._amp(pairs), why)
         effect = self.catalog.find_effect(_clean(raw["block"] or ""))
         after = None if raw["after"] is None else _clean(raw["after"])
+        if action in ("add", "remove") and not self.separate:
+            raise _Rejected("otro bloque que se quitaba o agregaba no sirve, y pueden ir juntos")
+        if effect.name in self.settled:
+            raise _Rejected(f"otro paso ya agregó o quitó {effect.name}")
         if action == "add":
             return self._add(effect, after, pairs, why)
         at = self._find(effect)
         if action == "remove":
             self._check_kinds(_kinds(effect), set())
             del self.chain[at]
+            self.settled.add(effect.name)
             return Step(action, effect.name, (), why)
         if action == "move":
-            return self._move(at, after, why)
+            return self._move(at, after, pairs, why)
         if action == "replace":
             new = self.catalog.find_effect(_clean(raw["new_block"] or ""))
             return self._replace(at, new, pairs, why)
@@ -243,9 +256,26 @@ class _Plan:
         if any(self.request.suggestions.get(c) == action for c, action in wrong.items()):
             raise _Rejected("quita o agrega un bloque al revés de lo que se midió")
 
-    def _check_new(self, effect: Effect) -> None:
+    def _bring(
+        self, effect: Effect, pairs: list[tuple[str, str | None]]
+    ) -> tuple[PatchBlock, tuple[Setting, ...]]:
+        """Return a new block with its values. No other step can touch it afterwards."""
         if any(b.effect.name == effect.name for b in self.chain):
             raise _Rejected(f"{effect.name} ya está en tu patch")
+        if effect.name in self.settled:
+            raise _Rejected(f"otro paso ya agregó o quitó {effect.name}")
+        block = PatchBlock(effect, {})
+        settings = self._settings(effect, block.values, pairs)
+        self._commit(effect, block.values, settings)
+        gains = [
+            block.values.get(p.id)
+            for p in effect.params
+            if any(role.control_id == "gain" for role in _roles(effect, p))
+        ]
+        if gains and all(v == _OFF for v in gains):
+            raise _Rejected(f"deja {effect.name} sin ninguna entrada encendida")
+        self.settled.add(effect.name)
+        return block, settings
 
     def _place(self, after: str | None) -> tuple[int, str | None]:
         """Return the position after a block, and its name. None: the start of the chain."""
@@ -260,36 +290,43 @@ class _Plan:
         limit = self.catalog.max_effects
         if len(self.chain) >= limit:
             raise _Rejected(f"tu patch ya usa los {limit} bloques")
-        self._check_new(effect)
         self._check_kinds(set(), _kinds(effect))
         at, after = self._place(after)
-        values: dict[str, Value] = {}
-        settings = self._settings(effect, values, pairs)
-        self._commit(effect, values, settings)
-        self.chain.insert(at, PatchBlock(effect, values))
+        block, settings = self._bring(effect, pairs)
+        self.chain.insert(at, block)
         return Step("add", effect.name, settings, why, after)
 
-    def _move(self, at: int, after: str | None, why: str) -> Step:
+    def _move(
+        self, at: int, after: str | None, pairs: list[tuple[str, str | None]], why: str
+    ) -> Step:
         block = self.chain[at]
         to, after = self._place(after)
         if to in (at, at + 1):
             raise _Rejected("no cambia nada")
+        settings = self._settings(block.effect, block.values, pairs)
+        self._commit(block.effect, block.values, settings)
         del self.chain[at]
         self.chain.insert(to - (to > at), block)
-        return Step("move", block.effect.name, (), why, after)
+        return Step("move", block.effect.name, settings, why, after)
 
     def _replace(self, at: int, new: Effect, pairs: list[tuple[str, str | None]], why: str) -> Step:
         old = self.chain[at]
-        self._check_new(new)
         self._check_kinds(_kinds(old.effect), _kinds(new))
-        values: dict[str, Value] = {}
-        settings = self._settings(new, values, pairs)
-        self._commit(new, values, settings)
-        before, after = _positions(old), _positions(PatchBlock(new, values))
-        for control_id in before.keys() & after.keys():
+        block, settings = self._bring(new, pairs)
+        before, after = _positions(old), _positions(block)
+        for key in before.keys() & after.keys():
             name = f"{old.effect.name} a {new.name}"
-            self._check_direction(name, control_id, before[control_id], after[control_id])
-        self.chain[at] = PatchBlock(new, values)
+            self._check_direction(name, key[0], before[key], after[key])
+        self.chain[at] = block
+        self.settled.add(old.effect.name)
+        measured = {
+            s.param
+            for s in settings
+            for role in _roles(new, self.catalog.find_param(new, s.param))
+            if role.control_id in self.request.suggestions
+            and (role.control_id, role.key) not in before
+        }
+        settings = tuple(replace(s, compared=s.param not in measured) for s in settings)
         return Step("replace", old.effect.name, settings, why, new_block=new.name)
 
     def _settings(
@@ -310,8 +347,8 @@ class _Plan:
             known = start
             if start is None and in_patch and param.range and value == _OFF:
                 known = param.range[1]
-            for control_id, invert in _controls(effect, param):
-                self._check_direction(param.display, control_id, known, value, invert)
+            for role in _roles(effect, param):
+                self._check_direction(param.display, role.control_id, known, value, role.invert)
             found.append(Setting(param.display, value, start))
         return tuple(found)
 
@@ -401,19 +438,36 @@ def _describe(raw: dict) -> str:
     return f"{head} ({settings})" if settings else head
 
 
+def _apply_all(plan: _Plan, raw_steps: list) -> tuple[list[Step], list[tuple[dict, Discarded]]]:
+    """Apply every step that can be used. The others come with what the LLM wrote."""
+    steps, discarded = [], []
+    for raw in raw_steps:
+        try:
+            steps.append(plan.apply(raw))
+        except (_Rejected, UnknownName, PatchError) as exc:
+            discarded.append((raw, Discarded(_describe(raw), str(exc))))
+    return steps, discarded
+
+
 def check_reply(data: Any, request: AdviceRequest, catalog: Catalog) -> Advice:
     """Return the usable part of the plan. Raises `AdviceError` if it does not have its shape."""
-    plan, steps, discarded = _Plan(request, catalog), [], []
     try:
-        for raw in data["steps"]:
-            try:
-                steps.append(plan.apply(raw))
-            except (_Rejected, UnknownName, PatchError) as exc:
-                discarded.append(Discarded(_describe(raw), str(exc)))
+        plan = _Plan(request, catalog)
+        steps, discarded = _apply_all(plan, data["steps"])
+        actions = {s.action for s in steps}
+        failed = {raw["action"] for raw, _ in discarded}
+        if ("remove" in actions and "add" in failed) or ("add" in actions and "remove" in failed):
+            plan = _Plan(request, catalog, separate=False)
+            steps, discarded = _apply_all(plan, data["steps"])
         summary = _clean(data["summary"])
         cautions = tuple(_clean(c) for c in data["cautions"])
     except (KeyError, TypeError, AttributeError) as exc:
         raise AdviceError("La respuesta no tiene la forma esperada. Vuelve a intentarlo.") from exc
     return Advice(
-        summary, tuple(steps), tuple(discarded), cautions, tuple(plan.chain), plan.warnings()
+        summary,
+        tuple(steps),
+        tuple(d for _, d in discarded),
+        cautions,
+        tuple(plan.chain),
+        plan.warnings(),
     )

@@ -62,9 +62,10 @@ Rules:
 - Use only blocks, parameters and values from the catalog below, spelled the same way.
 - Prefer moving what is already in the patch to adding blocks. The patch holds at most
   {max_effects} blocks, and a block can be in it only once.
+  Set all the values of a new block in the step that brings it.
 - Actions: "set" changes parameters of a block in the patch. "add" inserts a block; put in
   "after" the block that goes before it, or null for the start of the chain. "remove" takes a
-  block out. "move" puts a block after another one, without changing its values. "replace"
+  block out. "move" puts a block after another one, and can change its values. "replace"
   puts "new_block" in the place of a block; never write it as "remove" and "add". "amp" moves knobs of the real amplifier, and only the ones listed in the sheet.
 - Write numbers alone, without the unit and with a decimal point.
 - Give a value only when you can justify it from the data. Otherwise use null and say in
