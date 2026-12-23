@@ -102,3 +102,7 @@ def test_other_websites_cannot_use_the_sheets(base_url, headers):
     assert call(f"{base_url}/api/songs", headers=headers)[0] == 403
     assert call(f"{base_url}/api/songs/apply", {"song": "loser"}, headers)[0] == 403
     assert call(f"{base_url}/api/songs", headers={"Origin": base_url})[0] == 200
+
+
+def test_other_websites_cannot_compare(base_url):
+    assert call(f"{base_url}/api/compare", {}, {"Origin": "https://example.com"})[0] == 403

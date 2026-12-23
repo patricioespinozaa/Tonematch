@@ -7,12 +7,14 @@ const LOST = "No hay conexión con tonematch. ¿Sigue abierta la terminal con `t
 
 let options = []; // one per patch of each sheet
 let saved = new Set(); // suggestions of this report already sent to the sheet
+let saving = false;
 
 /* ---------- Subir: starting point ---------- */
 
 /* Sheet and patch chosen in the form, or null if the patch is written by hand. */
 export function chosenSong() {
-  return options[Number($("#in-song").value)] || null;
+  const { value } = $("#in-song");
+  return value === "" ? null : options[Number(value)] || null; // Number("") is 0, a real option
 }
 
 function label({ title, artist, slot, patchName, many }) {
@@ -80,7 +82,7 @@ export function renderSongSave() {
   if (!song) return;
   $("#song-save-text").textContent = `Ficha: ${song.title} · ${song.patch}`;
   const count = pending().length;
-  $("#btn-song-save").disabled = count === 0;
+  $("#btn-song-save").disabled = saving || count === 0;
   $("#song-save-hint").textContent = count
     ? `Se ${count === 1 ? "guardará 1 cambio" : `guardarán ${count} cambios`} en la ficha. La versión anterior queda en un archivo .bak.`
     : saved.size
@@ -95,7 +97,8 @@ function list(title, items) {
 async function save() {
   const { report, song } = state;
   const chosen = pending();
-  $("#btn-song-save").disabled = true;
+  saving = true;
+  renderSongSave();
   try {
     const res = await fetch("/api/songs/apply", {
       method: "POST",
@@ -113,6 +116,7 @@ async function save() {
     $("#song-save-result").replaceChildren(
       el("p", { class: "error-text" }, err instanceof TypeError ? LOST : err.message));
   } finally {
+    saving = false;
     renderSongSave();
   }
 }

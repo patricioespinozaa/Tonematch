@@ -51,6 +51,8 @@ def to_patch(patch: SongPatch, catalog: Catalog) -> list[PatchBlock]:
             values = {}
             for name, value in block.params.items():
                 param = catalog.find_param(effect, name)
+                if param.id in values:
+                    raise PatchError(f"{effect.name}: {param.display} está repetido. Deja uno.")
                 text = value if isinstance(value, str) else f"{value:g}"
                 values[param.id] = read_value(effect, param, text)
         except (UnknownName, PatchError) as exc:
@@ -123,6 +125,10 @@ def apply_changes(
         raise ApplyError(f"El informe es de {source['title']}, no de {song.title}.")
     index = song.patches.index(pick_patch(song, source["patch"]))
     result = Applied(copy.deepcopy(data))
+    try:
+        to_patch(song.patches[index], catalog)
+    except PatchError as exc:
+        raise ApplyError(str(exc)) from exc
     chain = _Chain(result.data["patches"][index]["chain"], catalog)
     _check_same_chain(report, chain)
     repeated = {n for n, count in Counter(e.name for e in chain.effects).items() if count > 1}
@@ -158,11 +164,16 @@ def apply_changes(
         if key is None or chain.value(i, key) != start:
             result.skipped.append(
                 f"Cambio {which}: {effect} · {key or param_id} ya no vale {_num(start)} en la "
-                "ficha. No lo toco: compara otra vez."
+                "ficha. No lo toco: compara otra vez. Los cambios de un mismo parámetro se guardan "
+                "juntos."
             )
             continue
         low, high = entry["range"]
-        params[key] = min(high, max(low, start + entry["delta"]))
+        target = min(high, max(low, start + entry["delta"]))
+        if target == start:
+            result.skipped.append(f"Cambio {which}: {effect} · {key} ya está en {_num(start)}.")
+            continue
+        params[key] = target
         result.saved.append(f"{effect} · {key}: {_num(start)} → {_num(params[key])}")
     return result
 
@@ -178,6 +189,9 @@ def set_amp(data: dict, song: Song, patch_id: str | None, controls: dict[str, fl
             raise ApplyError(
                 f"El ampli de la ficha no tiene la perilla '{name}'. Tiene: {', '.join(knobs)}."
             )
+        if knobs[key] == value:
+            result.skipped.append(f"Ampli · {key} ya está en {_num(value)}.")
+            continue
         result.saved.append(f"Ampli · {key}: {_num(knobs[key])} → {_num(value)}")
         knobs[key] = value
     return result

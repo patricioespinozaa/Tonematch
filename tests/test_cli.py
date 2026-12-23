@@ -175,6 +175,14 @@ def test_compare_from_a_sheet_and_save_the_applied_change(tmp_path, capsys):
     assert patch["amp"]["controls"]["Bass"] == 6
     assert main(save) == 0
     assert "No cambié nada" in capsys.readouterr().out
+    backup = tmp_path / "x.json.bak"
+    assert main([*save, "--amp", "Bass=6"]) == 0  # nothing new: the backup is still the original
+    assert json.loads(backup.read_text(encoding="utf-8")) == data
+    capsys.readouterr()
+
+    folder = ["--song", "x", "--dir", str(tmp_path)]
+    assert main([*takes, *folder, "--json", str(report)]) == 0
+    assert f"song apply x --dir {tmp_path} --report {report}" in capsys.readouterr().out
 
     assert main([*takes, *song, "--patch", "ZNR"]) == 2
     assert "no las dos cosas" in capsys.readouterr().err

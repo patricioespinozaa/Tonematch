@@ -97,3 +97,13 @@ def test_save_keeps_a_backup_and_the_layout(folder):
 def test_save_explains_a_failure(tmp_path):
     with pytest.raises(io.SongFileError, match="No se pudo guardar"):
         io.save_sheet(tmp_path / "falta.json", {})
+
+
+def test_text_that_cannot_be_saved(folder):
+    path = io.create_sheet("x")
+    path.write_text('{"title": "Beyonc\\ud83c"}')
+    with pytest.raises(io.SongFileError, match="no parece una ficha"):
+        io.read_sheet(path)
+    with pytest.raises(UnicodeEncodeError):
+        io.save_sheet(path, {"title": "\ud83c"})
+    assert not list(folder.glob("*.tmp"))

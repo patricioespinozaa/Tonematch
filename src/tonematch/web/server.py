@@ -208,17 +208,20 @@ class Handler(BaseHTTPRequestHandler):
         """Tell whether the request comes from this interface and not from another website.
 
         Another page open in the browser can send requests to 127.0.0.1. The sheets are the
-        user's files, so their endpoints check the host and the origin.
+        user's files, so the endpoints that read them check the host and the origin.
         """
         host = self.headers.get("Host", "")
         origin = self.headers.get("Origin")
         known = host.rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
         return known and origin in (None, f"http://{host}")
 
+    def _forbidden(self) -> None:
+        self._json(HTTPStatus.FORBIDDEN, {"detail": "Pedido no permitido."})
+
     def _songs(self, answer: Callable[[], dict]) -> None:
         """Answer a request about the song sheets."""
         if not self._is_local():
-            return self._json(HTTPStatus.FORBIDDEN, {"detail": "Pedido no permitido."})
+            return self._forbidden()
         try:
             with _songs_lock:
                 data = answer()
@@ -262,6 +265,8 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         if path == "/api/songs/apply":
             return self._songs(lambda: apply_payload(body, self.server.songs_folder))
+        if not self._is_local():  # the report can contain the patch of a sheet
+            return self._forbidden()
         try:
             report = compare_upload(
                 self.headers.get("Content-Type", ""),

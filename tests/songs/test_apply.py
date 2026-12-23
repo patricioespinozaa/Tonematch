@@ -55,6 +55,7 @@ def test_to_patch_uses_catalog_names(muff):
         {"block": "Futuro", "params": {}},
         {"block": "ZNR", "params": {"Nada": 1}},
         {"block": "ZNR", "params": {"Depth": 101}},
+        {"block": "NYC Muff", "params": {"Sustain": 70, "SUSTN": 70}},
     ],
 )
 def test_to_patch_rejects_what_the_pedal_cannot_have(sheet, block):
@@ -146,3 +147,17 @@ def test_set_amp(sheet):
     assert result.saved == ["Ampli · Gain: 3 → 4,5"]
     with pytest.raises(ApplyError, match="Tiene: Gain"):
         set_amp(sheet, song, None, {"Bass": 1})
+
+
+def test_values_that_do_not_change_are_not_saved(muff):
+    result = apply(muff, report(muff, move("SUSTN", 70, 70)), 1)
+    assert (result.saved, result.skipped) == ([], ["Cambio 1: NYC Muff · Sustain ya está en 70."])
+    knobs = set_amp(muff, read_song(muff)[0], None, {"Gain": 3})
+    assert (knobs.saved, knobs.skipped) == ([], ["Ampli · Gain ya está en 3."])
+
+
+def test_sheet_edited_with_a_wrong_value_is_explained(muff):
+    rep = report(muff, move("SUSTN", 70, 90))
+    params(muff)["Sustain"] = 700
+    with pytest.raises(ApplyError, match="Sustain"):
+        apply(muff, rep, 1)

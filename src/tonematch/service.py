@@ -245,7 +245,7 @@ def apply_to_song(
             raise ApplyError("El informe no tiene el formato esperado. Compara otra vez.") from exc
     if amp:
         knobs = set_amp(result.data, song, patch_id, amp)
-        result = Applied(knobs.data, result.saved + knobs.saved, result.skipped)
+        result = Applied(knobs.data, result.saved + knobs.saved, result.skipped + knobs.skipped)
     if result.saved:
         # A report is a file anyone can edit: never leave a sheet that is not valid.
         _, errors = read_song(result.data)

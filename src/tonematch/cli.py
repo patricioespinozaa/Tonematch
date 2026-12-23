@@ -61,10 +61,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
         Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
         print(f"\nInforme JSON guardado en {args.json}")
         if song and result.suggestions:
-            print(
-                "Para guardar en la ficha los cambios que apliques: "
-                f"tonematch song apply {args.song} --report {args.json} --changes 1"
-            )
+            folder = ["--dir", args.dir] if args.dir else []
+            words = ["tonematch", "song", "apply", args.song, *folder, "--report", args.json]
+            command = " ".join(f'"{w}"' if " " in str(w) else str(w) for w in words)
+            print(f"Para guardar en la ficha los cambios que apliques: {command} --changes 1")
     return 0
 
 

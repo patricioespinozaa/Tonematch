@@ -53,7 +53,9 @@ def read_sheet(path: Path) -> Any:
     """Return the JSON of a sheet, without checking its shape."""
     try:
         text = path.read_text(encoding="utf-8-sig")
-        return json.loads(text, object_pairs_hook=_unique_keys)
+        data = json.loads(text, object_pairs_hook=_unique_keys)
+        json.dumps(data, ensure_ascii=False).encode()  # half an emoji (\ud83c) cannot be saved
+        return data
     except FileNotFoundError as exc:
         raise SongFileError(f"No existe la ficha {path}") from exc
     except (OSError, UnicodeDecodeError) as exc:
@@ -64,7 +66,7 @@ def read_sheet(path: Path) -> Any:
         ) from exc
     except SongFileError as exc:
         raise SongFileError(f"{path.name}: {exc}") from exc
-    except (RecursionError, ValueError) as exc:  # too deep, or a number with too many digits
+    except (RecursionError, ValueError) as exc:  # too deep, too many digits or broken text
         raise SongFileError(f"{path.name} no parece una ficha: no se pudo interpretar") from exc
 
 
@@ -124,9 +126,10 @@ def save_sheet(path: Path, data: Any) -> Path:
         shutil.copymode(path, temporary)
         temporary.replace(path)
     except OSError as exc:
+        raise SongFileError(f"No se pudo guardar {path}: {exc}") from exc
+    finally:
         if temporary:
             temporary.unlink(missing_ok=True)
-        raise SongFileError(f"No se pudo guardar {path}: {exc}") from exc
     return backup
 
 
