@@ -36,6 +36,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0001](features/F0001-comparacion-offline.md) | Offline tone comparison with suggestions | implemented (heuristics replaced by F0009) | analysis · recommendations · CLI |
 | [F0002](features/F0002-catalogo-g1x-four.md) | Zoom G1X Four catalog and suggestions with real parameters | implemented | catalog · recommendations · CLI · web |
 | [F0007](features/F0007-interfaz-web-local.md) | Local web interface: upload files, report and iterations | implemented | web · CLI |
+| [F0008](features/F0008-escuchar-y-elegir-tramo.md) | Listen to both takes and choose the range on the waveform | implemented | web |
 | [F0009](features/F0009-analisis-v2.md) | Analysis v2: robust measurements, model fitting, calibration and effects | implemented | analysis · recommendations · evaluation |
 | [F0010](features/F0010-grabaciones-reales.md) | Evaluation with real recordings ([recording guide](features/F0010-guia-de-grabacion.md)) | in progress: the recordings are missing | evaluation |
 | [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | implemented | catalog · CLI · songs |
@@ -51,7 +52,6 @@ The issue of each open feature is linked in its record.
 | F0004 | Recommendations with an LLM from the JSON report and the catalog | F0001, F0002 | [#10](https://github.com/patricioespinozaa/Tonematch/issues/10) |
 | F0005 | Read and write pedal patches over USB MIDI (experimental) | R0001, F0002 | [#11](https://github.com/patricioespinozaa/Tonematch/issues/11) |
 | F0006 | Live mode (comparison while playing) | F0001 | [#12](https://github.com/patricioespinozaa/Tonematch/issues/12) |
-| F0008 | A/B playback and range selection on the waveform | F0007 | [#13](https://github.com/patricioespinozaa/Tonematch/issues/13) |
 | F0013 | Use the song sheet as the starting point of `compare` and save to it what is marked as "Aplicado" | F0011, F0002 | [#17](https://github.com/patricioespinozaa/Tonematch/issues/17) |
 | F0014 | Show a guitar that follows the tab, first in 2D and later as a 3D model | F0012 | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
 
