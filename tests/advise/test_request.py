@@ -21,7 +21,7 @@ def test_current_report_version_is_supported():
 def test_only_picked_fields_are_sent(report, song, catalog):
     request = build_request(report, catalog, song)
     sent = request.system + request.data
-    for private in ("privado", "secreta", "ampli de Ana", "duration_s"):
+    for private in ("privado", "secreta", "ficha-privada", "ampli de Ana", "duration_s"):
         assert private not in sent
     data = json.loads(request.data)
     assert set(data) == {"report", "patch", "song"}

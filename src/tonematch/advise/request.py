@@ -15,7 +15,7 @@ from tonematch.catalog.loader import Catalog, UnknownName
 from tonematch.catalog.patch import PatchBlock, PatchError, Value, read_value
 from tonematch.songs.model import Song, SongPatch
 
-SUPPORTED_REPORTS = ("0.4",)
+SUPPORTED_REPORTS = ("0.4", "0.5")
 REPORT_FIELDS = (
     "report_version",
     "summary",

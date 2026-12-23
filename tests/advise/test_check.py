@@ -348,6 +348,8 @@ def test_new_block_is_set_in_one_step(plan):
         ),
         (("DZ DRV", {"MID": 30, "MidCut": 0}), ("MS 800", {"MID": "60"}), "middle", True),
         (("HG THRTTL", {"MdCut": 18}), ("MS 800", {"MID": "82"}), "middle", True),
+        (("HG THRTTL", {"MdCut": 18}), ("MS 800", {"MID": "5"}), "middle", False),
+        (("MS 800", {"MID": 82}), ("HG THRTTL", {"MdCut": "95"}), "middle", False),
     ],
 )
 def test_replacement_compares_each_control_with_itself(plan, old, new, control, accepted):

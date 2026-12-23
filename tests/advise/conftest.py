@@ -10,8 +10,9 @@ from tonematch.catalog.loader import load_catalog
 from tonematch.service import validate_song
 
 REPORT = {
-    "report_version": "0.4",
+    "report_version": "0.5",
     "sources": {"mine": "/home/ana/privado.wav", "reference": ["cancion-secreta.wav"]},
+    "song": {"file": "ficha-privada.json", "title": "T", "artist": "A", "patch": "main"},
     "summary": {"distance_db": 4.2},
     "warnings": ["Aviso de prueba."],
     "notes": [],
