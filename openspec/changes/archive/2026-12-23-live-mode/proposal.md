@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0006](../../../docs/features/F0006-modo-en-vivo.md).
+Feature record: [F0006](../../../../docs/features/F0006-modo-en-vivo.md).
 
 ## Why
 
