@@ -1,4 +1,4 @@
-"""Use cases shared by the CLI, the web interface and the evaluation: compare, validate a tab."""
+"""Use cases shared by the CLI, the web and the evaluation: compare, song sheets and tabs."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
+from tonematch.songs.io import SongFileError, create_sheet, read_sheet, sheet_files, sheet_path
+from tonematch.songs.lint import lint_song
+from tonematch.songs.model import Issue, Song, read_song
 from tonematch.tabs import schema
 from tonematch.tabs.files import TabReadError, read_tab
 from tonematch.tabs.schema import TabError
@@ -129,6 +132,47 @@ def run_comparison(
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
     return _finish(mine, refs, calibration, learn, blocks)
+
+
+@dataclass(frozen=True)
+class ValidationResult:
+    """Outcome of validating a sheet. `song` is None if there are errors."""
+
+    song: Song | None
+    issues: list[Issue]
+
+    @property
+    def errors(self) -> list[Issue]:
+        return [i for i in self.issues if i.level == "error"]
+
+    @property
+    def warnings(self) -> list[Issue]:
+        return [i for i in self.issues if i.level == "warning"]
+
+
+def validate_song(data: Any) -> ValidationResult:
+    """Check the shape of a sheet and, if it is right, how its patches are built."""
+    song, errors = read_song(data)
+    return ValidationResult(song, errors if song is None else lint_song(song, load_catalog()))
+
+
+def load_song(target: str | Path, folder: str | Path | None = None) -> ValidationResult:
+    """Read and validate a sheet given by slug or path. A file problem is an error of the sheet."""
+    try:
+        data = read_sheet(sheet_path(target, folder))
+    except SongFileError as exc:
+        return ValidationResult(None, [Issue("error", "(archivo)", str(exc))])
+    return validate_song(data)
+
+
+def create_song(slug: str, folder: str | Path | None = None) -> Path:
+    """Create a sheet from the template. Raises `SongFileError` if it exists or cannot be made."""
+    return create_sheet(slug, folder)
+
+
+def list_songs(folder: str | Path | None = None) -> list[tuple[str, ValidationResult]]:
+    """Return every sheet in the folder with its validation, by name."""
+    return [(path.stem, load_song(path)) for path in sheet_files(folder)]
 
 
 def validate_tab(data: Any) -> list[TabError]:

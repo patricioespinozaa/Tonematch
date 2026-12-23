@@ -22,4 +22,4 @@ The tool is not a project dependency: run it with
 
 | change | feature |
 |---|---|
-| [`add-song-sheets`](changes/add-song-sheets/proposal.md) | [F0011](../docs/features/F0011-fichas-de-cancion.md) |
+| — | — |

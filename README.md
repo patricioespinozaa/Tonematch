@@ -162,6 +162,36 @@ and there are two ways to measure it:
 It is stored in `~/.tonematch/calibration.json` (numbers only, never audio). Use
 `--profile` to keep one calibration per amplifier.
 
+## Song sheets: save how to sound like a song
+
+A sheet is a JSON file with the tuning, the tempo, the knobs of your amp and the
+pedal patch of a song, so you can repeat the setup later.
+
+```bash
+tonematch song new my-song        # creates ~/.tonematch/songs/my-song.json
+tonematch song validate my-song   # finds errors and known assembly mistakes
+tonematch song show my-song       # shows it, ready to copy to the pedal
+tonematch song list
+```
+
+To add a song:
+
+1. Create the sheet and open the file in a text editor.
+2. Fill in the tuning, the amp and the blocks, in signal order. `tonematch catalog
+   "NYC Muff"` shows the parameters of a block.
+3. Validate it. Errors say which field to fix. Warnings (`aviso`) do not block
+   anything: they point out things that usually sound bad, such as an amp simulator
+   into an amp on Drive. To silence one, add it to `lint_ignore` with your reason.
+
+There are six finished sheets in [`examples/songs/`](examples/songs). To see one:
+
+```bash
+tonematch song show r-u-mine --dir examples/songs
+```
+
+Use `--dir` or `TONEMATCH_SONGS_DIR` to keep your sheets in another folder. A sheet
+does not accept lyrics, tablature or audio.
+
 ## Evaluation
 
 ```bash

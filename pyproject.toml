@@ -29,7 +29,7 @@ tonematch = "tonematch.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-tonematch = ["web/static/**/*", "catalog/*.json"]
+tonematch = ["web/static/**/*", "catalog/*.json", "songs/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

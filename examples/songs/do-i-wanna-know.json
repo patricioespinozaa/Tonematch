@@ -1,0 +1,34 @@
+{
+  "song_version": "1.0",
+  "title": "Do I Wanna Know?",
+  "artist": "Arctic Monkeys",
+  "tuning": ["E", "A", "D", "G", "B", "E"],
+  "patches": [
+    {
+      "id": "principal",
+      "name": "Do I Wanna Know",
+      "slot": 51,
+      "role": "toda la canción",
+      "pickup": "puente",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Drive",
+        "controls": {"Gain": 3, "Bass": 6, "Middle": 5, "Treble": 5, "Reverb": 3}
+      },
+      "chain": [
+        {"block": "Zen O.DRV", "params": {"Gain": 20, "Tone": 50, "Voice": 50, "Volume": 70}},
+        {"block": "Tremolo", "params": {"Wave": "TRI", "Depth": 75, "Rate": 50, "Volume": 62}},
+        {"block": "AnalogDly", "params": {"Time": 130, "F.B.": 10, "Mix": 15, "Tail": "ON"}},
+        {"block": "FD Spring", "params": {"Color": 0, "Lo": 60, "Hi": 70, "Mix": 30}}
+      ],
+      "tweaks": [
+        {
+          "if": "el trémolo tiembla rápido",
+          "then": "Rate entre 35 y 40, hasta que siga el pulso del riff"
+        },
+        {"if": "suena entrecortado", "then": "Depth del Tremolo por debajo de 90"}
+      ]
+    }
+  ],
+  "technique": ["Riff en la 6ª cuerda con hammer-ons y slides, con palm mute"]
+}

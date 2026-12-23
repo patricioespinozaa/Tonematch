@@ -42,10 +42,14 @@ there and to this table.
 | `recommend/device.py` | `Suggestion` + patch → real block and parameter (F0002) | read files or change what is suggested |
 | `evaluation/` | synthetic guitar, effects with known parameters, cases and runner | be used in production |
 | `catalog/` | effects and parameters per device (JSON); `loader.py` validates them and `patch.py` reads the patch written as text | decide what to suggest |
+| `songs/model.py` | shape of a song sheet and its errors by field (F0011) | read files or give advice |
+| `songs/lint.py` | assembly rules of a sheet, with the roles and ranges of `catalog/` | reject a sheet |
+| `songs/io.py` | folder, names, reading and creation of sheets | validate them |
+| `songs/render.py` | sheet, list and issues as terminal text | read files |
 | `tabs/` | practice tab format (F0012): `schema.py` validates it and `files.py` reads it from disk | know about audio or the web |
 | `report.py` | format the result (strict JSON v0.4, Markdown) | compute |
-| `service.py` | use cases: compare and learn, validate a tab; shared by CLI, web and evaluation | format or know about HTTP |
-| `cli.py` | analyze, compare, calibrate, catalog, tab, evaluate, serve | contain analysis logic |
+| `service.py` | use cases: compare and learn, song sheets, validate a tab; shared by CLI, web and evaluation | format or know about HTTP |
+| `cli.py` | analyze, compare, calibrate, catalog, song, tab, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`), static files | analyze; listen outside 127.0.0.1 |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute audio measurements |
 | `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`) | import another view, except `upload.js`, which opens the report |
