@@ -1,0 +1,48 @@
+{
+  "tab_version": "1.0",
+  "title": "Ejercicio de técnicas",
+  "artist": "tonematch",
+  "tuning": ["D", "A", "D", "G", "B", "E"],
+  "base_bpm": 70,
+  "tracks": [
+    {"id": "g", "name": "Guitarra"}
+  ],
+  "measures": [
+    {
+      "number": 1, "time": "3/4",
+      "notes": [
+        {"track": "g", "slot": 0, "frets": [[6, "0"], [5, "0"], [4, "0"]], "hint": "acorde con la 6ª en D"},
+        {"track": "g", "slot": 4, "frets": [[6, "x"], [5, "x"]], "mute": true},
+        {"track": "g", "slot": 6, "frets": [[6, "0"]], "mute": true},
+        {"track": "g", "slot": 8, "frets": [[6, "5"], [5, "5"], [4, "5"]], "slide": "out_down"}
+      ]
+    },
+    {
+      "number": 2, "time": "3/4",
+      "notes": [
+        {"track": "g", "slot": 0, "frets": [[2, "8"]], "grace": "7"},
+        {"track": "g", "slot": 4, "frets": [[2, "10"]], "legato_next": true},
+        {"track": "g", "slot": 6, "frets": [[2, "8"]]},
+        {"track": "g", "slot": 8, "frets": [[3, "9"]], "vibrato": true}
+      ]
+    },
+    {
+      "number": 3, "time": "4/4",
+      "notes": [
+        {"track": "g", "slot": 0, "frets": [[3, "12"]], "slide": "in"},
+        {"track": "g", "slot": 4, "frets": [[3, "12"]], "tie": true},
+        {"track": "g", "slot": 8, "frets": [[3, "11"]], "legato_next": true},
+        {"track": "g", "slot": 9, "frets": [[3, "9"]]},
+        {"track": "g", "slot": 10, "frets": [[4, "12"]]},
+        {"track": "g", "slot": 12, "frets": [[4, "10"]], "slide": "out_up"}
+      ]
+    },
+    {
+      "number": 4, "time": "4/4",
+      "notes": [
+        {"track": "g", "slot": 0, "frets": [[6, "0"], [5, "0"], [4, "0"]]},
+        {"track": "g", "slot": 8, "frets": [[6, "0"], [5, "0"], [4, "0"]], "tie": true}
+      ]
+    }
+  ]
+}

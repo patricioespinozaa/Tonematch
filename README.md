@@ -23,7 +23,7 @@ The interface, the CLI messages and the report are in Spanish.
    tonematch serve
    ```
 
-   It opens `http://127.0.0.1:8765` with three views:
+   It opens `http://127.0.0.1:8765` with three views to compare, and one to [practice](#practice-a-tab):
 
    - **Subir** (upload): choose your recording and one or more references from
      your computer (or drag them in) and, if you want, the range to compare.
@@ -130,6 +130,22 @@ On Windows, if `tonematch` is not recognized, use
 In the web interface you can listen to your recording and the reference before
 comparing, switch between them while they sound, and drag on the waveform to
 choose the passage. Each reference keeps its own range.
+
+## Practice a tab
+
+The **Practicar** view of `tonematch serve` plays a tablature with a metronome, a cursor
+and the count for each note. Repeat a measure, a section or the whole song, and set the
+tempo between 40 and 200 BPM. Space plays or pauses, the arrows change the note, and Shift
+with the arrows changes the measure.
+
+Try it with the example riff, or write your own tab with the
+[format guide](examples/tabs/README.md) and check it with:
+
+```bash
+tonematch tab validate my-tab.json
+```
+
+The browser reads the tab from your computer and never sends it to the server.
 
 ## Recording tips
 

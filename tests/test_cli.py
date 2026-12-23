@@ -238,6 +238,31 @@ def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
     assert "→" in out.read_text(encoding="utf-8")
 
 
+def test_tab_validate_exit_codes(tmp_path, capsys):
+    good = "examples/tabs/riff-de-ejemplo.json"
+    bad = "examples/tabs/invalid/nota-fuera-del-compas.json"
+    root = Path(__file__).parents[1]
+    assert main(["tab", "validate", str(root / good)]) == 0
+    assert "válida" in capsys.readouterr().out
+    assert main(["tab", "validate", str(root / good), str(root / bad)]) == 1
+    assert "measures[3].notes[2].slot: fuera del compás (0-15)" in capsys.readouterr().out
+    assert main(["tab", "validate", "--json", str(tmp_path / "nada.json")]) == 1
+    [result] = json.loads(capsys.readouterr().out)
+    assert result["errors"] == [{"path": "", "message": "No se pudo abrir nada.json: no existe."}]
+
+
+def test_tab_validate_escapes_names_from_the_file(tmp_path, capsys):
+    path = tmp_path / "tab.json"
+    path.write_text(r'{"\u001b[2J": 1, "\ud800": 1}', encoding="utf-8")
+    assert main(["tab", "validate", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert r"\x1b[2J: campo no admitido" in out and r"\ud800: campo" in out
+    assert main(["tab", "validate", "--json", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert json.loads(out)[0]["errors"][1]["path"] == "\ud800"
+
+
 def test_compare_from_a_sheet_and_save_the_applied_change(tmp_path, capsys):
     mine, ref, report = tmp_path / "a.wav", tmp_path / "b.wav", tmp_path / "r.json"
     wavfile.write(mine, SR, Amp(drive_db=6)(performance("riff", seed=1, seconds=12)))

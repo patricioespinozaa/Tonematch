@@ -2,21 +2,21 @@
 
 | field | value |
 |---|---|
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Type** | feature |
 | **Author** | p.bastian.2021@gmail.com |
 | **Reviewer** | self-review |
 | **Created** | 2026-12-23 |
 | **Last updated** | 2026-12-23 |
-| **Document version** | 0.2 |
-| **Module** | web · CLI · cross-cutting (new `tabs/`) |
-| **OpenSpec change** | [`openspec/changes/add-tab-practice/`](../../openspec/changes/add-tab-practice/proposal.md) |
+| **Document version** | 1.0 |
+| **Module** | web · CLI · `tabs/` |
+| **OpenSpec change** | [`openspec/changes/archive/2026-12-23-add-tab-practice/`](../../openspec/changes/archive/2026-12-23-add-tab-practice/proposal.md) |
 | **Issue** | [#16](https://github.com/patricioespinozaa/Tonematch/issues/16) |
 | **Branch / PR** | [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2) |
 | **Related** | R0002 §4.4 (origin), F0011 (the sheet can link its tab), F0007 (local web interface), `docs/architecture.md` |
 
-> The requirements, design and tasks live in the OpenSpec change while it is in progress. This
-> document keeps the record of the feature.
+> The current requirements are in `openspec/specs/`; the design and tasks, in the archived
+> OpenSpec change. This document keeps the record of the feature.
 
 ## 0. Summary
 
@@ -59,11 +59,11 @@ Depends on the gear: nothing from the pedal. Only a browser with Web Audio.
 
 ## 4. Scope
 
-See [`proposal.md`](../../openspec/changes/add-tab-practice/proposal.md#what-changes).
+See [`proposal.md`](../../openspec/changes/archive/2026-12-23-add-tab-practice/proposal.md#what-changes).
 
 ## 5. Requirements
 
-See [`tab-format`](../../openspec/changes/add-tab-practice/specs/tab-format/spec.md) and [`tab-practice`](../../openspec/changes/add-tab-practice/specs/tab-practice/spec.md). Each requirement keeps its R-NN identifier.
+See [`tab-format`](../../openspec/specs/tab-format/spec.md) and [`tab-practice`](../../openspec/specs/tab-practice/spec.md). Each requirement keeps its R-NN identifier.
 
 ## 6. Scenarios and acceptance criteria
 
@@ -71,43 +71,57 @@ See the scenarios of each requirement in the same files as section 5.
 
 ## 7. Solution design
 
-See [Architecture](../../openspec/changes/add-tab-practice/design.md#architecture) in `design.md`.
+See [Architecture](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#architecture) in `design.md`.
 
 ## 8. Contracts and data
 
-See [Contracts and Data](../../openspec/changes/add-tab-practice/design.md#contracts-and-data) in `design.md`.
+See [Contracts and Data](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#contracts-and-data) in `design.md`.
 
 ## 9. Interface and user experience
 
-See [User Experience](../../openspec/changes/add-tab-practice/design.md#user-experience) in `design.md`.
+See [User Experience](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#user-experience) in `design.md`.
 
 ## 10. Decisions
 
-See [Decisions](../../openspec/changes/add-tab-practice/design.md#decisions) in `design.md`.
+See [Decisions](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#decisions) in `design.md`.
 
 ## 11. AI / ML and audio heuristics
 
-See [Audio and Heuristics](../../openspec/changes/add-tab-practice/design.md#audio-and-heuristics) in `design.md`.
+See [Audio and Heuristics](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#audio-and-heuristics) in `design.md`.
 
 ## 12. Security, rights and gear
 
-See [Security, Rights and Gear](../../openspec/changes/add-tab-practice/design.md#security-rights-and-gear) in `design.md`.
+See [Security, Rights and Gear](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#security-rights-and-gear) in `design.md`.
 
 ## 13. Risks, dependencies and open questions
 
-See [Risks / Trade-offs](../../openspec/changes/add-tab-practice/design.md#risks--trade-offs) in `design.md`.
+See [Risks / Trade-offs](../../openspec/changes/archive/2026-12-23-add-tab-practice/design.md#risks--trade-offs) in `design.md`.
 
 ## 14. Implementation plan
 
-See [`tasks.md`](../../openspec/changes/add-tab-practice/tasks.md). Progress is marked there.
+See [`tasks.md`](../../openspec/changes/archive/2026-12-23-add-tab-practice/tasks.md). Progress is marked there.
 
 ## 15. Tests
 
-Each task in [`tasks.md`](../../openspec/changes/add-tab-practice/tasks.md) states the test or manual check that verifies it.
+Each task in [`tasks.md`](../../openspec/changes/archive/2026-12-23-add-tab-practice/tasks.md) states the test or manual check that verifies it.
 
 ## 16. Outcome
 
-Pending.
+Built as designed, with the changes in decisions 6 and 10 to 13 of `design.md`.
+
+| metric | target | result |
+|---|---|---|
+| Load time of a 40-measure tab | < 1 s | 0.02 to 0.05 s in Chromium |
+| Offset between the click and the cursor | < 30 ms | both follow the audio clock; **not yet checked by ear with headphones** |
+| New dependencies | 0 | 0 |
+| Works at 390 px wide without horizontal scrolling | yes | yes, with one measure per row and controls of 44 px or more |
+| Valid example tabs | 2 | 2 |
+
+Checked in Chromium at 1280 and 390 px: each scenario of `tab-practice`, the times at which
+the sounds are scheduled (a 2/4 measure at 68 with base 85 and the control at 60 gives
+clicks 1.25 s apart, which is 48 BPM), and that no request carries the tab.
+
+Pending on real gear: the sound and the offset with headphones, a phone and Firefox or Safari.
 
 ## 17. History
 
@@ -115,3 +129,4 @@ Pending.
 |---|---|---|---|
 | 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | created from R0002 and the practice prototype |
 | 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | requirements, design and tasks move to the OpenSpec change; this document stays as the record |
+| 2026-12-23 | 1.0 | p.bastian.2021@gmail.com | implemented; the change is archived and its requirements move to `openspec/specs/` |

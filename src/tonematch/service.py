@@ -1,4 +1,4 @@
-"""Use cases shared by the CLI, the web interface and the evaluation: compare, song sheets and advice."""
+"""Use cases shared by the CLI, the web and the evaluation: compare, sheets, advice and tabs."""
 
 from __future__ import annotations
 
@@ -34,6 +34,9 @@ from tonematch.songs.io import (
 )
 from tonematch.songs.lint import lint_song
 from tonematch.songs.model import Issue, Song, read_song
+from tonematch.tabs import schema
+from tonematch.tabs.files import TabReadError, read_tab
+from tonematch.tabs.schema import TabError
 
 
 @dataclass(frozen=True)
@@ -324,6 +327,19 @@ def request_advice(request: AdviceRequest) -> tuple[Advice, Reply]:
     """Send the request to the LLM and check its plan. Uses the network and costs money."""
     reply = send(request)
     return check_reply(reply.data, request, load_catalog()), reply
+
+
+def validate_tab(data: Any) -> list[TabError]:
+    """Return the problems of a practice tab; empty if it is valid."""
+    return schema.validate_tab(data)
+
+
+def validate_tab_file(path: str | Path) -> list[TabError]:
+    """Like `validate_tab`, for a file. One that cannot be read gives one error without a path."""
+    try:
+        return validate_tab(read_tab(path))
+    except TabReadError as exc:
+        return [TabError("", str(exc))]
 
 
 def _valid_song(target: str | Path, folder: str | Path | None) -> tuple[Path, Any, Song]:

@@ -20,6 +20,7 @@ tonematch separate song.mp3  # guitar of a full song (needs the `separate` extra
 tonematch serve             # local web interface at http://127.0.0.1:8765
 tonematch catalog "NYC Muff"  # parameters and ranges of a pedal effect
 tonematch advise report.json --dry-run  # what the LLM would receive (F0004)
+tonematch tab validate my-tab.json  # errors of a practice tab, by field
 tonematch evaluate          # evaluation with known answers (every case must be correct)
 pytest -m "not slow"        # fast tests, without the full evaluation
 ```
@@ -54,7 +55,8 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
    amplifier controls; `recommend/` does not read files or call the network;
    only `advise/client.py` does, and only for `tonematch advise` (ADR-0006);
    `cli.py` and `web/server.py` only orchestrate, both through `service.py`. The web
-   interface (`web/static/`) does not compute measurements: it only shows the report.
+   interface (`web/static/`) does not compute measurements: it shows the report, and
+   its practice view plays a tab that never reaches the server.
    `tests/test_architecture.py` checks the imports between layers; a new folder is
    declared there.
 3. **Measure with DSP, not with an LLM** (ADR-0002). Calibration stores only numbers

@@ -1,4 +1,4 @@
-"""Command line: analyze, separate, compare, calibrate, catalog, song, advise, evaluate, serve."""
+"""Command line: `tonematch` and its subcommands."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from tonematch.advise.render import render_advice, render_preview
@@ -29,6 +30,7 @@ from tonematch.service import (
     request_advice,
     run_comparison,
     song_start,
+    validate_tab_file,
 )
 from tonematch.songs.io import DEFAULT_DIR, DIR_VARIABLE, sheet_path, songs_dir
 from tonematch.songs.render import render_applied, render_issues, render_list, render_song
@@ -217,6 +219,31 @@ def cmd_advise(args: argparse.Namespace) -> int:
     advice, reply = request_advice(request)
     print(render_advice(advice, request, reply))
     return 0
+
+
+def _printable(text: str) -> str:
+    """Escape what could move the cursor or break the output: the text of a file is untrusted."""
+    return "".join(
+        c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in text
+    )
+
+
+def cmd_tab_validate(args: argparse.Namespace) -> int:
+    results = [(path, validate_tab_file(path)) for path in args.path]
+    if args.json:
+        report = [{"file": path, "errors": [asdict(e) for e in found]} for path, found in results]
+        text = json.dumps(report, indent=2, ensure_ascii=False)
+        # A lone surrogate cannot be printed; as \\udXXX it is still the same JSON.
+        print(text.encode("utf-8", "backslashreplace").decode())
+    else:
+        for path, found in results:
+            if not found:
+                print(f"{path}: válida")
+                continue
+            print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
+            for error in found:
+                print(f"  {_printable(str(error))}")
+    return 1 if any(found for _, found in results) else 0
 
 
 def _knob(text: str) -> tuple[str, float]:
@@ -408,6 +435,13 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--dir", help=f"carpeta de las fichas (por defecto ${DIR_VARIABLE})")
     v.add_argument("--dry-run", action="store_true", help="mostrar qué se enviaría, sin enviarlo")
     v.set_defaults(func=cmd_advise)
+
+    t = sub.add_parser("tab", help="Tablaturas para practicar.")
+    tab_sub = t.add_subparsers(dest="tab_command", required=True)
+    v = tab_sub.add_parser("validate", help="Revisa el formato de una o más tabs.")
+    v.add_argument("path", nargs="+", help="archivo .json de la tab")
+    v.add_argument("--json", action="store_true", help="mostrar los errores en JSON")
+    v.set_defaults(func=cmd_tab_validate)
 
     e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
     e.add_argument("--json", help="guardar resultados en JSON")
