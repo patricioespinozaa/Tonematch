@@ -15,7 +15,6 @@ nothing per song. `cli.py` and the web go through `service.py`, and the `analysi
 
 **Non-Goals:**
 
-- Validating parameter ranges: it depends on the F0002 catalog.
 - Defining the web view for sheets. The visual proposal is exploratory until it is added to the
   requirements.
 
@@ -26,15 +25,14 @@ cli.py song …  ──▶ service.py (create_song, load_song, validate_song, li
                         │
                         ├─▶ songs/io.py      read/write JSON, sheets folder
                         ├─▶ songs/model.py   dataclasses + shape validation
-                        ├─▶ songs/lint.py    rules L-01…L-06 → list of Warning
-                        ├─▶ songs/blocks.py  known blocks and their role (until F0002)
-                        └─▶ songs/render.py  sheet → Markdown for "show"
+                        └─▶ songs/lint.py    rules L-01…L-07 → list of Issue, with catalog/
+cli.py ──▶ songs/render.py  sheet, list and issues → text
 ```
 
 - **Role of each block.** The rules look at roles, not at individual names: `dynamics`, `gate`,
-  `gain`, `amp_sim`, `cabinet`, `modulation`, `delay` and `reverb`. `songs/blocks.py` maps name →
-  role with the blocks in R0002 §4.3. When the F0002 catalog exists, the role is read from there
-  and `blocks.py` disappears.
+  `gain`, `amp_sim`, `cabinet`, `modulation`, `delay` and `reverb`. The role is the category
+  of the block in the F0002 catalog, with a few exceptions listed in `songs/lint.py` (gates and
+  pitch effects).
 - **Unknown block:** not an error. It is accepted with an informational warning and is left out of
   the rules that depend on the role (except L-05, which only counts).
 - **No heavy work:** everything is reading JSON and pure rules.
@@ -48,8 +46,8 @@ cli.py song …  ──▶ service.py (create_song, load_song, validate_song, li
 | `tonematch song new <slug> [--dir]` | lowercase slug with hyphens | creates `<dir>/<slug>.json` from the template | 2: already exists, invalid slug | musician |
 | `tonematch song list [--dir]` | — | table: slug, title, artist, tuning, memories | — | musician |
 | `tonematch song show <slug\|path> [--dir]` | — | Markdown per patch | 1: does not exist or is not valid | musician |
-| `tonematch song validate <slug\|path>… [--json]` | one or more sheets | errors and warnings; with `--json`, a list of objects `{file, level, rule, path, message}` | 1: there are errors | musician, CI |
-| `service.validate_song(data) -> ValidationResult` | dict | `errors`, `warnings` | — | CLI, F0013, future web |
+| `tonematch song validate <slug\|path>… [--json]` | one or more sheets | errors and warnings; with `--json`, a list of objects `{file, level, rule, path, message}`, where `level` is `error`, `warning` or `info` | 1: there are errors | musician, CI |
+| `service.validate_song(data) -> ValidationResult` | dict | `song`, `issues`, `errors`, `warnings` | — | CLI, F0013, future web |
 
 ### Data formats
 
@@ -129,22 +127,29 @@ The values in the example are in Spanish because the musician writes them.
 ```
 $ tonematch song validate ~/.tonematch/songs/delusions-of-saviour.json
 delusions-of-saviour.json · patch "b-ms800"
-  aviso L-01  amp.channel es "Drive" y la cadena tiene MS 800 (simulador de ampli).
-              Dos etapas de ampli suelen sonar embarradas: pasa el ampli a Clean.
-Ficha válida con 1 aviso.
+  aviso L-01 amp.channel es "Drive" y la cadena tiene MS 800 (simulador de ampli). Dos etapas de ampli suelen sonar embarradas: pasa el ampli a Clean.
+delusions-of-saviour.json: Ficha válida con 1 aviso.
 ```
 
 ```
 $ tonematch song show r-u-mine
 # R U Mine? · Arctic Monkeys
-Afinación estándar · 97 BPM
 
-## Patch 52 · R U Mine (toda la canción) · pastilla del puente
-| ampli Freeman GA-20RT | Clean · Gain 2 · Bass 7 · Middle 4 · Treble 6 · Reverb 1 |
-1. NYC Muff   Sustain 70 · Tone 58 · Balance 100 · Volume 55
-2. ZNR        Detect GTRIN · Depth 100 · Threshold 50 · Decay 15
-3. FD Spring  Color 0 · Lo 60 · Hi 70 · Mix 12
-Si suena embarrado → Sustain 65 y Bass del ampli en 6
+Afinación: estándar (E A D G B E) · 97 BPM
+
+## Patch 52 · R U Mine (toda la canción)
+
+Pastilla: puente
+
+| Ampli | Canal | Gain | Bass | Middle | Treble | Reverb |
+| --- | --- | --- | --- | --- | --- | --- |
+| Freeman GA-20RT | Clean | 2 | 7 | 4 | 6 | 1 |
+
+1. **NYC Muff**: Sustain 70 · Tone 58 · Balance 100 · Volume 55
+2. **ZNR**: Detect GTRIN · Depth 100 · Threshold 50 · Decay 15
+3. **FD Spring**: Color 0 · Lo 60 · Hi 70 · Mix 12
+
+- Si suena embarrado → Sustain en 65 y Bass del ampli en 6
 ```
 
 - **Messages:** in Spanish, with the field path and what to do. Warnings explain why (text from
@@ -164,10 +169,11 @@ Si suena embarrado → Sustain 65 y Bass del ampli en 6
 | 6 | Real amp with free-form controls | fixed Freeman schema | other users have other amps | author, 2026-12-23 |
 | 7 | Do not read ToneLib formats | import patches from ToneLib | rule 9 of `CLAUDE.md` | author, 2026-12-23 |
 | 8 | `firmware` is optional | required | a sheet is useful even if the version is unknown; an unknown block already gives a warning | author, 2026-12-23 |
+| 9 | Block roles and parameter ranges come from the F0002 catalog | a separate `songs/blocks.py` | F0002 reached `main` before this change was implemented | author, 2026-12-23 |
 
 ## Audio and Heuristics
 
-- **Component:** assembly rules L-01 to L-06 (heuristics, no audio).
+- **Component:** assembly rules L-01 to L-07 (heuristics, no audio).
 - **Version:** `LINT_VERSION = "1.0"` at the top of `songs/lint.py`, and the list of rules with their
   id. Changing a rule raises the version and is noted in the F0011 history.
 - **Evaluation:** each rule has one case that triggers it and one that does not (see `tasks.md`). The
@@ -192,10 +198,9 @@ Si suena embarrado → Sustain 65 y Bass del ampli en 6
 |---|---|---|
 | Block names change with the firmware | medium | store an optional `firmware` in the sheet; an unknown block is a warning, not an error |
 | Rules so strict that they annoy | low | warnings with `lint_ignore` and a reason |
-| Duplication with the F0002 catalog | medium | `songs/blocks.py` is temporary and is replaced when F0002 is complete |
 | Values set by ear that do not work on other gear | medium | the sheet says what gear it is for (`amp.model`, pickup); F0013 refines it with tonematch |
 
-**Dependencies:** none blocking. F0002 improves range validation.
+**Dependencies:** the F0002 catalog, already in `main`.
 
 ## Open Questions
 

@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0011](../../../docs/features/F0011-fichas-de-cancion.md).
+Feature record: [F0011](../../../../docs/features/F0011-fichas-de-cancion.md).
 
 ## Why
 
@@ -13,6 +13,7 @@ misplaced gate).
 
 - JSON sheet format with `song_version` (see `design.md`).
 - `songs/` module: model, reading and writing, shape validation and assembly rules (warnings).
+- Parameter names and values checked against the pedal catalog (F0002), also as warnings.
 - `tonematch song new | list | show | validate` commands.
 - Sheet template and six example sheets in `examples/songs/`, based on R0002.
 - Section in `README.md` with the steps to add a song.
@@ -32,8 +33,6 @@ misplaced gate).
 - A view for sheets in `tonematch serve`, next to the report.
 - Using the sheet as the starting point of `compare` and saving to it what is marked as "Aplicado"
   (F0013, reserved).
-- Validating the real ranges of each parameter with the catalog, when F0002 is complete. Until
-  then only known block names are validated.
 - Exporting the sheet to Markdown or PDF for printing.
 
 ## Capabilities
@@ -41,7 +40,7 @@ misplaced gate).
 ### New Capabilities
 
 - `song-sheets`: song sheet format and commands to create, list, show and validate it.
-- `song-sheet-checks`: assembly warnings (L-01 to L-06) about the chain and the amp.
+- `song-sheet-checks`: assembly warnings (L-01 to L-07) about the chain and the amp.
 
 ### Modified Capabilities
 
