@@ -14,8 +14,16 @@ from tonematch.advise.check import Advice, check_reply
 from tonematch.advise.client import Reply, send
 from tonematch.advise.request import AdviceError, AdviceRequest, build_request
 from tonematch.analysis.compare import ToneDiff, compare
-from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
-from tonematch.audio.io import AudioLoadError, load_audio
+from tonematch.analysis.features import (
+    PLAYED_MIN_DB,
+    PLAYED_OVER_NOISE_DB,
+    AnalysisError,
+    ToneProfile,
+    analyze,
+    frame_level_db,
+    played_part,
+)
+from tonematch.audio.io import DEFAULT_SAMPLE_RATE, AudioLoadError, load_audio, resample
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
@@ -44,6 +52,15 @@ class Segment:
     start_s: float | None = None
     end_s: float | None = None
 
+
+# Live mode (F0006). Values measured in the F0006 record.
+LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
+LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
+LIVE_QUIET_S = 2.0  # without playing, to measure the noise of the pedal before comparing
+LIVE_NOISE_RANGE_DB = 3.0  # noise varies less than this in that time, and strings more
+LIVE_LOW_PEAK_DB = -30.0  # it can be compared, but more gain gives a better measurement
+LIVE_RECENT_S = 4.0  # clipping is looked for since the previous update, so it follows the gain
+CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
 
 # Level of the separated guitar against the song. Lower means that there is no guitar and
 # only the leftovers of the model remain. Measured with htdemucs_6s (F0003): leftovers at -38 dB
@@ -94,6 +111,33 @@ class ComparisonResult:
     @property
     def reference(self) -> ToneProfile:
         return self.references[0]
+
+
+@dataclass(frozen=True)
+class Target:
+    """What to get close to, already analyzed: the references and the pedal patch."""
+
+    references: list[ToneProfile]
+    patch: list[PatchBlock] | None
+    song: SongStart | None
+
+    def after_a_change(self) -> Target:
+        """Return the target once a knob was moved: the patch has unknown values from then on."""
+        blocks = self.patch and [PatchBlock(b.effect) for b in self.patch]
+        return Target(self.references, blocks, None)
+
+
+@dataclass(frozen=True)
+class LiveUpdate:
+    """What is heard now. `comparison` is None until there is enough guitar.
+
+    `heard` is "guitar", "nothing", "low", "clipped" or "noisy" (something
+    was sounding while the noise was measured).
+    """
+
+    signal_s: float
+    heard: str
+    comparison: ComparisonResult | None
 
 
 def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfile:
@@ -172,6 +216,14 @@ def read_patch(text: str | None) -> list[PatchBlock] | None:
     return parse_patch(text, load_catalog()) if text and text.strip() else None
 
 
+def _start_blocks(patch: str | None, song: SongStart | None) -> list[PatchBlock] | None:
+    """Patch to start from: the text or the one of a sheet. Raises `ValueError` if both are given."""
+    blocks = read_patch(patch)
+    if song and blocks:
+        raise ValueError("Indica tu patch o una ficha, no las dos cosas.")
+    return song.blocks if song else blocks
+
+
 def _finish(
     mine: ToneProfile,
     refs: list[ToneProfile],
@@ -205,6 +257,79 @@ def compare_arrays(
     return _finish(
         analyze(mine, sample_rate), [analyze(r, sample_rate) for r in refs], calibration, learn
     )
+
+
+def load_target(
+    reference_paths: list[str | Path],
+    *,
+    segments: list[Segment],
+    patch: str | None = None,
+    song: SongStart | None = None,
+) -> Target:
+    """Analyze the references and read the patch, to compare with them once or many times.
+
+    `segments` has one range per reference. `patch` is the patch text (see `catalog/patch.py`)
+    and `song` the patch of a sheet (see `song_start`); only one of them can be given.
+    """
+    if not reference_paths:
+        raise ValueError("Se necesita al menos una referencia.")
+    if len(segments) != len(reference_paths):
+        raise ValueError("Se necesita un tramo por referencia.")
+    # Before the analysis: a typo fails right away.
+    blocks = _start_blocks(patch, song)
+    refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
+    return Target(refs, blocks, song)
+
+
+def compare_live(
+    quiet: np.ndarray,
+    played: np.ndarray,
+    sample_rate: int,
+    target: Target,
+    calibration: Calibration | None = None,
+    *,
+    any_noise: bool = False,
+) -> LiveUpdate:
+    """Compare the last seconds played with the target.
+
+    `quiet` was recorded without playing, with the pedal as it is now, and `played` afterwards.
+    Both have one row per channel, in [-1, 1]. `any_noise` accepts a noise that varies like
+    strings, for rooms and pedals that always sound like that.
+    """
+    noise = np.array([np.percentile(frame_level_db(c), [5, 95]) for c in quiet])
+    noise_db = np.maximum(noise[:, 1], PLAYED_MIN_DB)
+    varies = (noise[:, 1] > PLAYED_MIN_DB) & (np.ptp(noise, axis=1) > LIVE_NOISE_RANGE_DB)
+    if varies.any() and not any_noise:
+        return LiveUpdate(0.0, "noisy", None)
+    if not played.shape[1]:
+        return LiveUpdate(0.0, "nothing", None)
+    # The guitar is in the loudest channel among those that rise above their noise.
+    level = np.array([np.percentile(frame_level_db(c), 95) for c in played])
+    rises = level > noise_db + PLAYED_OVER_NOISE_DB
+    best = int(np.argmax(np.where(rises, level, level - 1000)))
+    samples = played[best]
+    clipped = np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL
+    y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]
+    part, signal_s = played_part(y, DEFAULT_SAMPLE_RATE, noise_db[best])
+    if clipped:
+        heard = "clipped"
+    elif not signal_s:
+        heard = "nothing"
+    elif np.abs(part).max() < _amplitude(LIVE_LOW_PEAK_DB):
+        heard = "low"
+    else:
+        heard = "guitar"
+    if signal_s < LIVE_NEEDED_S:
+        return LiveUpdate(signal_s, heard, None)
+    result = _finish(
+        analyze(part, DEFAULT_SAMPLE_RATE), target.references, calibration, None, target.patch
+    )
+    result.song = target.song
+    return LiveUpdate(signal_s, heard, result)
+
+
+def _amplitude(db: float) -> float:
+    return 10 ** (db / 20)
 
 
 def run_comparison(
@@ -245,11 +370,7 @@ def run_comparison(
     if len(segments) != len(reference_paths):
         raise ValueError("Se necesita un tramo por referencia.")
     # Before the analysis: a typo fails right away.
-    blocks = read_patch(patch)
-    if song:
-        if blocks:
-            raise ValueError("Indica tu patch o una ficha, no las dos cosas.")
-        blocks = song.blocks
+    blocks = _start_blocks(patch, song)
     # Separating takes minutes, so everything that can fail quickly goes first.
     mix_levels = [_mix_level_db(p, mix_segment) for p in mix_paths]
     mine = profile_file(mine_path, mine_segment)

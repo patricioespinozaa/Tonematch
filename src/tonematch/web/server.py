@@ -1,7 +1,9 @@
 """Local web server for tonematch (F0007).
 
 Standard library only: serves the static interface and exposes `POST /api/compare`, and
-`GET /api/songs` and `POST /api/songs/apply` for the song sheets (F0013). It listens only on 127.0.0.1: it is a personal tool, not a public service.
+`GET /api/songs` and `POST /api/songs/apply` for the song sheets (F0013), and
+`POST /api/live/start` and `POST /api/live/update` for the live mode (F0006). It listens only
+on 127.0.0.1: it is a personal tool, not a public service.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
 
 from tonematch import __version__
 from tonematch.analysis.features import AnalysisError
@@ -28,7 +31,8 @@ from tonematch.catalog.patch import PatchError
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_dict
-from tonematch.service import LearnInput, Segment, run_comparison
+from tonematch.service import LearnInput, Segment, load_target, run_comparison
+from tonematch.web.live import MAX_BODY_BYTES, LiveError, LiveSessions, SessionLost
 from tonematch.web.songs import SONG_ERRORS, apply_payload, songs_payload, start_from
 
 DEFAULT_HOST = "127.0.0.1"
@@ -46,6 +50,8 @@ STATIC_FILES = {
     "/js/history.js": "js/history.js",
     "/js/iterations.js": "js/iterations.js",
     "/js/listen.js": "js/listen.js",
+    "/js/live.js": "js/live.js",
+    "/js/live-worklet.js": "js/live-worklet.js",
     "/js/player.js": "js/player.js",
     "/js/range.js": "js/range.js",
     "/js/practice/file.js": "js/practice/file.js",
@@ -58,6 +64,7 @@ STATIC_FILES = {
     "/js/report.js": "js/report.js",
     "/js/songs.js": "js/songs.js",
     "/js/state.js": "js/state.js",
+    "/js/target.js": "js/target.js",
     "/js/upload.js": "js/upload.js",
 }
 
@@ -181,8 +188,53 @@ def parse_learn(raw: str | None, n_bands: int = 20) -> LearnInput | None:
     return LearnInput(curve, applied, other)
 
 
+USER_ERRORS = (BadRequest, AudioLoadError, AnalysisError, PatchError, LiveError, *SONG_ERRORS)
+POST_PATHS = ("/api/compare", "/api/songs/apply", "/api/live/start", "/api/live/update")
+
 _calibration_lock = threading.Lock()
 _songs_lock = threading.Lock()
+
+
+def _write_references(
+    fields: dict[str, str], files: list[tuple[str, str, bytes]], tmp: Path
+) -> tuple[list[str], list[Path], list[Segment]]:
+    """Save the uploaded references in `tmp`. Return their names, paths and ranges."""
+    refs = [f for f in files if f[0] == "reference"]
+    # There is one range for each file sent, also for the empty ones, which are ignored.
+    ranges = parse_ref_segments(fields.get("ref_segments"), [f[1] for f in refs])
+    if ranges is None:
+        ranges = [_segment(fields, "ref_start", "ref_end")] * len(refs)
+    used = [(f, r) for f, r in zip(refs, ranges, strict=True) if f[2]]
+    if not used:
+        raise BadRequest("Falta al menos una referencia.")
+    names, paths = [], []
+    for i, ((_, filename, data), _) in enumerate(used):
+        name = _safe_name(filename, f"referencia_{i + 1}.wav")
+        path = tmp / f"ref{i}__{name}"
+        path.write_bytes(data)
+        names.append(name)
+        paths.append(path)
+    return names, paths, [r for _, r in used]
+
+
+def start_live(
+    content_type: str, body: bytes, sessions: LiveSessions, songs_folder: Path | None = None
+) -> dict:
+    """Analyze the references once and open a live session with them."""
+    fields, files = parse_multipart(content_type, body)
+    song = start_from(fields, songs_folder)
+    tmp = Path(tempfile.mkdtemp(prefix="tonematch-"))
+    try:
+        names, paths, segments = _write_references(fields, files, tmp)
+        target = load_target(
+            paths,
+            segments=segments,
+            patch=None if song else fields.get("patch"),
+            song=song,
+        )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return sessions.start(target, names)
 
 
 def compare_upload(
@@ -195,16 +247,8 @@ def compare_upload(
     fields, files = parse_multipart(content_type, body)
     learn = parse_learn(fields.get("learn"))
     mine_files = [f for f in files if f[0] == "mine" and f[2]]
-    all_refs = [f for f in files if f[0] == "reference"]
-    # There is one range for each file sent, also for the empty ones, which are ignored.
-    ref_segments = parse_ref_segments(fields.get("ref_segments"), [f[1] for f in all_refs])
-    if ref_segments is not None:
-        ref_segments = [s for s, f in zip(ref_segments, all_refs, strict=True) if f[2]]
-    ref_files = [f for f in all_refs if f[2]]
     if not mine_files:
         raise BadRequest("Falta tu grabación.")
-    if not ref_files:
-        raise BadRequest("Falta al menos una referencia.")
     song = start_from(fields, songs_folder)
 
     tmp = Path(tempfile.mkdtemp(prefix="tonematch-"))
@@ -213,21 +257,13 @@ def compare_upload(
         mine_path = tmp / f"mine__{mine_name}"
         mine_path.write_bytes(mine_files[0][2])
 
-        ref_names, ref_paths = [], []
-        for i, (_, filename, data) in enumerate(ref_files):
-            name = _safe_name(filename, f"referencia_{i + 1}.wav")
-            path = tmp / f"ref{i}__{name}"
-            path.write_bytes(data)
-            ref_names.append(name)
-            ref_paths.append(path)
-
+        ref_names, ref_paths, ref_segments = _write_references(fields, files, tmp)
         with _calibration_lock:
             calibration = Calibration.load(calibration_path, profile=profile)
             result = run_comparison(
                 mine_path,
                 ref_paths,
                 mine_segment=_segment(fields, "start", "end"),
-                reference_segment=_segment(fields, "ref_start", "ref_end"),
                 reference_segments=ref_segments,
                 calibration=calibration,
                 learn=learn,
@@ -307,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]
-        if path not in ("/api/compare", "/api/songs/apply"):
+        if path not in POST_PATHS:
             return self._json(HTTPStatus.NOT_FOUND, {"detail": "No encontrado."})
         if not self._is_local():  # before reading the body, which can be large
             return self._forbidden()
@@ -317,6 +353,9 @@ class Handler(BaseHTTPRequestHandler):
             length = 0
         if length <= 0:
             return self._json(HTTPStatus.BAD_REQUEST, {"detail": "No se recibieron archivos."})
+        if path == "/api/live/update" and length > MAX_BODY_BYTES:
+            detail = "Llegó demasiado audio de una vez."
+            return self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"detail": detail})
         if length > MAX_UPLOAD_BYTES:
             return self._json(
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
@@ -326,14 +365,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/songs/apply":
             return self._songs(lambda: apply_payload(body, self.server.songs_folder))
         try:
-            report = compare_upload(
-                self.headers.get("Content-Type", ""),
-                body,
-                getattr(self.server, "calibration_path", None),
-                getattr(self.server, "profile", "default"),
-                self.server.songs_folder,
-            )
-        except (BadRequest, AudioLoadError, AnalysisError, PatchError, *SONG_ERRORS) as exc:
+            answer = self._analyze(path, body)
+        except SessionLost as exc:
+            return self._json(HTTPStatus.NOT_FOUND, {"detail": str(exc)})
+        except USER_ERRORS as exc:
             # Remove the internal prefix of the temporary files from the message.
             detail = re.sub(r"\b(mine|ref\d+)__", "", str(exc))
             return self._json(HTTPStatus.BAD_REQUEST, {"detail": detail})
@@ -343,7 +378,21 @@ class Handler(BaseHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 {"detail": "Error inesperado al analizar. Revisa la consola."},
             )
-        self._json(HTTPStatus.OK, report)
+        self._json(HTTPStatus.OK, answer)
+
+    def _analyze(self, path: str, body: bytes) -> dict:
+        """Answer the requests that carry audio."""
+        server, content_type = self.server, self.headers.get("Content-Type", "")
+        if path == "/api/live/start":
+            return start_live(content_type, body, server.live, server.songs_folder)
+        if path == "/api/live/update":
+            with _calibration_lock:
+                calibration = Calibration.load(server.calibration_path, profile=server.profile)
+            query = dict(parse_qsl(urlsplit(self.path).query))
+            return server.live.update(query, body, calibration)
+        return compare_upload(
+            content_type, body, server.calibration_path, server.profile, server.songs_folder
+        )
 
 
 def make_server(
@@ -356,6 +405,7 @@ def make_server(
     server = ThreadingHTTPServer((host, port), Handler)
     server.calibration_path = calibration_path  # None = ~/.tonematch/calibration.json
     server.profile = profile
+    server.live = LiveSessions()
     server.songs_folder = songs_folder  # None = TONEMATCH_SONGS_DIR or ~/.tonematch/songs
     return server
 

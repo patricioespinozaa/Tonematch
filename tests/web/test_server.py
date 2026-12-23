@@ -59,10 +59,10 @@ def _multipart(fields: dict, files: list[tuple[str, str, bytes]]) -> tuple[bytes
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
-def _post(base_url, fields, files):
+def _post(base_url, fields, files, path="/api/compare"):
     body, ctype = _multipart(fields, files)
     req = urllib.request.Request(
-        f"{base_url}/api/compare", data=body, method="POST", headers={"Content-Type": ctype}
+        f"{base_url}{path}", data=body, method="POST", headers={"Content-Type": ctype}
     )
     try:
         with urllib.request.urlopen(req) as res:

@@ -1,9 +1,19 @@
 /* View 2, "Informe": show the JSON report. It does not compute measurements. */
 import { $, el, svg, ICON_DOWN, ICON_UP } from "./dom.js";
 import { clamp01, nf0, nf1, nf2, pct, signed, stem } from "./format.js";
-import { persistApplied } from "./history.js";
+import { persistApplied, saveTake } from "./history.js";
 import { initSongSave, renderSongSave, resetSongSave } from "./songs.js";
 import { BANDS, state } from "./state.js";
+
+/* Show a comparison just made and keep it as a take. `song` is the sheet it started from. */
+export function openReport(report, song, learnable = true) {
+  state.report = report;
+  state.applied = new Set();
+  state.song = song;
+  state.takeId = saveTake(report, learnable);
+  renderReport();
+  location.hash = "#informe";
+}
 
 export function renderReport() {
   const r = state.report;
@@ -18,10 +28,7 @@ export function renderReport() {
       refs.length > 1 ? `Referencia (mediana de ${refs.length}): ` : "Referencia: ",
       el("span", { class: "mono" }, refs.join(", "))));
 
-  $("#warnings").replaceChildren(...(r.warnings || []).map((w) =>
-    el("div", { class: "card card--warn", role: "status" },
-      el("span", { class: "warn__icon" }, svg('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>', 20)),
-      el("p", {}, w))));
+  renderWarnings($("#warnings"), r);
 
   const s = r.summary;
   const distance = s.distance_db ?? s.mean_abs_db;
@@ -35,7 +42,8 @@ export function renderReport() {
   resetSongSave();
   if (r.curve) renderCurve(r.curve);
   $("#curve-section").hidden = !r.curve;
-  renderDiverging(r.diff.band_db, s.band_thresholds_db || {}, s.band_threshold_db);
+  $("#bands-caption").textContent = "referencia − tú, en dB · la zona sombreada es la incertidumbre de cada banda: dentro de ella no hace falta cambiar nada";
+  renderDiverging($("#diverging"), r);
   renderProfile(r.mine.band_levels_db, r.reference.band_levels_db);
   renderMeters(r);
   renderEffects(r.effects);
@@ -49,26 +57,38 @@ export function renderReport() {
     : "Escalas por defecto (1,5 dB cada 10 puntos). Marca \"Aplicado\" en las perillas que muevas: la próxima toma ajusta la calibración a tu equipo.";
 }
 
-function kpi(label, value, text = false) {
+export function renderWarnings(node, r) {
+  node.replaceChildren(...(r.warnings || []).map((w) =>
+    el("div", { class: "card card--warn", role: "status" },
+      el("span", { class: "warn__icon" }, svg('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>', 20)),
+      el("p", {}, w))));
+}
+
+export function kpi(label, value, text = false) {
   return el("div", { class: "kpi" },
     el("div", { class: "kpi__label" }, label),
     el("div", { class: text ? "kpi__value kpi__value--text" : "kpi__value" }, value));
+}
+
+/* What to move, how much and how sure it is. */
+export function changeTitle(sg) {
+  const up = sg.action === "subir";
+  const amount = sg.knob_delta ? `${sg.action} ~${sg.knob_delta} puntos` : (sg.value ? `${sg.action} · ${sg.value}` : sg.action);
+  return el("div", { class: "sugg__title" },
+    el("span", { class: "sugg__control" }, sg.control),
+    el("span", { class: `chip ${up ? "chip--up" : "chip--down"}` }, svg(up ? ICON_UP : ICON_DOWN, 14), amount),
+    sg.confidence ? el("span", { class: `conf conf--${sg.confidence}` }, `confianza ${sg.confidence}`) : null);
 }
 
 function renderSuggestions(list) {
   $("#suggestions-section").hidden = list.length === 0;
   $("#no-changes").hidden = list.length > 0;
   $("#suggestions").replaceChildren(...list.map((sg, i) => {
-    const up = sg.action === "subir";
-    const amount = sg.knob_delta ? `${sg.action} ~${sg.knob_delta} puntos` : (sg.value ? `${sg.action} · ${sg.value}` : sg.action);
     const li = el("li", { class: `sugg${i === 0 ? " sugg--first" : ""}${state.applied.has(i) ? " is-applied" : ""}` },
       el("span", { class: "sugg__num" }, String(sg.priority)),
       el("div", { class: "sugg__body" },
         el("div", { class: "sugg__main" },
-          el("div", { class: "sugg__title" },
-            el("span", { class: "sugg__control" }, sg.control),
-            el("span", { class: `chip ${up ? "chip--up" : "chip--down"}` }, svg(up ? ICON_UP : ICON_DOWN, 14), amount),
-            sg.confidence ? el("span", { class: `conf conf--${sg.confidence}` }, `confianza ${sg.confidence}`) : null),
+          changeTitle(sg),
           sg.device ? el("p", { class: "sugg__device" }, el("span", { class: "muted" }, "En el pedal: "), sg.device.text) : null,
           el("p", { class: "sugg__reason" }, sg.reason)),
         el("label", { class: "check" },
@@ -127,12 +147,14 @@ function renderCurve(c) {
   $("#curve").replaceChildren(svgEl);
 }
 
-function renderDiverging(bandDb, thresholds, fallback) {
+/* Difference per band, drawn in `node`. */
+export function renderDiverging(node, r) {
+  const bandDb = r.diff.band_db;
+  const thresholds = r.summary.band_thresholds_db || {}, fallback = r.summary.band_threshold_db;
   const values = BANDS.map((b) => bandDb[b.key]);
   const maxAbs = Math.max(8, Math.ceil(Math.max(...values.map(Math.abs)) / 4) * 4);
   const half = maxAbs / 2;
   const th = (k) => thresholds[k] ?? fallback ?? 2;
-  $("#bands-caption").textContent = "referencia − tú, en dB · la zona sombreada es la incertidumbre de cada banda: dentro de ella no hace falta cambiar nada";
 
   const rows = BANDS.map((b) => {
     const v = bandDb[b.key];
@@ -150,7 +172,6 @@ function renderDiverging(bandDb, thresholds, fallback) {
       el("span", { class: `dv-value${out ? "" : " is-in"}` }, signed(v)));
   });
 
-  const node = $("#diverging");
   node.setAttribute("aria-label", "Diferencia por banda: " + BANDS.map((b) => `${b.name} ${signed(bandDb[b.key])} dB`).join(", "));
   node.replaceChildren(
     el("div", { class: "dv-row" }, el("span", { class: "dv-spacer" }),

@@ -1,9 +1,15 @@
+import functools
+
 import numpy as np
 import pytest
 import soundfile as sf
 from scipy.io import wavfile
+from scipy.signal import butter, lfilter
 
-from tonematch.audio.io import AudioLoadError
+from tonematch.analysis.features import analyze
+from tonematch.audio.io import AudioLoadError, resample
+from tonematch.catalog.loader import load_catalog
+from tonematch.catalog.patch import PatchBlock
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
@@ -11,9 +17,13 @@ from tonematch.report import REPORT_VERSION, to_dict, to_markdown
 from tonematch.separation import demucs
 from tonematch.separation.stem import SeparationError, Stem
 from tonematch.service import (
+    LIVE_WINDOW_S,
     LearnInput,
     Segment,
+    SongStart,
+    Target,
     compare_arrays,
+    compare_live,
     export_guitar,
     run_comparison,
 )
@@ -104,6 +114,127 @@ def test_report_includes_device(tmp_path):
     assert first["device"]["block"] == "MS 800" and change["param"] == "MID"
     assert change["to"] == 50 + first["knob_delta"] == 50 + first["device"]["learn_points"]
     assert "En el pedal: MS 800 · Middle: 50 → " in to_markdown(result, sources)
+
+
+@functools.cache
+def _live_target():
+    ref = analyze(performance("riff", seed=2, seconds=12), SR)
+    return Target([ref], None, None)
+
+
+def _hum(seconds, level=0.01, seed=0):
+    t = np.arange(int(seconds * SR)) / SR
+    hiss = np.random.default_rng(seed).normal(0, level / 5, len(t))
+    return level * np.sin(2 * np.pi * 50 * t) + lfilter(*butter(2, [80, 3000], "band", fs=SR), hiss)
+
+
+def _live(played, noise=0.0, rate=SR):
+    quiet = resample(_hum(2, noise, seed=9), SR, rate)
+    return compare_live(quiet[None], np.atleast_2d(played), rate, _live_target())
+
+
+def _guitar(seconds, peak=0.5, pattern="riff", drive_db=0):
+    y = performance(pattern, seed=1, seconds=seconds)
+    y = Amp(drive_db=drive_db)(y) if drive_db else y
+    return peak * y / np.abs(y).max()
+
+
+@pytest.mark.parametrize("level", [1e-4, 0.005, 0.02])
+def test_live_ignores_hum_without_guitar(level):
+    hum = _hum(20, level)
+    hum[10 * SR] += 0.3  # touching the strings does not turn the hum into guitar
+    update = _live(hum, level)
+    assert update.signal_s < 0.5
+    assert update.comparison is None
+
+
+@pytest.mark.parametrize("level", [0.0, 0.005, 0.02])
+def test_live_pause_of_any_length_never_counts_as_guitar(level):
+    guitar = _guitar(8.5)
+    for pause_s in (1, 6, 11, 14, 18, 18.6, 19, 19.4):
+        update = _live(np.concatenate([guitar, _hum(pause_s, level)]), level)
+        assert update.signal_s < 10, pause_s
+        # While there is enough guitar the result stays; later there is none.
+        assert (update.comparison is not None) == (pause_s <= 11), pause_s
+
+
+def test_live_hum_does_not_count_between_short_phrases():
+    y = np.concatenate([np.concatenate([_guitar(0.5), _hum(1.2, 0.01)]) for _ in range(5)])
+    assert _live(y, 0.01).signal_s < 6
+
+
+@pytest.mark.parametrize(("pattern", "drive_db"), [("riff", 24), ("chords", 24), ("chords", 40)])
+def test_live_hears_a_guitar_with_a_lot_of_gain(pattern, drive_db):
+    update = _live(_guitar(10, 0.5, pattern, drive_db), 0.01)
+    assert update.heard == "guitar"
+    assert update.comparison is not None
+
+
+@pytest.mark.parametrize("peak", [0.02, 0.5])
+def test_live_asks_to_measure_the_noise_again_if_somebody_plays(peak):
+    y = _guitar(12, peak)[None]
+    quiet, played = y[:, : 2 * SR], y[:, 2 * SR :]
+    update = compare_live(quiet, played, SR, _live_target())
+    assert (update.heard, update.comparison) == ("noisy", None)
+    # After some tries the measurement is accepted, because the room may always sound like that.
+    assert compare_live(quiet, played, SR, _live_target(), any_noise=True).heard != "noisy"
+
+
+def test_live_accepts_loud_hum():
+    guitar = _guitar(10, 0.8)
+    assert _live(guitar + _hum(20, 0.05)[: len(guitar)], 0.05).comparison is not None
+
+
+@pytest.mark.parametrize("guitar_channel", [0, 2])
+def test_live_finds_the_channel_with_the_guitar(guitar_channel):
+    guitar = _guitar(10)
+    n = len(guitar)
+    guitar = guitar + _hum(20, 0.01)[:n]
+    room = _hum(20, 0.001)  # a microphone that hears the amplifier from far away
+    played = [0.1 * guitar + room[:n], np.zeros(n)]
+    quiet = [room[-2 * SR :], np.zeros(2 * SR)]
+    played.insert(guitar_channel, guitar)
+    quiet.insert(guitar_channel, _hum(2, 0.01))
+    update = compare_live(np.array(quiet), np.array(played), SR, _live_target())
+    alone = compare_live(quiet[guitar_channel][None], guitar[None], SR, _live_target())
+    assert update.comparison.diff.curve_db == alone.comparison.diff.curve_db
+
+
+def test_live_without_sound():
+    assert _live(np.zeros(5 * SR)).heard == "nothing"
+    assert _live(np.zeros((1, 0))).heard == "nothing"
+    y = np.zeros(20 * SR)
+    y[-300:] = 0.5  # a note that has just started
+    assert _live(y).comparison is None
+
+
+def test_live_does_not_need_loud_guitar_but_says_it():
+    update = _live(_guitar(10, 0.02))
+    assert update.heard == "low"
+    assert update.comparison is not None
+
+
+def test_live_clipping_is_the_one_of_the_last_seconds():
+    y = _guitar(10)
+    y[SR] = 1.0
+    assert _live(y).heard == "guitar"
+    y[-SR] = 1.0
+    assert _live(y).heard == "clipped"
+    assert _live(np.clip(100 * y, -1, 1)).heard == "clipped"
+
+
+def test_live_uses_only_the_last_window_at_the_rate_of_the_browser():
+    update = _live(resample(_guitar(30), SR, 48_000), rate=48_000)
+    assert update.comparison.mine.duration_s == pytest.approx(LIVE_WINDOW_S, abs=1)
+
+
+def test_target_after_moving_a_knob_forgets_the_values():
+    patch = [PatchBlock(load_catalog().find_effect("MS 800"), {"MID": 40})]
+    song = SongStart("x.json", "X", "Y", "p", patch)
+    moved = Target([], patch, song).after_a_change()
+    assert [(b.effect.name, b.values) for b in moved.patch] == [("MS 800", {})]
+    assert moved.song is None
+    assert Target([], None, None).after_a_change().patch is None
 
 
 @pytest.fixture

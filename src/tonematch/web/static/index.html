@@ -20,6 +20,7 @@
       <a href="#subir" data-tab="subir">1 · Subir</a>
       <a href="#informe" data-tab="informe">2 · Informe</a>
       <a href="#iteraciones" data-tab="iteraciones">3 · Iteraciones</a>
+      <a href="#vivo" data-tab="vivo">En vivo</a>
       <a href="#practicar" data-tab="practicar">Practicar</a>
     </div>
   </nav>
@@ -137,6 +138,7 @@
         </ul>
         <div class="action-bar__cta">
           <span class="muted small" id="missing" aria-live="polite"></span>
+          <a class="btn btn--ghost" href="#vivo">Tocar en vivo</a>
           <button type="submit" class="btn btn--primary" id="btn-compare" disabled>
             Comparar
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -249,6 +251,74 @@
       <a href="#iteraciones" class="link-arrow">Ver cómo evolucionó entre tomas
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <section id="view-vivo" class="view" aria-labelledby="h-vivo" hidden>
+    <div class="intro">
+      <h1 id="h-vivo">Compara mientras tocas</h1>
+      <p class="lead muted">Conecta la guitarra a tu interfaz de audio, toca el pasaje y mueve las perillas. Verás si te acercas.</p>
+    </div>
+
+    <div class="stack-lg">
+      <div id="live-empty" class="card empty">
+        <h2 class="h2">Falta una referencia</h2>
+        <p class="muted">Elige en Subir la guitarra de la canción. También se usan de ahí el fragmento y tu patch.</p>
+        <a class="btn btn--primary" href="#subir">Elegir una referencia</a>
+      </div>
+
+      <section id="live-panel" class="card stack" aria-labelledby="h-entrada" hidden>
+        <div class="stack-xs">
+          <h2 id="h-entrada" class="h2">Tu guitarra</h2>
+          <p class="muted small ellipsis"><span class="swatch swatch--ref"></span> Referencia: <span class="mono" id="live-refs"></span></p>
+        </div>
+        <label class="field" id="live-input-field" hidden>Entrada de audio
+          <select id="live-input"></select>
+        </label>
+        <div id="live-listening" class="stack-sm" hidden>
+          <p id="live-status" role="status"></p>
+          <div class="bar"><div class="bar__fill" id="live-progress"></div></div>
+          <p class="muted small">Cuando muevas una perilla, presiona "Cambié una perilla", espera dos segundos sin tocar y vuelve a tocar el pasaje.</p>
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="btn btn--primary" id="btn-live-start">Empezar a escuchar</button>
+          <button type="button" class="btn btn--primary" id="btn-live-restart" hidden>Cambié una perilla</button>
+          <button type="button" class="btn btn--ghost" id="btn-live-noise" hidden>Medir el ruido otra vez</button>
+          <button type="button" class="btn btn--ghost" id="btn-live-stop" hidden>Dejar de escuchar</button>
+        </div>
+        <div id="live-patch" class="stack-sm" hidden>
+          <p class="muted small">Moviste una perilla, así que los cambios no parten de los valores de tu patch.</p>
+          <div><button type="button" class="btn btn--ghost" id="btn-live-patch">El pedal está como en el patch</button></div>
+        </div>
+        <p class="muted small" id="live-help">El navegador pedirá permiso para usar la entrada de audio. El sonido se analiza en tu computador y no se guarda.</p>
+      </section>
+
+      <div id="live-error" class="card card--error" role="alert" hidden>
+        <h2 class="h2">No se pudo escuchar</h2>
+        <p class="error-text" id="live-error-text"></p>
+      </div>
+
+      <div id="live-result" class="stack-lg" hidden>
+        <div id="live-warnings" class="stack-sm"></div>
+        <div class="stack-sm">
+          <div class="kpis" id="live-kpis"></div>
+          <p class="muted small">Menos de 1 dB de diferencia puede deberse a cómo tocaste, no a la perilla.</p>
+        </div>
+        <section class="card stack" aria-labelledby="h-ahora">
+          <div class="section-head">
+            <h2 id="h-ahora" class="h2">Qué cambiar ahora</h2>
+            <button type="button" class="btn btn--ghost" id="btn-live-report">Ver informe completo</button>
+          </div>
+          <ol class="live-changes" id="live-changes"></ol>
+          <p class="muted small" id="live-moved" hidden>Los cambios se cuentan desde donde están ahora las perillas.</p>
+          <p id="live-none" hidden>No hay nada que cambiar con las perillas.</p>
+        </section>
+        <section class="card stack" aria-labelledby="h-bandas-vivo">
+          <h2 id="h-bandas-vivo" class="h2">Diferencia por banda</h2>
+          <div id="live-bands" class="diverging" role="img"></div>
+        </section>
+      </div>
     </div>
   </section>
 

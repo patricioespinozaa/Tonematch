@@ -61,8 +61,9 @@ there and to this table.
 | `cli.py` | analyze, separate, compare, calibrate, catalog, song, advise, tab, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`, `ref_segments`), static files | analyze; listen outside 127.0.0.1 |
 | `web/songs.py` | `GET /api/songs` and `POST /api/songs/apply`: sheets by name, never by path (F0013) | change a sheet without `service.py` |
+| `web/live.py` | sessions of the live mode: measurements of the references and one update after another (F0006) | keep audio |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute audio measurements; the waveform and the playback volume serve to choose and to listen, and are never a result |
-| `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`, `songs.js`). `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js`, which opens the report |
+| `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`, `songs.js`, `target.js`). `live.js` listens through `live-worklet.js`, which runs in the audio thread. `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js` and `live.js`, which open the report |
 | `web/static/js/practice/` | the practice view: `file.js` opens the tab, `schema.js` validates it, `song.js` says what comes next and for how long, `player.js` sounds, `sheet.js` draws and `view.js` connects them | send the tab to the server; touch the DOM in `schema.js`, `song.js` or `player.js` |
 
 ## Decision flow (F0009)

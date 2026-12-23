@@ -54,6 +54,14 @@ def _read(path: Path) -> tuple[np.ndarray, int]:
     return data, int(sr)
 
 
+def resample(data: np.ndarray, sr: int, sample_rate: int = DEFAULT_SAMPLE_RATE) -> np.ndarray:
+    """Return mono samples at `sample_rate`."""
+    if sr == sample_rate or not len(data):
+        return data
+    g = gcd(sr, sample_rate)
+    return resample_poly(data, sample_rate // g, sr // g).astype(np.float32)
+
+
 def load_audio(
     path: str | Path,
     *,
@@ -75,10 +83,7 @@ def load_audio(
         end = int(end_s * sr) if end_s is not None else len(data)
         data = data[start:end]
 
-    if sr != sample_rate and len(data):
-        g = gcd(sr, sample_rate)
-        data = resample_poly(data, sample_rate // g, sr // g).astype(np.float32)
-
+    data = resample(data, sr, sample_rate)
     if len(data) < sample_rate // 2:
         raise AudioLoadError(f"{path.name}: el fragmento dura menos de 0,5 s.")
 
