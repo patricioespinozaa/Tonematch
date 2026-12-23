@@ -2,11 +2,21 @@ import numpy as np
 import pytest
 from scipy.io import wavfile
 
+from tonematch.analysis.features import analyze
+from tonematch.audio.io import resample
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
 from tonematch.report import REPORT_VERSION, to_dict, to_markdown
-from tonematch.service import LearnInput, Segment, compare_arrays, run_comparison
+from tonematch.service import (
+    LIVE_WINDOW_S,
+    LearnInput,
+    Segment,
+    Target,
+    compare_arrays,
+    compare_live,
+    run_comparison,
+)
 
 
 def test_run_comparison_with_files_and_segment(tmp_path):
@@ -94,3 +104,30 @@ def test_report_includes_device(tmp_path):
     assert first["device"]["block"] == "MS 800" and change["param"] == "MID"
     assert change["to"] == 50 + first["knob_delta"] == 50 + first["device"]["learn_points"]
     assert "En el pedal: MS 800 · Middle: 50 → " in to_markdown(result, sources)
+
+
+def _live_target():
+    ref = analyze(performance("riff", seed=2, seconds=12), SR)
+    return Target([ref], None, None)
+
+
+def test_live_ignores_the_noise_of_the_interface():
+    noise = np.random.default_rng(0).normal(0, 1e-4, 12 * SR)
+    update = compare_live(noise, SR, _live_target())
+    assert update.signal_s == 0
+    assert update.comparison is None
+
+
+def test_live_uses_only_the_last_window():
+    y = performance("riff", seed=1, seconds=12)
+    old = np.random.default_rng(0).normal(0, 0.2, 15 * SR)
+    # 12 s of guitar after noise that is out of the window except for its last 8 s.
+    update = compare_live(np.concatenate([old, y]), SR, _live_target())
+    assert update.comparison.mine.duration_s == pytest.approx(LIVE_WINDOW_S, abs=0.01)
+
+
+def test_live_accepts_the_rate_of_the_browser_and_reports_clipping():
+    y = resample(performance("riff", seed=1, seconds=12), SR, 48_000)
+    update = compare_live(y / np.abs(y).max(), 48_000, _live_target())
+    assert update.clipped
+    assert update.comparison.mine.duration_s == pytest.approx(12, abs=0.01)

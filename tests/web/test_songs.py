@@ -33,7 +33,7 @@ def base_url(tmp_path, folder):
 
 
 def call(url, data=None, headers=None):
-    body = None if data is None else json.dumps(data).encode()
+    body = json.dumps(data).encode() if isinstance(data, (dict, list)) else data
     request = urllib.request.Request(url, data=body, headers=headers or {})
     try:
         with urllib.request.urlopen(request) as res:

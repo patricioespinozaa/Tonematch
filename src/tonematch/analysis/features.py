@@ -89,6 +89,14 @@ class ToneProfile:
         return d
 
 
+def active_seconds(samples: np.ndarray, sample_rate: int) -> float:
+    """Return how many seconds have sound: what is far below the loudest part does not count."""
+    if not np.any(samples):
+        return 0.0
+    active = active_mask(frame_rms(frame_signal(np.asarray(samples), N_FFT, HOP)))
+    return float(active.mean()) * len(samples) / sample_rate
+
+
 def analyze(samples: np.ndarray, sample_rate: int) -> ToneProfile:
     y = np.asarray(samples, dtype=np.float64)
     if y.ndim != 1:

@@ -2,6 +2,7 @@
    Entry point: starts each view and shows the one in the address bar. */
 import { $ } from "./js/dom.js";
 import { initIterations, renderIterations } from "./js/iterations.js";
+import { initLive, renderLive } from "./js/live.js";
 import { initReport } from "./js/report.js";
 import { initUpload } from "./js/upload.js";
 
@@ -9,6 +10,7 @@ import { initUpload } from "./js/upload.js";
 const VIEWS = {
   subir: { init: initUpload },
   informe: { init: initReport },
+  vivo: { init: initLive, onShow: renderLive },
   iteraciones: { init: initIterations, onShow: renderIterations },
 };
 const DEFAULT_VIEW = "subir";

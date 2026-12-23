@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -9,8 +10,8 @@ from typing import Any
 import numpy as np
 
 from tonematch.analysis.compare import ToneDiff, compare
-from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
-from tonematch.audio.io import load_audio
+from tonematch.analysis.features import AnalysisError, ToneProfile, active_seconds, analyze
+from tonematch.audio.io import DEFAULT_SAMPLE_RATE, load_audio, resample
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
@@ -34,6 +35,12 @@ class Segment:
     start_s: float | None = None
     end_s: float | None = None
 
+
+# Live mode (F0006). Values measured in the F0006 record.
+LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
+LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
+LIVE_MIN_PEAK_DB = -50.0  # below this, the input is noise from the interface
+CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
 
 FULL_SEGMENT = Segment()  # no trimming: the whole file
 
@@ -78,6 +85,25 @@ class ComparisonResult:
     @property
     def reference(self) -> ToneProfile:
         return self.references[0]
+
+
+@dataclass(frozen=True)
+class Target:
+    """What to get close to, already analyzed: the references and the pedal patch."""
+
+    references: list[ToneProfile]
+    patch: list[PatchBlock] | None
+    song: SongStart | None
+
+
+@dataclass(frozen=True)
+class LiveUpdate:
+    """What is heard now. `comparison` is None until there is enough guitar."""
+
+    signal_s: float
+    peak_db: float | None  # None: digital silence
+    clipped: bool
+    comparison: ComparisonResult | None
 
 
 def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfile:
@@ -128,6 +154,55 @@ def compare_arrays(
     )
 
 
+def load_target(
+    reference_paths: list[str | Path],
+    *,
+    segments: list[Segment],
+    patch: str | None = None,
+    song: SongStart | None = None,
+) -> Target:
+    """Analyze the references and read the patch, to compare with them once or many times.
+
+    `segments` has one range per reference. `patch` is the patch text (see `catalog/patch.py`)
+    and `song` the patch of a sheet (see `song_start`); only one of them can be given.
+    """
+    if not reference_paths:
+        raise ValueError("Se necesita al menos una referencia.")
+    if len(segments) != len(reference_paths):
+        raise ValueError("Se necesita un tramo por referencia.")
+    # Before the analysis: a typo fails right away.
+    blocks = read_patch(patch)
+    if song:
+        if blocks:
+            raise ValueError("Indica tu patch o una ficha, no las dos cosas.")
+        blocks = song.blocks
+    refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
+    return Target(refs, blocks, song)
+
+
+def compare_live(
+    samples: np.ndarray,
+    sample_rate: int,
+    target: Target,
+    calibration: Calibration | None = None,
+) -> LiveUpdate:
+    """Compare the last seconds played with the target. `samples` is mono in [-1, 1]."""
+    peak = float(np.abs(samples).max()) if len(samples) else 0.0
+    peak_db = 20 * math.log10(peak) if peak > 0 else None
+    clipped = peak >= CLIP_LEVEL
+    if peak_db is None or peak_db < LIVE_MIN_PEAK_DB:
+        return LiveUpdate(0.0, peak_db, clipped, None)
+    y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]
+    signal_s = active_seconds(y, DEFAULT_SAMPLE_RATE)
+    if signal_s < LIVE_NEEDED_S:
+        return LiveUpdate(signal_s, peak_db, clipped, None)
+    result = _finish(
+        analyze(y, DEFAULT_SAMPLE_RATE), target.references, calibration, None, target.patch
+    )
+    result.song = target.song
+    return LiveUpdate(signal_s, peak_db, clipped, result)
+
+
 def run_comparison(
     mine_path: str | Path,
     reference_paths: list[str | Path],
@@ -145,28 +220,14 @@ def run_comparison(
     `reference_segment` applies to every reference. `reference_segments` gives one range per
     reference, in the same order, and takes priority; it raises `ValueError` if the counts differ.
 
-    `patch` is the patch text (see `catalog/patch.py`) and `song` the patch of a sheet (see
-    `song_start`); only one of them can be given. Raises `PatchError` if it cannot be
-    understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
+    `patch` and `song` are the ones of `load_target`. Raises `PatchError` if the patch cannot
+    be understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
-    if not reference_paths:
-        raise ValueError("Se necesita al menos una referencia.")
-    segments = (
-        [reference_segment] * len(reference_paths)
-        if reference_segments is None
-        else reference_segments
-    )
-    if len(segments) != len(reference_paths):
-        raise ValueError("Se necesita un tramo por referencia.")
-    # Before the analysis: a typo fails right away.
-    blocks = read_patch(patch)
-    if song:
-        if blocks:
-            raise ValueError("Indica tu patch o una ficha, no las dos cosas.")
-        blocks = song.blocks
+    if reference_segments is None:
+        reference_segments = [reference_segment] * len(reference_paths)
+    target = load_target(reference_paths, segments=reference_segments, patch=patch, song=song)
     mine = profile_file(mine_path, mine_segment)
-    refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
-    result = _finish(mine, refs, calibration, learn, blocks)
+    result = _finish(mine, target.references, calibration, learn, target.patch)
     result.song = song
     return result
 

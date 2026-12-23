@@ -20,6 +20,8 @@ Changes that a user of ToneMatch can notice. The format follows
 - Compare from a song sheet with `compare --song` or in the web interface, and save
   to it the changes you applied. `tonematch song apply` also saves the knobs of your
   amp. The previous sheet stays in a `.bak` file (F0013).
+- Live mode in the web interface: play and see how far you are from the reference and
+  which knob to move, without recording files (F0006).
 
 ### Changed
 

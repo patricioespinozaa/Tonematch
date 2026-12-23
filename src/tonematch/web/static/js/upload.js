@@ -1,13 +1,13 @@
 /* View 1, "Subir": choose the files and ask the server for the comparison. */
 import { $, el, svg, wireDrop, ICON_FILE, ICON_X } from "./dom.js";
 import { fileSize } from "./format.js";
+import { learnPayload } from "./history.js";
 import { initListen, rangeOf, renderListen } from "./listen.js";
-import { learnPayload, saveTake } from "./history.js";
-import { renderReport } from "./report.js";
-import { chosenSong, initSongPicker } from "./songs.js";
+import { openReport } from "./report.js";
+import { initSongPicker } from "./songs.js";
 import { state } from "./state.js";
+import { appendTarget, restorePatch } from "./target.js";
 
-const PATCH_KEY = "tonematch.patch.v1";
 const AUDIO_RE = /\.(wav|flac|ogg|mp3)$/i;
 
 function setMine(file) {
@@ -89,18 +89,10 @@ async function onSubmit(e) {
   hideError();
   const form = new FormData();
   form.append("mine", state.mine, state.mine.name);
-  for (const f of state.refs) form.append("reference", f, f.name);
   const { start, end } = rangeOf(state.mine);
   if (start !== null) form.append("start", start);
   if (end !== null) form.append("end", end);
-  form.append("ref_segments", JSON.stringify(state.refs.map((f) => [rangeOf(f).start, rangeOf(f).end])));
-  const patch = $("#in-patch").value.trim();
-  try { localStorage.setItem(PATCH_KEY, patch); } catch { /* no storage: it is just not remembered */ }
-  const song = chosenSong();
-  if (song) {
-    form.append("song", song.name);
-    form.append("song_patch", song.patch);
-  } else if (patch) form.append("patch", patch);
+  const song = appendTarget(form);
   const learn = learnPayload(state.refs.map((f) => f.name));
   if (learn) form.append("learn", learn);
   setProgress(true);
@@ -108,12 +100,7 @@ async function onSubmit(e) {
     const res = await fetch("/api/compare", { method: "POST", body: form });
     const data = await res.json().catch(() => ({ detail: "Respuesta inválida del servidor." }));
     if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
-    state.report = data;
-    state.applied = new Set();
-    state.song = song ? song.name : null;
-    state.takeId = saveTake(data);
-    renderReport();
-    location.hash = "#informe";
+    openReport(data, song);
   } catch (err) {
     showError(err.message === "Failed to fetch"
       ? "No hay conexión con tonematch. ¿Sigue abierta la terminal con `tonematch serve`?"
@@ -131,7 +118,7 @@ export function initUpload() {
   wireDrop($("#drop-ref"), addRefs);
   $("#form").addEventListener("submit", onSubmit);
   initListen();
-  try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* no storage */ }
+  restorePatch();
   initSongPicker();
   renderUpload();
 }
