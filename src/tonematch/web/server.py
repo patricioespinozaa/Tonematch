@@ -22,6 +22,7 @@ from pathlib import Path
 from tonematch import __version__
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
+from tonematch.catalog.patch import PatchError
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_dict
@@ -151,6 +152,7 @@ def compare_upload(
                 reference_segment=_segment(fields, "ref_start", "ref_end"),
                 calibration=calibration,
                 learn=learn,
+                patch=fields.get("patch"),
             )
             if result.learned:
                 calibration.save(calibration_path)
@@ -214,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                 getattr(self.server, "calibration_path", None),
                 getattr(self.server, "profile", "default"),
             )
-        except (BadRequest, AudioLoadError, AnalysisError) as exc:
+        except (BadRequest, AudioLoadError, AnalysisError, PatchError) as exc:
             # Quitar el prefijo interno de los archivos temporales del mensaje.
             detail = re.sub(r"\b(mine|ref\d+)__", "", str(exc))
             return self._json(HTTPStatus.BAD_REQUEST, {"detail": detail})

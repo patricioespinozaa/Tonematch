@@ -2,13 +2,13 @@
 
 | campo | valor |
 |---|---|
-| **Estado** | `en curso` |
+| **Estado** | `implementada` |
 | **Tipo** | feature |
 | **Autor** | p.bastian.2021@gmail.com |
 | **Revisor** | auto-revisión |
 | **Creado** | 2026-12-23 |
 | **Última actualización** | 2026-12-23 |
-| **Versión del documento** | 0.1 |
+| **Versión del documento** | 1.0 |
 | **Módulo** | catálogo · recomendaciones · CLI · web |
 | **Cambio OpenSpec** | N/A |
 | **Issue** | — |
@@ -254,12 +254,15 @@ ToneLib — autor.
 
 | # | tarea | requisito(s) | estimación | real |
 |---|---|---|---|---|
-| 1 | Catálogo JSON y carga con validación | R-01, R-02, R-03 | 0,5 d | |
-| 2 | Lectura del patch | R-04, R-05 | 0,25 d | |
-| 3 | `recommend/device.py` | R-06 a R-12 | 0,5 d | |
-| 4 | Servicio, informe 0.4 y CLI | R-13 | 0,25 d | |
-| 5 | Web | R-04, R-12 | 0,25 d | |
-| 6 | Tests y documentación | todos | 0,25 d | |
+| 1 | Catálogo JSON y carga con validación | R-01, R-02, R-03 | 0,5 d | hecho |
+| 2 | Lectura del patch | R-04, R-05 | 0,25 d | hecho |
+| 3 | `recommend/device.py` | R-06 a R-12 | 0,5 d | hecho |
+| 4 | Servicio, informe 0.4 y CLI | R-13 | 0,25 d | hecho |
+| 5 | Web | R-04, R-12 | 0,25 d | hecho |
+| 6 | Tests y documentación | todos | 0,25 d | hecho |
+
+Las seis tareas se hicieron en una misma sesión el 2026-12-23; no se midió el
+tiempo de cada una.
 
 ## 15. Tests
 
@@ -272,14 +275,26 @@ ToneLib — autor.
 | R-05 en CLI, `catalog` | `test_compare_with_patch`, `test_catalog_command` | integración | `tests/test_cli.py` |
 | R-04 y R-05 en web | `test_patch_*` | integración | `tests/web/test_server.py` |
 | Sin regresión | `test_all_cases_pass` | evaluación (`slow`) | `tests/evaluation/test_evaluation.py` |
-| Interfaz | flujo a 1280 y 390 px | manual | |
+| Interfaz | error de tipeo, informe con patch, patch recordado y aprendizaje, a 1280 y 390 px | manual | 2026-12-23, OK |
 
 ## 16. Resultado
 
-Pendiente.
+- **Qué se entregó:** el catálogo con los 147 efectos de la lista oficial, y
+  sugerencias que dicen bloque, parámetro y valor nuevo cuando indicas tu
+  patch. Sin patch, nombran el parámetro real sin inventar valores.
+- **Evaluación:** 17/17 casos, 0 falsos positivos y 3,3 puntos de error medio en
+  EQ, igual que antes: el motor no cambió qué sugiere.
+- **Diferencias con el plan:** se agregó `value_db` a la sugerencia de EQ
+  gráfico, que solo llevaba los dB dentro del texto. De paso, `service.py` deja
+  de crear `Segment()` en los argumentos por defecto (aviso B008 de ruff, previo).
+- **Deuda técnica:** los cuatro datos sin confirmar de §13; el catálogo no se ha
+  contrastado efecto por efecto con el pedal.
+- **Docs actualizados:** `README.md`, `CLAUDE.md`, `docs/README.md`,
+  `docs/architecture.md`.
 
 ## 17. Historial
 
 | fecha | versión | autor | cambio |
 |---|---|---|---|
 | 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | creado |
+| 2026-12-23 | 1.0 | p.bastian.2021@gmail.com | implementada; evaluación 17/17 |

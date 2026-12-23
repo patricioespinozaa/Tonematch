@@ -16,6 +16,7 @@ pytest                      # tests (deben pasar antes de cada commit)
 ruff check . && ruff format --check .
 tonematch compare --mine mi.wav --reference ref.wav --json informe.json
 tonematch serve             # interfaz web local en http://127.0.0.1:8765
+tonematch catalog "NYC Muff"  # parámetros y rangos de un efecto del pedal
 tonematch evaluate          # evaluación con respuesta conocida (debe dar todos los casos correctos)
 pytest -m "not slow"        # tests rápidos, sin la evaluación completa
 ```

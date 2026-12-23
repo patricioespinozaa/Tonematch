@@ -1,34 +1,1704 @@
 {
-  "_comment": "Esqueleto del catálogo (F0002). Completar transcribiendo desde ToneLib-Zoom con TU firmware. Solo nombres y rangos: no copiar textos ni imágenes de Zoom/ToneLib.",
+  "_comment": "Catálogo F0002. Solo nombres y rangos: no copiar textos ni imágenes de Zoom o ToneLib. id = nombre en el pedal; label = nombre visto en ToneLib Zoom; raw = rango que no es un número simple; unconfirmed = dato por revisar en el pedal.",
+  "catalog_version": "1.0",
   "device": "Zoom G1X Four",
-  "firmware": "COMPLETAR",
+  "firmware": "2.00",
+  "sources": [
+    "Zoom, G1 FOUR / G1X FOUR Effect Types and Parameters (2019): https://zoomcorp.com/documents/44/E_G1FOUR_FX-list.pdf",
+    "Zoom, G1 FOUR / G1X FOUR System Software Version History 2.00: https://zoomcorp.com/documents/3430/G1FOUR_G1XFOUR_System_Software_Version_History_200_en.pdf",
+    "Capturas de ToneLib Zoom con firmware 2.00 (16 bloques)"
+  ],
+  "unconfirmed": "guitar_lab (hay que instalar el efecto) se dedujo de la posición de la marca en el texto de la lista oficial.",
   "max_effects_per_patch": 5,
+  "aliases": {
+    "VOL": "Volume",
+    "ATTCK": "Attack",
+    "THRSH": "Threshold",
+    "DETCT": "Detect",
+    "SUSTN": "Sustain",
+    "BAL": "Balance",
+    "MID": "Middle",
+    "PRSNC": "Presence",
+    "RESO": "Resonance",
+    "F.B": "F.B.",
+    "FREQ": "Frequency",
+    "TRBL1": "Treble1",
+    "FLTR": "Filter",
+    "PTTRN": "Pattern",
+    "REL": "Release"
+  },
+  "suggested_blocks": {
+    "compressor": "Comp",
+    "delay": "AnalogDly",
+    "reverb_short": "Room",
+    "reverb_long": "Hall",
+    "tremolo": "Tremolo",
+    "chorus": "StereoCho",
+    "graphic_eq": "Gt GEQ7"
+  },
+  "newer_effects": [
+    {
+      "name": "Overdrive",
+      "released": "2025-12",
+      "unconfirmed": "Posterior a la lista oficial: faltan sus parámetros."
+    },
+    {
+      "name": "BitCrush",
+      "released": "2026-02",
+      "unconfirmed": "Posterior a la lista oficial: faltan sus parámetros."
+    },
+    {
+      "name": "DynaDelay",
+      "released": "2026-04",
+      "unconfirmed": "Posterior a la lista oficial: faltan sus parámetros."
+    }
+  ],
   "categories": {
-    "amp": [
+    "dynamics": [
       {
-        "name": "EJEMPLO_AMP",
-        "params": {
-          "Gain": [0, 100],
-          "Bass": [0, 100],
-          "Middle": [0, 100],
-          "Treble": [0, 100],
-          "Presence": [0, 100],
-          "Level": [0, 150]
-        },
-        "generic_controls": {
-          "Bass": "Bass",
-          "Middle": "Middle",
-          "Treble": "Treble",
-          "Presence": "Presence",
-          "Gain": "Gain"
-        }
+        "name": "Comp",
+        "guitar_lab": false,
+        "controls": {"compressor": {"param": "Sense"}},
+        "params": [
+          {"id": "Sense", "label": "Sense", "range": [0, 10]},
+          {"id": "ATTCK", "label": "Attack", "options": ["SLOW", "FAST"]},
+          {"id": "Tone", "label": "Tone", "range": [0, 10]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "RackComp",
+        "guitar_lab": false,
+        "controls": {"compressor": {"param": "Ratio"}},
+        "params": [
+          {"id": "THRSH", "range": [0, 50]},
+          {"id": "Ratio", "range": [1, 10]},
+          {"id": "ATTCK", "range": [1, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SlowATTCK",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Time", "range": [1, 50]},
+          {"id": "Curve", "range": [0, 10]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "ZNR",
+        "guitar_lab": false,
+        "params": [
+          {"id": "DETCT", "label": "Detect", "options": ["GTRIN", "EFXIN"]},
+          {"id": "Depth", "label": "Depth", "range": [0, 100]},
+          {"id": "THRSH", "label": "Threshold", "range": [0, 100]},
+          {"id": "Decay", "label": "Decay", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MuteSW",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Edge", "range": [0, 100]},
+          {"id": "Speed", "range": [0, 100]},
+          {"id": "INVRT", "options": ["NORMAL", "INVERT"]},
+          {"id": "ON/OFF", "options": ["LATCH", "UnLATCH", "TRGGR"]}
+        ]
+      },
+      {
+        "name": "GrayComp",
+        "guitar_lab": false,
+        "controls": {"compressor": {"param": "SUSTN"}},
+        "params": [
+          {"id": "SUSTN", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "NoiseGate",
+        "guitar_lab": true,
+        "params": [
+          {"id": "DETCT", "options": ["GTRIN", "EFXIN"]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "THRSH", "range": [0, 100]},
+          {"id": "Decay", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "OptComp",
+        "guitar_lab": true,
+        "controls": {"compressor": {"param": "Drive"}},
+        "params": [
+          {"id": "Drive", "range": [0, 10]},
+          {"id": "Lo", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "BlackOpt",
+        "guitar_lab": true,
+        "controls": {"compressor": {"param": "Comp"}},
+        "params": [
+          {"id": "Comp", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "LMT-76",
+        "guitar_lab": false,
+        "controls": {"compressor": {"param": "Input"}},
+        "params": [
+          {"id": "Input", "range": [0, 80]},
+          {"id": "Ratio", "options": ["4:1", "8:1", "12:1", "20:1"]},
+          {"id": "REL", "range": [10, 70]},
+          {"id": "Output", "range": [0, 80]}
+        ]
       }
     ],
-    "drive": [],
-    "dynamics": [],
-    "filter": [],
-    "modulation": [],
-    "delay": [],
-    "reverb": []
+    "filter": [
+      {
+        "name": "AutoWah",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Mode", "options": ["DOWN", "UP"]},
+          {"id": "Sense", "range": [1, 10]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Resonance",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Mode", "options": ["DOWN", "UP"]},
+          {"id": "Sense", "range": [1, 10]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Cry",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Range", "range": [1, 10]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "Sense", "range": [-10, 10], "exclude": [0]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SeqFLTR",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Step", "range": [2, 8]},
+          {"id": "PTTRN", "range": [1, 8]},
+          {"id": "Speed", "range": [1, 50]},
+          {"id": "RESO", "range": [0, 10]}
+        ]
+      },
+      {
+        "name": "Gt GEQ",
+        "guitar_lab": true,
+        "eq_bands_hz": {"160": 160, "400": 400, "800": 800, "3.2k": 3200, "6.4k": 6400, "12k": 12000},
+        "params": [
+          {"id": "160", "range": [-12, 12], "unit": "dB"},
+          {"id": "400", "range": [-12, 12], "unit": "dB"},
+          {"id": "800", "range": [-12, 12], "unit": "dB"},
+          {"id": "3.2k", "range": [-12, 12], "unit": "dB"},
+          {"id": "6.4k", "range": [-12, 12], "unit": "dB"},
+          {"id": "12k", "range": [-12, 12], "unit": "dB"},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Gt GEQ7",
+        "guitar_lab": false,
+        "eq_bands_hz": {"100": 100, "200": 200, "400": 400, "800": 800, "1.6k": 1600, "3.2k": 3200, "6.4k": 6400},
+        "params": [
+          {"id": "100", "range": [-12, 12], "unit": "dB"},
+          {"id": "200", "range": [-12, 12], "unit": "dB"},
+          {"id": "400", "range": [-12, 12], "unit": "dB"},
+          {"id": "800", "range": [-12, 12], "unit": "dB"},
+          {"id": "1.6k", "range": [-12, 12], "unit": "dB"},
+          {"id": "3.2k", "range": [-12, 12], "unit": "dB"},
+          {"id": "6.4k", "range": [-12, 12], "unit": "dB"},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "St Gt GEQ",
+        "guitar_lab": true,
+        "eq_bands_hz": {"160": 160, "400": 400, "800": 800, "3.2k": 3200, "6.4k": 6400, "12k": 12000},
+        "params": [
+          {"id": "160", "range": [-12, 12], "unit": "dB"},
+          {"id": "400", "range": [-12, 12], "unit": "dB"},
+          {"id": "800", "range": [-12, 12], "unit": "dB"},
+          {"id": "3.2k", "range": [-12, 12], "unit": "dB"},
+          {"id": "6.4k", "range": [-12, 12], "unit": "dB"},
+          {"id": "12k", "range": [-12, 12], "unit": "dB"},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "ParaEQ",
+        "guitar_lab": false,
+        "params": [
+          {"id": "FREQ", "range": [20, 20000], "unit": "Hz"},
+          {"id": "Q", "range": [0.5, 16]},
+          {"id": "Gain", "range": [-12, 12], "unit": "dB"},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "RndmFLTR",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Type", "options": ["HPF", "LPF"]},
+          {"id": "Speed", "range": [1, 50]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "LowPassFL",
+        "guitar_lab": true,
+        "params": [
+          {"id": "FREQ", "range": [0, 100]},
+          {"id": "Sense", "raw": "FST100 – SLW100"},
+          {"id": "RESO", "raw": "2P-10 – 4P-10"},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Exciter",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "ON/OFF", "options": ["LATCH", "UnLATCH"]}
+        ]
+      },
+      {
+        "name": "Step",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [0, 50]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "Shape", "range": [0, 10]}
+        ]
+      },
+      {
+        "name": "LFO FLTR",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [1, 50]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "Wave", "options": ["SINE", "TRI", "SAWUP", "SAWDN"]}
+        ]
+      }
+    ],
+    "drive": [
+      {
+        "name": "TS Drive",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "label": "Gain", "range": [0, 100]},
+          {"id": "Boost", "label": "Boost", "options": ["OFF", "ON"]},
+          {"id": "Tone", "label": "Tone", "range": [0, 100]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "EP Stomp",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Bass", "range": [-10, 10]},
+          {"id": "Treble", "range": [-10, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "RC Boost",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "GoldDrive",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SweetDrv",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Focus", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "DYN Drive",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Mode", "options": ["COMBO", "STACK"]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "RedCrunch",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MetalWRLD",
+        "guitar_lab": true,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "TB MK1.5",
+        "guitar_lab": true,
+        "params": [
+          {"id": "ATTCK", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Color", "options": ["1", "2"]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "OctFuzz",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Boost", "range": [0, 100]},
+          {"id": "Color", "options": ["1", "2"]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SpotBoost",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Boost", "range": [0, 100]},
+          {"id": "Bass", "range": [-10, 10]},
+          {"id": "Treble", "range": [-10, 10]},
+          {"id": "ON/OFF", "options": ["LATCH", "UnLATCH"]}
+        ]
+      },
+      {
+        "name": "Aco.Sim",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Top", "range": [0, 100]},
+          {"id": "Body", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "NYC Muff",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "SUSTN"}},
+        "params": [
+          {"id": "SUSTN", "label": "Sustain", "range": [0, 100]},
+          {"id": "Tone", "label": "Tone", "range": [0, 100]},
+          {"id": "BAL", "label": "Balance", "range": [0, 100]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "HG THRTTL",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "middle": {"param": "MdCut", "invert": true}},
+        "params": [
+          {"id": "Gain", "label": "Gain", "range": [0, 100]},
+          {"id": "Tone", "label": "Tone", "range": [0, 100]},
+          {"id": "MdCut", "label": "MdCut", "range": [0, 100]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "BG GRID",
+        "guitar_lab": true,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "DIST 1",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "Comp", "options": ["ORG", "MOD"]}
+        ]
+      },
+      {
+        "name": "Squeak",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "FLTR", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "DryMx", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "UpOctBSTR",
+        "guitar_lab": true,
+        "params": [
+          {"id": "UpOct", "range": [0, 100]},
+          {"id": "DryMx", "range": [0, 100]},
+          {"id": "Bottom", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "OutputBST",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Range", "range": [1, 10]},
+          {"id": "Boost", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "DIST Plus",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "DryMx", "range": [0, 100]},
+          {"id": "Comp", "options": ["ORG", "MOD1", "MOD2"]}
+        ]
+      },
+      {
+        "name": "Zen O.DRV",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "label": "Gain", "range": [0, 100]},
+          {"id": "Tone", "label": "Tone", "range": [0, 100]},
+          {"id": "Voice", "label": "Voice", "range": [0, 100]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "VioletDST",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Voice", "range": [0, 2]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      }
+    ],
+    "amp": [
+      {
+        "name": "MS 800",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Input", "label": "Input", "options": ["LO", "HI"]},
+          {"id": "Bass", "label": "Bass", "range": [0, 100]},
+          {"id": "MID", "label": "Middle", "range": [0, 100]},
+          {"id": "Treble", "label": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "label": "Presence", "range": [0, 100]},
+          {"id": "Gain", "label": "Gain", "range": [0, 100]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MS 1959",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Input1"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Input1", "range": [0, 100], "special": ["OFF"]},
+          {"id": "Input2", "range": [0, 100], "special": ["OFF"]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MS 45os",
+        "guitar_lab": true,
+        "controls": {"gain": {"param": "Input1"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Input1", "range": [0, 100], "special": ["OFF"]},
+          {"id": "Input2", "range": [0, 100], "special": ["OFF"]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "FD TWNR",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Bass", "range": [10, 100]},
+          {"id": "MID", "range": [10, 100]},
+          {"id": "Treble", "range": [10, 100]},
+          {"id": "BRGHT", "options": ["OFF", "ON"]},
+          {"id": "Gain", "range": [10, 100]},
+          {"id": "VOL", "range": [10, 100]},
+          {"id": "Depth", "range": [10, 100]},
+          {"id": "Speed", "range": [10, 100]}
+        ]
+      },
+      {
+        "name": "FD B-MAN",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Input", "options": ["NORMAL", "BRIGHT"]},
+          {"id": "Bass", "range": [10, 120]},
+          {"id": "MID", "range": [10, 120]},
+          {"id": "Treble", "range": [10, 120]},
+          {"id": "PRSNC", "range": [10, 120]},
+          {"id": "Gain", "range": [10, 120]},
+          {"id": "VOL", "range": [10, 120]}
+        ]
+      },
+      {
+        "name": "FD DLXR",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Input", "options": ["NORMAL", "VIBRATO"]},
+          {"id": "Bass", "range": [10, 100]},
+          {"id": "Treble", "range": [10, 100]},
+          {"id": "Gain", "range": [10, 100]},
+          {"id": "VOL", "range": [10, 100]},
+          {"id": "Depth", "range": [10, 100]},
+          {"id": "Speed", "range": [10, 100]}
+        ]
+      },
+      {
+        "name": "FD MASTER",
+        "guitar_lab": true,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Gain", "range": [10, 100]},
+          {"id": "Bass", "range": [10, 100]},
+          {"id": "MID", "range": [10, 100]},
+          {"id": "Treble", "range": [10, 100]},
+          {"id": "Fat", "options": ["OFF", "ON"]},
+          {"id": "VOL", "range": [10, 100]}
+        ]
+      },
+      {
+        "name": "UK 30A",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "Cut", "range": [0, 100]},
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Speed", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "BG MK1",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain1"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Gain1", "range": [0, 100]},
+          {"id": "Gain2", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "BG MK3",
+        "guitar_lab": true,
+        "controls": {"gain": {"param": "Gain1"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Gain1", "range": [0, 100]},
+          {"id": "Gain2", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "XtasyBlue",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "STRCT", "options": ["LO", "HI"]},
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "HW 100",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Input", "options": ["NORMAL", "BRILL"]},
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Recti ORG",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Mode", "options": ["VNTG", "MDRN"]},
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "ORG120",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Input", "options": ["LO", "HI"]},
+          {"id": "Color", "range": [1, 6]},
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "DZ DRV",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain"}, "bass": {"param": "Bass"}, "middle": {"param": "MID"}, "treble": {"param": "Treble"}, "presence": {"param": "PRSNC"}},
+        "params": [
+          {"id": "Bass", "range": [0, 100]},
+          {"id": "MID", "range": [0, 100]},
+          {"id": "Treble", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "Deep", "range": [0, 100]},
+          {"id": "MidCut", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MATCH30",
+        "guitar_lab": false,
+        "controls": {"gain": {"param": "Gain1"}, "bass": {"param": "Bass1"}, "treble": {"param": "TRBL1"}},
+        "params": [
+          {"id": "Gain1", "range": [0, 100], "special": ["OFF"]},
+          {"id": "Bass1", "range": [0, 100]},
+          {"id": "TRBL1", "range": [0, 100]},
+          {"id": "Gain2", "range": [0, 100], "special": ["OFF"]},
+          {"id": "Tone2", "range": [0, 5]},
+          {"id": "Cut", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100], "special": ["OFF"]}
+        ]
+      }
+    ],
+    "cabinet": [
+      {
+        "name": "MS4x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MS4x12GB",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MS4x12AL",
+        "guitar_lab": true,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "FD2x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "FD-B4x10",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "FD-DX1x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "FD MA2x12",
+        "guitar_lab": true,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "UK2x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MK1 1x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MK3 1x12",
+        "guitar_lab": true,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "BGN4x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "HW4x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "RCT4x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "ORG4x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "DZ4x12F",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MA2x12",
+        "guitar_lab": false,
+        "params": [
+          {"id": "MIC", "options": ["OFF", "ON"]},
+          {"id": "D57:D421", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]}
+        ]
+      }
+    ],
+    "modulation": [
+      {
+        "name": "Tremolo",
+        "guitar_lab": false,
+        "controls": {"tremolo_rate": {"param": "Rate"}, "tremolo_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Wave", "label": "Wave", "options": ["TRI", "TUBE", "SQR"]},
+          {"id": "Depth", "label": "Depth", "range": [0, 100]},
+          {"id": "Rate", "label": "Rate", "range": [0, 100]},
+          {"id": "VOL", "label": "Volume", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Chorus",
+        "guitar_lab": true,
+        "controls": {"chorus_rate": {"param": "Rate"}, "chorus_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Depth", "label": "Depth", "range": [0, 100]},
+          {"id": "Rate", "label": "Rate", "range": [1, 50]},
+          {"id": "Tone", "label": "Tone", "range": [0, 10]},
+          {"id": "Mix", "label": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "StereoCho",
+        "guitar_lab": false,
+        "controls": {"chorus_rate": {"param": "Rate"}, "chorus_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [1, 50]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Phaser",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Color", "label": "Color", "options": ["4 STG", "8 STG", "INV 4", "INV 8"]},
+          {"id": "Depth", "label": "Depth", "range": [0, 100]},
+          {"id": "Rate", "label": "Rate", "range": [1, 50]},
+          {"id": "RESO", "label": "Resonance", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "VinFLNGR",
+        "guitar_lab": false,
+        "params": [
+          {"id": "PreD", "label": "PreD", "range": [0, 50]},
+          {"id": "Depth", "label": "Depth", "range": [0, 100]},
+          {"id": "Rate", "label": "Rate", "range": [0, 50]},
+          {"id": "RESO", "label": "Resonance", "range": [-10, 10]}
+        ]
+      },
+      {
+        "name": "TheVibe",
+        "guitar_lab": null,
+        "unconfirmed": "Las fuentes no coinciden en si hay que instalarlo desde Guitar Lab.",
+        "params": [
+          {"id": "Speed", "range": [0, 50]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Mode", "options": ["VIBRT", "CHORS"]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Vibrato",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [0, 50]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Octave",
+        "guitar_lab": false,
+        "params": [
+          {"id": "OCT1", "range": [0, 100]},
+          {"id": "OCT2", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Dry", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "RingMod",
+        "guitar_lab": true,
+        "params": [
+          {"id": "FREQ", "range": [1, 50]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Detune",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Cent", "range": [-25, 25]},
+          {"id": "PreD", "range": [0, 50]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PitchSHFT",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Shift", "range": [-12, 12], "special": ["24"]},
+          {"id": "Fine", "range": [-25, 25]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "MonoPitch",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Shift", "range": [-12, 12], "special": ["24"]},
+          {"id": "Fine", "range": [-25, 25]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "HPS",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Scale", "options": ["-6", "-5", "-4", "-3", "-m", "m", "3", "4", "5", "6"]},
+          {"id": "Key", "options": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Slicer",
+        "guitar_lab": true,
+        "params": [
+          {"id": "PTTRN", "range": [1, 20]},
+          {"id": "Speed", "range": [1, 50]},
+          {"id": "THRSH", "range": [0, 50]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "CloneCho",
+        "guitar_lab": false,
+        "controls": {"chorus_rate": {"param": "Rate"}, "chorus_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Depth", "options": ["1", "2"]},
+          {"id": "Rate", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SuperCho",
+        "guitar_lab": true,
+        "controls": {"chorus_rate": {"param": "Rate"}, "chorus_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "StonePha",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Color", "options": ["1", "2"]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [0, 100]},
+          {"id": "RESO", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "CoronaTri",
+        "guitar_lab": false,
+        "controls": {"chorus_rate": {"param": "Speed"}, "chorus_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Speed", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "BendCho",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Mode", "options": ["UP", "DOWN"]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Time", "range": [0, 50]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "AnalogCho",
+        "guitar_lab": true,
+        "controls": {"chorus_rate": {"param": "Rate"}, "chorus_depth": {"param": "Depth"}},
+        "params": [
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "WarpPhase",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Mode", "options": ["GO", "BACK"]},
+          {"id": "Speed", "range": [1, 50]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Duo Phase",
+        "guitar_lab": true,
+        "params": [
+          {"id": "DPT A", "range": [1, 100]},
+          {"id": "RateA", "range": [1, 50]},
+          {"id": "ResoA", "range": [0, 10]},
+          {"id": "Link", "options": ["SERI", "PARA", "STR"]},
+          {"id": "DPT B", "range": [1, 100]},
+          {"id": "RateB", "range": [1, 50], "special": ["SyncA", "RvrsA"]},
+          {"id": "ResoB", "range": [0, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      }
+    ],
+    "sfx": [
+      {
+        "name": "Bomber",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Decay", "range": [1, 100]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "ON/OFF", "options": ["LATCH", "TRGGR"]}
+        ]
+      },
+      {
+        "name": "AutoPan",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Rate", "range": [0, 50]},
+          {"id": "Width", "range": [0, 50]},
+          {"id": "Clip", "range": [0, 10]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "LoopRoll",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Time", "range": [10, 3000], "unit": "ms"},
+          {"id": "Duty", "range": [25, 100]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "ON/OFF", "options": ["LATCH", "UnLATCH"]}
+        ]
+      },
+      {
+        "name": "HotSpice",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Bend", "range": [0, 100]},
+          {"id": "Buzz", "range": [0, 100]},
+          {"id": "+1oct", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      }
+    ],
+    "delay": [
+      {
+        "name": "Delay",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 3000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "AnalogDly",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "label": "Time", "range": [1, 3000], "unit": "ms"},
+          {"id": "F.B", "label": "F.B.", "range": [0, 100]},
+          {"id": "Mix", "label": "Mix", "range": [0, 100]},
+          {"id": "Tail", "label": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "TapeEcho",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "label": "Time", "range": [1, 2000], "unit": "ms"},
+          {"id": "F.B", "label": "F.B.", "range": [0, 100]},
+          {"id": "Mix", "label": "Mix", "range": [0, 100]},
+          {"id": "Tail", "label": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "ReverseDL",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [10, 1500], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "ModDelay",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 2000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "P-P Delay",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 3000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "FilterDly",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 2000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "Dual DLY",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "TimeA"}},
+        "params": [
+          {"id": "TimeA", "range": [0, 1490], "unit": "ms", "unconfirmed": "El extremo sincronizado al tempo (♩ x 6) no se lee completo en el texto de la lista oficial."},
+          {"id": "F.B A", "range": [0, 110]},
+          {"id": "TimeB", "range": [0, 1490], "unit": "ms", "unconfirmed": "El extremo sincronizado al tempo (♩ x 6) no se lee completo en el texto de la lista oficial."},
+          {"id": "F.B B", "range": [0, 110]},
+          {"id": "DlyMx", "range": [0, 100]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "Depth", "raw": "MN-0 – ST-50"},
+          {"id": "Speed", "range": [0, 50]}
+        ]
+      },
+      {
+        "name": "Pitch DLY",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Pitch", "range": [-12, 12]},
+          {"id": "Time", "range": [1, 2000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SlapBackD",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 300], "unit": "ms", "special": ["Sync"]},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "SubDv", "raw": null, "unconfirmed": "Las opciones son figuras musicales que no se leen en el texto de la lista oficial."}
+        ]
+      },
+      {
+        "name": "A-Pan DLY",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 1500], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Link", "options": ["PAN-DLY", "DLY-PAN"]},
+          {"id": "Cycle", "raw": "1/4 – 50"},
+          {"id": "Width", "range": [0, 50]},
+          {"id": "Clip", "range": [0, 10]}
+        ]
+      },
+      {
+        "name": "PhaseDly",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Time", "range": [1, 2000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]},
+          {"id": "Color", "options": ["4 STG", "8 STG", "INV 4", "INV 8"]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Rate", "range": [1, 50]},
+          {"id": "Reso", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "TapeEcho3",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Hi", "range": [0, 100]},
+          {"id": "Lo", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "Time", "range": [10, 1000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "RecLv", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "ICE Delay",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "INTVL", "raw": "-OCT – 2 OCT"},
+          {"id": "Time", "range": [60, 980], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SlwAtkDly",
+        "guitar_lab": true,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "Swell", "range": [1, 50]},
+          {"id": "Time", "range": [1, 1900], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "SoftEcho",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "MOD", "options": ["OFF", "ON"]},
+          {"id": "Time", "range": [19, 581], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      }
+    ],
+    "reverb": [
+      {
+        "name": "Air",
+        "guitar_lab": true,
+        "controls": {"reverb_decay": {"param": "Size"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "Size", "range": [1, 100]},
+          {"id": "REF", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "Room",
+        "guitar_lab": false,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "label": "PreD", "range": [1, 100]},
+          {"id": "Decay", "label": "Decay", "range": [1, 30]},
+          {"id": "Mix", "label": "Mix", "range": [0, 100]},
+          {"id": "Tail", "label": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "Hall",
+        "guitar_lab": false,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "range": [1, 100]},
+          {"id": "Decay", "range": [1, 30]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "HD Hall",
+        "guitar_lab": false,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "range": [1, 200]},
+          {"id": "Decay", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "Spring",
+        "guitar_lab": false,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "label": "PreD", "range": [1, 100]},
+          {"id": "Decay", "label": "Decay", "range": [1, 30]},
+          {"id": "Mix", "label": "Mix", "range": [0, 100]},
+          {"id": "Tail", "label": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "FD Spring",
+        "guitar_lab": false,
+        "controls": {"reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "Color", "label": "Color", "options": ["0", "1"]},
+          {"id": "Lo", "label": "Lo", "range": [0, 100]},
+          {"id": "Hi", "label": "Hi", "range": [0, 100]},
+          {"id": "Mix", "label": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Plate",
+        "guitar_lab": false,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "range": [1, 200]},
+          {"id": "Decay", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "EarlyRef",
+        "guitar_lab": true,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "Decay", "range": [1, 30]},
+          {"id": "Shape", "range": [-10, 10]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "Church",
+        "guitar_lab": true,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "range": [0, 200]},
+          {"id": "Decay", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "Chamber",
+        "guitar_lab": true,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "PreD", "range": [0, 200]},
+          {"id": "Decay", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]},
+          {"id": "Tail", "options": ["OFF", "ON"]}
+        ]
+      },
+      {
+        "name": "GateRev",
+        "guitar_lab": true,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "BAL"}},
+        "params": [
+          {"id": "Color", "range": [1, 5]},
+          {"id": "Decay", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      }
+    ],
+    "pedal": [
+      {
+        "name": "PDL Vol",
+        "guitar_lab": false,
+        "params": [
+          {"id": "VOL", "range": [0, 100]},
+          {"id": "Min", "range": [0, 100]},
+          {"id": "Max", "range": [0, 100]},
+          {"id": "Curve", "options": ["A", "B"]}
+        ]
+      },
+      {
+        "name": "BlackWah",
+        "guitar_lab": false,
+        "params": [
+          {"id": "FREQ", "range": [0, 100]},
+          {"id": "Range", "range": [0, 100]},
+          {"id": "Dry", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "ChromeWah",
+        "guitar_lab": true,
+        "params": [
+          {"id": "FREQ", "range": [0, 100]},
+          {"id": "Range", "range": [0, 100]},
+          {"id": "Dry", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "WAH100",
+        "guitar_lab": true,
+        "params": [
+          {"id": "FREQ", "range": [0, 50]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Dry", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PDL Pitch",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Bend", "range": [0, 100]},
+          {"id": "Color", "range": [1, 9]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mode", "options": ["UP", "DOWN"]}
+        ]
+      },
+      {
+        "name": "PDL MnPit",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Bend", "range": [0, 100]},
+          {"id": "Color", "range": [1, 9]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "Mode", "options": ["UP", "DOWN"]}
+        ]
+      },
+      {
+        "name": "PDL Vibe",
+        "guitar_lab": false,
+        "params": [
+          {"id": "Speed", "range": [0, 50]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "Mode", "options": ["VIBRAT", "CHORS"]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PDL Drive",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Gain", "range": [0, 100]},
+          {"id": "Tone", "range": [0, 100]},
+          {"id": "PRSNC", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PDL PHSR",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Rate", "range": [1, 50]},
+          {"id": "Depth", "range": [0, 100]},
+          {"id": "RESO", "range": [0, 100]},
+          {"id": "Color", "options": ["4 STG", "8 STG", "INV 4", "INV 8"]}
+        ]
+      },
+      {
+        "name": "PDL Delay",
+        "guitar_lab": false,
+        "controls": {"delay_time": {"param": "Time"}},
+        "params": [
+          {"id": "InLvl", "range": [0, 100]},
+          {"id": "Time", "range": [1, 3000], "unit": "ms"},
+          {"id": "F.B", "range": [0, 100]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PDL Rev",
+        "guitar_lab": false,
+        "controls": {"reverb_decay": {"param": "Decay"}, "reverb_mix": {"param": "Mix"}},
+        "params": [
+          {"id": "InLvl", "range": [0, 100]},
+          {"id": "PreD", "range": [1, 100]},
+          {"id": "Decay", "range": [1, 30]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "OSC Echo",
+        "guitar_lab": true,
+        "params": [
+          {"id": "OSC", "range": [0, 100]},
+          {"id": "T-Min", "range": [19, 500], "unit": "ms"},
+          {"id": "T-Max", "range": [19, 500], "unit": "ms"},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "VoiceWah",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Vowel", "range": [0, 100]},
+          {"id": "PTTRN", "options": ["A", "B", "C"]},
+          {"id": "Voice", "range": [0, 100]},
+          {"id": "Mode", "options": ["STEP", "SOFT"]}
+        ]
+      },
+      {
+        "name": "PDL Roto",
+        "guitar_lab": true,
+        "params": [
+          {"id": "Mode", "options": ["SLOW", "FAST"]},
+          {"id": "Drive", "range": [0, 100]},
+          {"id": "BAL", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "P-BitCRSH",
+        "guitar_lab": true,
+        "params": [
+          {"id": "SMPL", "range": [0, 50]},
+          {"id": "Bit", "range": [4, 32]},
+          {"id": "Tone", "range": [0, 10]},
+          {"id": "BAL", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PDL FLNGR",
+        "guitar_lab": true,
+        "params": [
+          {"id": "FREQ", "range": [0, 100]},
+          {"id": "RESO", "range": [-10, 10]},
+          {"id": "HiDMP", "range": [0, 10]},
+          {"id": "Mix", "range": [0, 100]}
+        ]
+      },
+      {
+        "name": "PDL Reso",
+        "guitar_lab": true,
+        "params": [
+          {"id": "FREQ", "range": [1, 50]},
+          {"id": "RESO", "range": [0, 10]},
+          {"id": "Dry", "range": [0, 100]},
+          {"id": "VOL", "range": [0, 100]}
+        ]
+      }
+    ]
   }
 }

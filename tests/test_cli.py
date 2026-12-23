@@ -63,3 +63,25 @@ def test_compare_prints_report(tmp_path, capsys):
     assert main(["compare", "--mine", str(a), "--reference", str(b), "--no-calibration"]) == 0
     out = capsys.readouterr().out
     assert "Subir Gain" in out and "Distancia de tono" in out
+
+
+def test_compare_with_patch(tmp_path, capsys):
+    a, b = tmp_path / "a.wav", tmp_path / "b.wav"
+    wavfile.write(a, SR, Amp(drive_db=3)(performance("riff", seed=1, seconds=8)))
+    wavfile.write(b, SR, Amp(drive_db=24)(performance("riff", seed=2, seconds=8)))
+    base = ["compare", "--mine", str(a), "--reference", str(b), "--no-calibration"]
+    assert main([*base, "--patch", "NYC Muff: Sustain=30 > ZNR"]) == 0
+    assert "En el pedal: NYC Muff · Sustain: 30 → " in capsys.readouterr().out
+    assert main([*base, "--patch", "NYC Muf"]) == 2
+    assert "¿Quisiste decir NYC Muff?" in capsys.readouterr().err
+
+
+def test_catalog_command(capsys):
+    assert main(["catalog"]) == 0
+    assert "147 efectos" in capsys.readouterr().out
+    assert main(["catalog", "nyc muff"]) == 0
+    assert "SUSTN (Sustain): 0 a 100" in capsys.readouterr().out
+    assert main(["catalog", "SlapBackD"]) == 0
+    assert "Sin confirmar" in capsys.readouterr().out
+    assert main(["catalog", "nada parecido"]) == 2
+    assert "Categorías: dynamics" in capsys.readouterr().err
