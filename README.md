@@ -36,6 +36,24 @@ análisis sirve para cualquier equipo.
 Todo corre en tu computadora: los audios no salen de ella y se borran al
 terminar cada análisis.
 
+### Dile qué hay en tu patch
+
+Escribe los bloques en orden, con los valores que conozcas, en **Tu patch**
+(en la web) o con `--patch`:
+
+```bash
+tonematch compare --mine mi_toma.wav --reference ref.wav \
+    --patch "NYC Muff: Sustain=70, Tone=58 > ZNR > FD Spring: Mix=12"
+```
+
+Cada cambio indica entonces el bloque, el parámetro y el valor nuevo, por
+ejemplo `NYC Muff · Sustain: 70 → 90`. Sirven los nombres del pedal (SUSTN) y
+los de ToneLib (Sustain). Para ver los parámetros y rangos de un efecto:
+`tonematch catalog "NYC Muff"`.
+
+Zoom no publica a cuántos segundos equivale Decay ni a cuántos Hz equivale
+Rate, así que ahí se propone un paso de prueba o se deja al oído.
+
 ### Desde la terminal
 
 ```bash
@@ -143,12 +161,12 @@ obtenía 3/17, con 14 falsos positivos y 21 puntos de error).
 - Limitaciones conocidas (medidas en la evaluación): un cambio de Bass de
   6 dB no se detecta con tomas de 12 s (sí con 24 s); el delay no se detecta
   con notas ligadas ni junto con una reverb larga.
-- Las formas de las perillas son genéricas hasta tener el catálogo del pedal
-  (F0002); la calibración corrige la escala, no la forma.
+- Las formas de las perillas son genéricas, no las de cada ampli del pedal; la
+  calibración corrige la escala, no la forma.
 
 ## Hoja de ruta
 
-Catálogo del G1X Four, separación automática con Demucs, recomendaciones con
+Separación automática con Demucs, recomendaciones con
 LLM, escritura al pedal por MIDI, modo en vivo y evaluación con grabaciones
 reales. Detalle en
 [`docs/README.md`](docs/README.md).

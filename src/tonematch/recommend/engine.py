@@ -65,6 +65,7 @@ class Suggestion:
     category: str = "eq"  # drive · dynamics · eq · graphic_eq · effect
     value: str | None = None  # p. ej. "≈ 375 ms" o "+4 dB en 1,6 kHz"
     value_num: float | None = None
+    value_db: float | None = None  # solo EQ gráfico: dB con signo en value_num Hz
     confidence: str = "media"  # alta · media · baja
     after_gain: bool = False
 
@@ -267,6 +268,7 @@ def _graphic_eq(diff: ToneDiff, fit: EqFit) -> list[tuple[float, Suggestion]]:
                     "graphic_eq",
                     value=f"{'+' if v > 0 else '−'}{_n(abs(v))} dB en {_hz(f)}",
                     value_num=f,
+                    value_db=round(v, 1),
                     confidence="media",
                 ),
             )

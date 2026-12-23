@@ -8,6 +8,7 @@ const BANDS = [
   { key: "high_mid", name: "Medios-agudos", short: "Med-agudos", hint: "2–5 kHz · Treble" },
   { key: "presence", name: "Presencia", short: "Presencia", hint: "5–10 kHz · Presence" },
 ];
+const PATCH_KEY = "tonematch.patch.v1";
 const HISTORY_KEY = "tonematch.history.v1";
 const MAX_TAKES_SHOWN = 6;
 
@@ -168,6 +169,9 @@ async function onSubmit(e) {
     const v = e.target.elements[key].value.trim();
     if (v) form.append(key, v);
   }
+  const patch = $("#in-patch").value.trim();
+  try { localStorage.setItem(PATCH_KEY, patch); } catch { /* sin almacenamiento: solo no se recuerda */ }
+  if (patch) form.append("patch", patch);
   const learn = learnPayload(state.refs.map((f) => f.name));
   if (learn) form.append("learn", learn);
   setProgress(true);
@@ -257,6 +261,7 @@ function renderSuggestions(list) {
             el("span", { class: "sugg__control" }, sg.control),
             el("span", { class: `chip ${up ? "chip--up" : "chip--down"}` }, svg(up ? ICON_UP : ICON_DOWN, 14), amount),
             sg.confidence ? el("span", { class: `conf conf--${sg.confidence}` }, `confianza ${sg.confidence}`) : null),
+          sg.device ? el("p", { class: "sugg__device" }, el("span", { class: "muted" }, "En el pedal: "), sg.device.text) : null,
           el("p", { class: "sugg__reason" }, sg.reason)),
         el("label", { class: "check" },
           el("input", {
@@ -458,11 +463,17 @@ function saveTake(report) {
     thresholds: report.summary.band_thresholds_db,
     mine_curve: report.curve ? report.curve.mine_db : null,
     suggestions: report.suggestions.map((s) => `${s.action} ${s.control.split(" (")[0]}`),
-    moves: report.suggestions.map((s) => ({ control_id: s.control_id, action: s.action, knob_delta: s.knob_delta })),
+    moves: report.suggestions.map((s) => ({ control_id: s.control_id, action: s.action, knob_delta: s.knob_delta, learn_points: learnPoints(s) })),
     applied: [],
   });
   storeHistory(h);
   return id;
+}
+
+/* Puntos genéricos que equivalen al cambio hecho en el pedal; null si no sirven para calibrar. */
+function learnPoints(s) {
+  if (s.device) return s.device.learn_points;
+  return s.knob_delta ? (s.action === "subir" ? 1 : -1) * s.knob_delta : null;
 }
 
 function persistApplied() {
@@ -481,12 +492,13 @@ function learnPayload(refNames) {
   const last = takes[takes.length - 1];
   if (!last || !last.applied || !last.applied.length) return null;
   const moves = last.applied.map((i) => last.moves[i]).filter(Boolean);
-  const eq = moves.filter((m) => EQ_IDS.has(m.control_id) && m.knob_delta);
+  const points = (m) => m.learn_points !== undefined ? m.learn_points : learnPoints(m); // tomas anteriores a la 0.4
+  const eq = moves.filter((m) => EQ_IDS.has(m.control_id) && points(m));
   if (!eq.length) return null;
   return JSON.stringify({
     previous_mine_curve: last.mine_curve,
-    applied: eq.map((m) => ({ control_id: m.control_id, points: (m.action === "subir" ? 1 : -1) * m.knob_delta })),
-    other_changes: moves.some((m) => !EQ_IDS.has(m.control_id)),
+    applied: eq.map((m) => ({ control_id: m.control_id, points: points(m) })),
+    other_changes: moves.some((m) => !EQ_IDS.has(m.control_id) || points(m) === null),
   });
 }
 
@@ -567,6 +579,7 @@ function init() {
   wireDrop($("#drop-mine"), (files) => setMine(files[0]));
   wireDrop($("#drop-ref"), addRefs);
   $("#form").addEventListener("submit", onSubmit);
+  try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* sin almacenamiento */ }
   $("#btn-download").addEventListener("click", downloadReport);
   $("#btn-clear-history").addEventListener("click", () => {
     if (confirm("¿Borrar todas las tomas guardadas en este navegador?")) { storeHistory([]); renderIterations(); }

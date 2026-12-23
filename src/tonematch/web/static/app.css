@@ -156,6 +156,7 @@ main.wrap { padding-block: 40px 64px; }
 .sugg__main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 360px; }
 .sugg__title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sugg__control { font-size: 22px; font-weight: 600; }
+.sugg__device { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 .sugg__reason { color: var(--text-2); font-size: 15px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; font-family: var(--mono); font-size: 14px; }
 .chip--up { background: var(--ref-soft); color: var(--ref-text); }

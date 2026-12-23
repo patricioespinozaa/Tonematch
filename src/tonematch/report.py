@@ -11,7 +11,8 @@ from tonematch.service import ComparisonResult
 
 # 0.2: `summary`. 0.3 (F0009): `curve`, `eq_fit`, `character`, `effects`, `calibration`,
 # `warnings`, `notes`; sugerencias con `control_id`, `category`, `value`, `confidence`.
-REPORT_VERSION = "0.3"
+# 0.4 (F0002): `device` en la raíz y en cada sugerencia; `value_db`.
+REPORT_VERSION = "0.4"
 BAND_THRESHOLD_DB = 2.0
 
 
@@ -125,7 +126,16 @@ def _to_dict(result: ComparisonResult, sources: dict) -> dict:
             **result.calibration.summary(),
             "learned_now": {c: round(v, 2) for c, v in result.learned.items()},
         },
-        "suggestions": [s.to_dict() for s in result.suggestions],
+        "device": {
+            "name": result.catalog.device,
+            "firmware": result.catalog.firmware,
+            "catalog_version": result.catalog.version,
+            "patch": None if result.patch is None else [b.to_dict() for b in result.patch],
+        },
+        "suggestions": [
+            {**s.to_dict(), "device": t.to_dict()}
+            for s, t in zip(result.suggestions, result.targets, strict=True)
+        ],
     }
 
 
@@ -172,7 +182,7 @@ def to_markdown(result: ComparisonResult, sources: dict) -> str:
         lines.append(
             "Las diferencias están dentro de la incertidumbre: no hay cambios claros que sugerir."
         )
-    for sg in result.suggestions:
+    for sg, target in zip(result.suggestions, result.targets, strict=True):
         amount = (
             f" ~{sg.knob_delta} puntos" if sg.knob_delta else (f" ({sg.value})" if sg.value else "")
         )
@@ -180,6 +190,9 @@ def to_markdown(result: ComparisonResult, sources: dict) -> str:
             f"{sg.priority}. **{sg.action.capitalize()} {sg.control}**{amount} "
             f"[confianza {sg.confidence}]. {sg.reason}"
         )
+        lines.append(f"   - En el pedal: {target.text}")
+    if result.suggestions and result.patch is None:
+        lines += ["", "_Indica tu patch con `--patch` para ver el bloque y el valor exactos._"]
     if rec.notes:
         lines += ["", *[f"- _{n}_" for n in rec.notes]]
     lines += [

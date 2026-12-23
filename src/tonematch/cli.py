@@ -1,4 +1,4 @@
-"""Línea de comandos: analyze, compare, calibrate, evaluate y serve."""
+"""Línea de comandos: analyze, compare, calibrate, catalog, evaluate y serve."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
+from tonematch.catalog.loader import UnknownName, load_catalog
 from tonematch.recommend.calibration import DEFAULT_PATH, Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_json, to_markdown
@@ -34,6 +35,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
         mine_segment=Segment(args.start, args.end),
         reference_segment=Segment(args.ref_start, args.ref_end),
         calibration=_calibration(args),
+        patch=args.patch,
     )
     sources = {"mine": args.mine, "reference": args.reference}
     print(to_markdown(result, sources))
@@ -66,6 +68,34 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
             ".", ",", 1
         )
     )
+    return 0
+
+
+def cmd_catalog(args: argparse.Namespace) -> int:
+    catalog = load_catalog()
+    print(f"{catalog.device} · firmware {catalog.firmware} · {len(catalog.effects)} efectos")
+    if not args.name:
+        for category in catalog.categories:
+            names = [e.name for e in catalog.effects.values() if e.category == category]
+            print(f"\n{category}: {', '.join(names)}")
+        return 0
+    name = args.name.strip().casefold()
+    effects = [e for e in catalog.effects.values() if e.category == name]
+    if not effects:
+        try:
+            effects = [catalog.find_effect(args.name)]
+        except UnknownName as exc:
+            raise ValueError(f"{exc} Categorías: {', '.join(catalog.categories)}.") from exc
+    for effect in effects:
+        extra = " · se instala desde Guitar Lab" if effect.guitar_lab else ""
+        print(f"\n{effect.name} ({effect.category}){extra}")
+        if effect.unconfirmed:
+            print(f"  Sin confirmar: {effect.unconfirmed}")
+        for p in effect.params:
+            name = p.id if p.label in (None, p.id) else f"{p.id} ({p.label})"
+            print(f"  {name}: {p.describe()}")
+            if p.unconfirmed:
+                print(f"    Sin confirmar: {p.unconfirmed}")
     return 0
 
 
@@ -132,6 +162,10 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--end", type=float, help="fin en tu grabación (s)")
     c.add_argument("--ref-start", type=float, help="inicio en las referencias (s)")
     c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
+    c.add_argument(
+        "--patch",
+        help='bloques de tu patch en orden, p. ej. "NYC Muff: Sustain=70, Tone=58 > ZNR"',
+    )
     c.add_argument("--json", help="ruta donde guardar el informe JSON")
     c.add_argument("--no-calibration", action="store_true", help="usar las escalas por defecto")
     _add_calibration_args(c)
@@ -149,6 +183,10 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("--end", type=float, help="fin del fragmento (s)")
     _add_calibration_args(k)
     k.set_defaults(func=cmd_calibrate)
+
+    g = sub.add_parser("catalog", help="Muestra los efectos del pedal, sus parámetros y rangos.")
+    g.add_argument("name", nargs="?", help="efecto o categoría, p. ej. 'NYC Muff' o drive")
+    g.set_defaults(func=cmd_catalog)
 
     e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
     e.add_argument("--json", help="guardar resultados en JSON")

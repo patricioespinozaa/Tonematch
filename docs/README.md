@@ -30,6 +30,7 @@ un documento se descarta.
 | ID | título | estado | módulo |
 |---|---|---|---|
 | [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | implementada (heurística reemplazada por F0009) | análisis · recomendaciones · CLI |
+| [F0002](features/F0002-catalogo-g1x-four.md) | Catálogo del Zoom G1X Four y sugerencias con parámetros reales | implementada | catálogo · recomendaciones · CLI · web |
 | [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
 | [F0009](features/F0009-analisis-v2.md) | Análisis v2: medidas robustas, ajuste por modelos, calibración y efectos | implementada | análisis · recomendaciones · evaluación |
 | [F0010](features/F0010-grabaciones-reales.md) | Evaluación con grabaciones reales ([guía de grabación](features/F0010-guia-de-grabacion.md)) | en curso: faltan las grabaciones | evaluación |
@@ -38,7 +39,6 @@ un documento se descarta.
 
 | ID reservado | idea | depende de |
 |---|---|---|
-| F0002 | Catálogo del G1X Four en JSON y mapeo de controles genéricos a parámetros reales | F0001 |
 | F0003 | Separar la guitarra de una mezcla con Demucs, con caché | F0001 |
 | F0004 | Recomendaciones con LLM a partir del informe JSON y el catálogo | F0001, F0002 |
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |

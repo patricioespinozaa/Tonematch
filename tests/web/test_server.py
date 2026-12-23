@@ -95,7 +95,7 @@ def test_compare_returns_report_with_summary(base_url, tmp_path):
         ],
     )
     assert status == 200, report
-    assert report["report_version"] == "0.3"
+    assert report["report_version"] == "0.4"
     assert len(report["curve"]["diff_db"]) == 20
     assert "effects" in report and "calibration" in report
     assert report["sources"] == {"mine": "mi toma.wav", "reference": ["original.wav", "cover.wav"]}
@@ -168,3 +168,23 @@ def test_invalid_learn_data_is_400(base_url, tmp_path):
         base_url, {"learn": "{no json"}, [("mine", "a.wav", w), ("reference", "b.wav", w)]
     )
     assert status == 400 and "aprendizaje" in body["detail"]
+
+
+def test_patch_gives_real_parameters(base_url, tmp_path):
+    mine = _wav(tmp_path, "mia.wav", chord_like(brightness=0.8))
+    ref = _wav(tmp_path, "r.wav", chord_like(brightness=2.0, drive=8.0))
+    status, report = _post(
+        base_url,
+        {"patch": "NYC Muff: Sustain=40 > ZNR"},
+        [("mine", "mia.wav", mine), ("reference", "r.wav", ref)],
+    )
+    assert status == 200, report
+    assert report["suggestions"][0]["device"]["text"].startswith("NYC Muff · Sustain: 40 → ")
+
+
+def test_patch_typo_is_400(base_url, tmp_path):
+    w = _wav(tmp_path, "a.wav", chord_like())
+    status, body = _post(
+        base_url, {"patch": "NYC Muf"}, [("mine", "a.wav", w), ("reference", "b.wav", w)]
+    )
+    assert status == 400 and "¿Quisiste decir NYC Muff?" in body["detail"]

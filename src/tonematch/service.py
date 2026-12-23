@@ -10,7 +10,10 @@ import numpy as np
 from tonematch.analysis.compare import ToneDiff, compare
 from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
 from tonematch.audio.io import load_audio
+from tonematch.catalog.loader import Catalog, load_catalog
+from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
+from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
 
 
@@ -39,6 +42,9 @@ class ComparisonResult:
     diff: ToneDiff
     recommendation: Recommendation
     calibration: Calibration
+    catalog: Catalog
+    patch: list[PatchBlock] | None  # None: no se indicó
+    targets: list[DeviceTarget]  # uno por sugerencia, en el mismo orden
     learned: dict[str, float] = field(default_factory=dict)
 
     @property
@@ -58,11 +64,17 @@ def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfi
         raise AnalysisError(f"{Path(path).name}: {exc}") from exc
 
 
+def read_patch(text: str | None) -> list[PatchBlock] | None:
+    """Patch escrito por el usuario; vacío significa que no se indicó."""
+    return parse_patch(text, load_catalog()) if text and text.strip() else None
+
+
 def _finish(
     mine: ToneProfile,
     refs: list[ToneProfile],
     calibration: Calibration | None,
     learn: LearnInput | None,
+    patch: list[PatchBlock] | None = None,
 ) -> ComparisonResult:
     cal = calibration or Calibration()
     learned: dict[str, float] = {}
@@ -71,7 +83,10 @@ def _finish(
             learn.previous_mine_curve, mine.curve_db, learn.applied_points
         )
     diff = compare(mine, refs)
-    return ComparisonResult(mine, refs, diff, recommend(diff, cal), cal, learned)
+    rec = recommend(diff, cal)
+    catalog = load_catalog()
+    targets = map_to_device(rec.suggestions, catalog, patch, cal.scales)
+    return ComparisonResult(mine, refs, diff, rec, cal, catalog, patch, targets, learned)
 
 
 def compare_arrays(
@@ -97,13 +112,16 @@ def run_comparison(
     reference_segment: Segment = FULL_SEGMENT,
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
+    patch: str | None = None,
 ) -> ComparisonResult:
     """Analiza tu grabación y las referencias, las compara y genera sugerencias.
 
-    Lanza `AudioLoadError` o `AnalysisError` si algún archivo no sirve.
+    `patch` es el texto del patch (ver `catalog/patch.py`). Lanza `PatchError` si no se
+    entiende, y `AudioLoadError` o `AnalysisError` si algún archivo no sirve.
     """
     if not reference_paths:
         raise ValueError("Se necesita al menos una referencia.")
+    blocks = read_patch(patch)  # antes del análisis: un error de tipeo falla al instante
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
-    return _finish(mine, refs, calibration, learn)
+    return _finish(mine, refs, calibration, learn, blocks)
