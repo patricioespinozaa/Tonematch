@@ -21,15 +21,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          # The merge commit and its parents. The first parent is the current main.
+          fetch-depth: 2
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       # The title, branch and description are untrusted text: pass them as variables,
       # never inside the command.
-      - run: python scripts/check_pr.py --base "$BASE_SHA"
+      - run: python scripts/check_pr.py --base HEAD^1
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
           PR_DRAFT: ${{ github.event.pull_request.draft }}

@@ -1,5 +1,6 @@
 """Tests for the pull request rules in scripts/check_pr.py."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -94,6 +95,16 @@ def test_reason_replaces_the_spec_and_the_issue():
     assert content(CODE, body=f"- **No spec:** typo in a message\n{REVIEW}") == []
 
 
+@pytest.mark.parametrize("value", ["N/A (see Spec above)", "no, see Spec", "None - has one"])
+def test_no_spec_that_does_not_apply_is_not_a_reason(value):
+    assert len(content(CODE, body=f"- **No spec:** {value}\n{REVIEW}")) == 2
+
+
+def test_pr_with_a_spec_needs_the_issue_even_with_a_reason():
+    (problem,) = content(CODE, CHANGE, body=f"- **No spec:** small change\n{REVIEW}")
+    assert "without an issue" in problem
+
+
 def test_views_need_the_design_system():
     (problem,) = content(VIEW, CHANGE, body=ISSUE + REVIEW)
     assert "Design system" in problem
@@ -133,6 +144,9 @@ def test_field_accepts_windows_line_endings():
         ("high, 2 findings: 2 fixed", True),
         ("xhigh: no findings", True),
         ("Max — no findings", True),
+        ("high,no findings", True),
+        ("high, pending", False),
+        ("high: TODO.", False),
         ("high", False),
         ("high —", False),
         ("medium, no findings", False),
@@ -143,6 +157,11 @@ def test_review_needs_level_and_outcome(value, accepted):
     assert check_pr.has_review(value) is accepted
 
 
+def test_review_level_can_be_formatted_as_code():
+    body = "- **Code review:** `high`, no findings"
+    assert check_pr.has_review(pull_request(body=body).field("Code review"))
+
+
 @pytest.fixture
 def repo_with_code(tmp_path, monkeypatch):
     """A repository whose current branch adds one file in src/."""
@@ -151,6 +170,9 @@ def repo_with_code(tmp_path, monkeypatch):
         identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
         subprocess.run(["git", *identity, "-c", "commit.gpgsign=false", *args], check=True)
 
+    # A git hook exports variables that would point these commands at the real repository.
+    for name in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(name)
     monkeypatch.chdir(tmp_path)
     git("init", "-q", "-b", "main")
     git("commit", "-q", "--allow-empty", "-m", "base")

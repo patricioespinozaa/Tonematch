@@ -17,8 +17,12 @@ SOURCE = "src/"
 VIEWS = "src/tonematch/web/static/"
 SPECS = ("openspec/changes/", "docs/fixes/")
 REVIEWED = (SOURCE, "scripts/", ".github/workflows/")
-REVIEW_LEVELS = ("high", "xhigh", "max")
-EMPTY_VALUES = {"", "-", "—", "n/a", "na", "none", "tbd", "todo", "pending"}
+# Values that mean "not filled in" or "does not apply", with or without a remark
+# after them: "N/A (see Spec)" is empty, but "No visual change" is a reason.
+EMPTY = re.compile(
+    r"\W*|(?:n/?a|none|no|tbd|to-?do|pending|wip)(?:\s*[,.;:(—].*|\s+-.*)?", re.IGNORECASE
+)
+REVIEW = re.compile(r"(?:high|xhigh|max)(?![\w-])\W*(\w.*)", re.IGNORECASE)
 
 TYPES = ("feat", "fix", "docs", "refactor", "perf", "test", "ci", "chore")
 _TYPE = "|".join(TYPES)
@@ -46,17 +50,18 @@ class PullRequest:
 
     def field(self, label: str) -> str:
         """Return the text after `label:` in the description, or "" if it is not filled in."""
-        text = re.sub(r"<!--.*?-->", "", self.body, flags=re.DOTALL).replace("*", "")
+        text = re.sub(r"<!--.*?-->", "", self.body, flags=re.DOTALL)
+        text = re.sub(r"[*`]", "", text)
         pattern = rf"^[ \t]*(?:-[ \t]+)?{re.escape(label)}[ \t]*:(.*)$"
         match = re.search(pattern, text, re.MULTILINE | re.IGNORECASE)
         value = match.group(1).strip() if match else ""
-        return "" if value.lower().rstrip(".") in EMPTY_VALUES else value
+        return "" if EMPTY.fullmatch(value) else value
 
 
 def has_review(value: str) -> bool:
     """Tell whether a `Code review` value gives an accepted level followed by an outcome."""
-    level, _, outcome = value.partition(" ")
-    return level.lower().strip(",.:;") in REVIEW_LEVELS and bool(re.search(r"\w", outcome))
+    match = REVIEW.fullmatch(value)
+    return bool(match) and not EMPTY.fullmatch(match.group(1))
 
 
 def naming_problems(pr: PullRequest) -> list[str]:
@@ -78,9 +83,10 @@ def naming_problems(pr: PullRequest) -> list[str]:
 def content_problems(pr: PullRequest) -> list[str]:
     """List the traceability and review rules that the PR breaks."""
     found = []
+    has_spec = pr.touches(*SPECS)
     # A change small enough to have no spec does not need an issue either.
-    if pr.touches(SOURCE) and not pr.field("No spec"):
-        if not pr.touches(*SPECS):
+    if pr.touches(SOURCE) and (has_spec or not pr.field("No spec")):
+        if not has_spec:
             found.append(
                 "src/ changes without a spec. Update a change in openspec/changes/ or a document "
                 'in docs/fixes/, or add "No spec: <reason>" to the PR description.'
