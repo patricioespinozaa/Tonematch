@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from tonematch.advise.render import render_advice, render_preview
+from tonematch.advise.request import NothingToPlan
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
 from tonematch.catalog.loader import UnknownName, load_catalog
@@ -169,14 +170,15 @@ def cmd_advise(args: argparse.Namespace) -> int:
             print(render_issues(name, result.issues, None), file=sys.stderr)
             return 1
         song = result.song
-    request = prepare_advice(args.report, song, args.song_patch)
+    try:
+        request = prepare_advice(args.report, song, args.song_patch)
+    except NothingToPlan as exc:
+        print(f"{exc} No se envió nada.")
+        return 0
     if args.dry_run:
         print(render_preview(request))
         return 0
-    if not request.suggestions:
-        print("El informe no sugiere cambios: no hay nada que planear y no se envió nada.")
-        return 0
-    print("Enviando el informe, tu patch y la ficha a la API de Claude…", file=sys.stderr)
+    print("Enviando los datos a la API de Claude. Puede tardar unos minutos…", file=sys.stderr)
     advice, reply = request_advice(request)
     print(render_advice(advice, request, reply))
     return 0

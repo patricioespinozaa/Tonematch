@@ -157,7 +157,7 @@ def test_advise_without_network(tmp_path, capsys, monkeypatch):
 
     path.write_text(json.dumps(REPORT | {"suggestions": []}), encoding="utf-8")
     assert main(["advise", str(path)]) == 0
-    assert "no se envió nada" in capsys.readouterr().out
+    assert "No se envió nada" in capsys.readouterr().out
     path.write_text("{", encoding="utf-8")
     assert main(["advise", str(path)]) == 2
 

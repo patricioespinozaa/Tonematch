@@ -16,7 +16,7 @@ from tonematch.advise.request import REPLY_SCHEMA, AdviceError, AdviceRequest
 MODEL = "claude-opus-5-6"
 EFFORT = "medium"
 MAX_TOKENS = 16_000  # includes the model's thinking
-TIMEOUT_S = 180.0
+TIMEOUT_S = 600.0  # a long reply takes minutes
 KEY_VARIABLE = "ANTHROPIC_API_KEY"
 # If the model declines a request by mistake, the API retries it with another Claude model.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -55,8 +55,10 @@ def send(request: AdviceRequest) -> Reply:
             "Para ver qué se enviaría sin usarla, agrega --dry-run."
         )
     sdk = _load_sdk()
+    unreadable = "La API respondió algo que no puedo leer. Revisa tu conexión o proxy."
     try:
-        with sdk.Anthropic(api_key=key, timeout=TIMEOUT_S) as client:
+        # Without retries: a request that times out may be charged, and so would its copies.
+        with sdk.Anthropic(api_key=key, timeout=TIMEOUT_S, max_retries=0) as client:
             message = client.beta.messages.create(
                 model=MODEL,
                 max_tokens=MAX_TOKENS,
@@ -85,6 +87,11 @@ def send(request: AdviceRequest) -> Reply:
         raise AdviceError("La API tardó demasiado en responder. Vuelve a intentarlo.") from exc
     except sdk.APIConnectionError as exc:
         raise AdviceError("No se pudo conectar con la API. Revisa tu conexión.") from exc
+    except (sdk.APIError, json.JSONDecodeError) as exc:
+        raise AdviceError(unreadable) from exc
+    # The SDK returns the bare text of a response that is not JSON.
+    if not isinstance(message, sdk.types.beta.BetaMessage) or not message.usage:
+        raise AdviceError(unreadable)
 
     if message.stop_reason != "end_turn":
         reason = _STOPPED.get(message.stop_reason, f"Respuesta sin terminar: {message.stop_reason}")

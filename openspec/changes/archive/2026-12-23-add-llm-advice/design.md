@@ -84,15 +84,20 @@ Tu patch quedaría así:
 | 2 | Discard a wrong step and show why | correct it, or ask the LLM again | a corrected value no longer matches its explanation, and a second call costs money |
 | 3 | A starting patch is required | general advice | without the current values, the new ones would be made up |
 | 4 | Pick the fields to send | remove the private ones | a new field in the report stays local until someone adds it here |
-| 5 | Official SDK as an optional extra | HTTP with the standard library | it handles retries, timeouts and typed errors, and does not weigh on those who do not use it |
+| 5 | Official SDK as an optional extra | HTTP with the standard library | it handles timeouts and typed errors, and does not weigh on those who do not use it |
 | 6 | Claude Opus 5.6 at medium effort, with the API's own fallback model | an option to choose the model | one tested setup; it is a constant in `client.py` |
-| 7 | The whole catalog in the prompt | only the blocks of the patch | the plan can propose adding a block; it is the same text every time, so the API can cache it |
+| 7 | No automatic retries | the SDK's two retries | a request that times out may be charged, and so would its copies |
+| 8 | The whole catalog in the prompt | only the blocks of the patch | the plan can propose adding a block; it is the same text every time, so the API can cache it |
 
 ## Audio and Heuristics
 
 - `analysis/` and `recommend/` do not change, so `tonematch evaluate` must give the same result.
 - The direction rule covers Gain, Bass, Middle, Treble, Presence, compressor and reverb. Delay,
-  modulation and graphic EQ have no single direction to compare.
+  modulation and graphic EQ have no single direction to compare. A parameter or amp knob that the
+  catalog does not map is recognized by its name, and an amp knob that is not recognized is shown
+  as not compared.
+- A block of gain, compressor or reverb cannot be removed when it should go up, or added when it
+  should go down, unless it replaces one that the plan has already removed.
 
 ## Security, Rights and Gear
 
@@ -112,7 +117,7 @@ Tu patch quedaría así:
 | risk | mitigation |
 |---|---|
 | The free text (`why`, `cautions`) can be wrong | the plan says that a model wrote it and that the ear decides |
-| Adding a block can go against a measurement (a reverb when less was suggested) | not detected, because replacing one is valid; the prompt forbids it and the reason is shown |
+| The scale of the real amp's knobs is not known | it is taken from the values in the sheet: 0–10, or 0–100 if one is above 10 |
 | A step by ear has no value to check | it is shown as "de oído" |
 | The quality of the advice has not been measured | manual check with a key, in `tasks.md` |
 

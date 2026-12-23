@@ -22,6 +22,11 @@ def patch_text(chain: Iterable[PatchBlock]) -> str:
 
 
 def _setting(setting: Setting, new: bool) -> str:
+    text = _change(setting, new)
+    return text if setting.compared else f"{text} (sin comparar con lo medido)"
+
+
+def _change(setting: Setting, new: bool) -> str:
     if setting.value is None:
         start = "" if setting.start is None else f" (está en {value_text(setting.start)})"
         return f"{setting.param}: de oído{start}"

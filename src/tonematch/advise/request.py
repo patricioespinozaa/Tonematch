@@ -65,6 +65,7 @@ Rules:
 - Actions: "set" changes parameters of a block in the patch. "add" inserts a block; put in
   "after" the block that goes before it, or null for the start of the chain. "remove" takes a
   block out. "amp" moves knobs of the real amplifier, and only the ones listed in the sheet.
+- Write numbers alone, without the unit and with a decimal point.
 - Give a value only when you can justify it from the data. Otherwise use null and say in
   "why" which way to move it and what to listen for.
 - Suggestions with low confidence, and the report's warnings, belong in "cautions".
@@ -117,6 +118,10 @@ class AdviceError(ValueError):
     """The advice cannot be requested, or the reply is not usable."""
 
 
+class NothingToPlan(AdviceError):
+    """The report has no suggestions, so there is no reason to ask."""
+
+
 @dataclass(frozen=True)
 class AdviceRequest:
     """Everything needed to ask for advice and to check the reply."""
@@ -144,6 +149,10 @@ def _chain(blocks: Iterable[tuple[str, Mapping[str, Value]]], catalog: Catalog) 
             param = catalog.find_param(effect, key)
             values[param.id] = read_value(effect, param, value_text(value))
         chain.append(PatchBlock(effect, values))
+    if len(chain) > catalog.max_effects:
+        raise PatchError(
+            f"Tiene {len(chain)} bloques y {catalog.device} admite {catalog.max_effects}."
+        )
     return chain
 
 
@@ -174,6 +183,11 @@ def _starting_patch(
         raise AdviceError(f"La ficha no sirve como punto de partida. {exc}") from exc
 
 
+def _printable(text: str) -> str:
+    """Escape in a JSON text the characters that a terminal would obey instead of showing."""
+    return "".join(c if c.isprintable() or c == "\n" else json.dumps(c)[1:-1] for c in text)
+
+
 def catalog_text(catalog: Catalog) -> str:
     """Return the catalog as text, one block per line. Stable, so the API can cache it."""
     lines = []
@@ -200,6 +214,8 @@ def build_request(
             f"No es un informe de tonematch que pueda leer ({found}). Vuelve a comparar y usa el "
             "JSON nuevo."
         )
+    if report.get("suggestions") == []:
+        raise NothingToPlan("El informe no sugiere cambios: no hay nada que planear.")
     section = choose_section(song, patch_id) if song else None
     try:
         reported = report["device"]["patch"]
@@ -230,5 +246,5 @@ def build_request(
             max_effects=catalog.max_effects,
             catalog=catalog_text(catalog),
         ),
-        data=json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False),
+        data=_printable(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False)),
     )

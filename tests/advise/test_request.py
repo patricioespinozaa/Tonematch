@@ -7,6 +7,7 @@ from tonematch.advise.request import (
     REPLY_SCHEMA,
     SUPPORTED_REPORTS,
     AdviceError,
+    NothingToPlan,
     build_request,
 )
 from tonematch.report import REPORT_VERSION
@@ -97,3 +98,24 @@ def test_schema_is_closed_and_covers_every_suggestion():
     from tonematch.recommend.device import PEDAL_NAME
 
     assert {*PEDAL_NAME, "compressor", "graphic_eq", "reverb", "delay", "modulation"} < {*EVIDENCE}
+
+
+def test_nothing_to_plan_comes_before_the_missing_patch(report, catalog):
+    report["device"]["patch"], report["suggestions"] = None, []
+    with pytest.raises(NothingToPlan):
+        build_request(report, catalog)
+
+
+def test_sheet_with_too_many_blocks_is_not_a_starting_point(report, sheet, catalog):
+    report["device"]["patch"] = None
+    sheet["patches"][0]["chain"] = [{"block": "ZNR", "params": {}}] * 6
+    with pytest.raises(AdviceError, match="Tiene 6 bloques y Zoom G1X Four admite 5"):
+        build_request(report, catalog, validate_song(sheet).song)
+
+
+def test_control_characters_of_a_sheet_are_escaped(report, sheet, catalog):
+    note = "a\x9b31m\u202eb"
+    sheet["technique"] = [note]
+    data = build_request(report, catalog, validate_song(sheet).song).data
+    assert all(c.isprintable() or c == "\n" for c in data)
+    assert json.loads(data)["song"]["technique"] == [note]

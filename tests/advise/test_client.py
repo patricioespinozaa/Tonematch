@@ -3,6 +3,7 @@
 import json
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -20,11 +21,12 @@ def api(monkeypatch):
         def do_POST(self):
             body = self.rfile.read(int(self.headers["Content-Length"]))
             server.seen.append((self.path, dict(self.headers), json.loads(body)))
-            out = json.dumps(server.body).encode()
+            time.sleep(server.delay)
+            raw = server.body if isinstance(server.body, str) else json.dumps(server.body)
+            out = raw.encode()
             self.send_response(server.status)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", server.content_type)
             self.send_header("Content-Length", str(len(out)))
-            self.send_header("x-should-retry", "false")
             self.end_headers()
             self.wfile.write(out)
 
@@ -33,6 +35,7 @@ def api(monkeypatch):
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     server.seen, server.status, server.body = [], 200, api_message(reply())
+    server.delay, server.content_type = 0, "application/json"
     thread = threading.Thread(target=server.serve_forever)
     thread.start()
     monkeypatch.setenv("ANTHROPIC_BASE_URL", f"http://127.0.0.1:{server.server_port}")
@@ -111,3 +114,25 @@ def test_missing_package_says_how_to_install_it(monkeypatch, request_):
     monkeypatch.setitem(sys.modules, "anthropic", None)
     with pytest.raises(AdviceError, match=r"\.\[llm\]"):
         client.send(request_)
+
+
+@pytest.mark.parametrize(
+    ("content_type", "body"),
+    [
+        ("text/html", "<html>proxy</html>"),
+        ("application/json", '{"id": '),
+        ("application/json", {}),
+    ],
+)
+def test_reply_from_something_else(api, request_, content_type, body):
+    api.content_type, api.body = content_type, body
+    with pytest.raises(AdviceError, match="no puedo leer"):
+        client.send(request_)
+
+
+def test_slow_reply_is_requested_only_once(monkeypatch, api, request_):
+    monkeypatch.setattr(client, "TIMEOUT_S", 0.2)
+    api.delay = 0.5
+    with pytest.raises(AdviceError, match="tardó demasiado"):
+        client.send(request_)
+    assert len(api.seen) == 1

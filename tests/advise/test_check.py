@@ -3,6 +3,7 @@ import pytest
 from tests.advise.conftest import reply, step
 from tonematch.advise.check import check_reply
 from tonematch.advise.request import AdviceError, build_request
+from tonematch.service import validate_song
 
 
 @pytest.fixture
@@ -62,8 +63,8 @@ def test_add_and_remove_follow_the_order_and_the_limit(report, catalog):
     add = step("add", "Hall", after="znr", based_on=["reverb"])
     advice = check_reply(reply(add), request, catalog)
     assert "ya usa los 5 bloques" in reason(advice)
-    advice = check_reply(reply(step("remove", "Room"), add), request, catalog)
-    assert [b.effect.name for b in advice.chain] == ["NYC Muff", "ZNR", "Hall", "Comp", "Tremolo"]
+    advice = check_reply(reply(step("remove", "Tremolo"), add), request, catalog)
+    assert [b.effect.name for b in advice.chain] == ["NYC Muff", "ZNR", "Hall", "Room", "Comp"]
 
 
 def test_inverted_controls_are_compared_the_right_way(report, catalog):
@@ -130,3 +131,119 @@ def test_control_characters_are_removed(request_, catalog):
 def test_wrong_shape_is_an_error(bad, request_, catalog):
     with pytest.raises(AdviceError, match="forma esperada"):
         check_reply(bad, request_, catalog)
+
+
+@pytest.fixture
+def plan(report, catalog):
+    """Check a reply against a patch and suggestions given as `{control_id: action}`."""
+
+    def run(blocks, suggestions, *steps):
+        report["device"]["patch"] = [{"block": n, "params": p} for n, p in blocks]
+        report["suggestions"] = [{"control_id": c, "action": a} for c, a in suggestions.items()]
+        return check_reply(reply(*steps), build_request(report, catalog), catalog)
+
+    return run
+
+
+def test_block_to_raise_cannot_be_removed(plan):
+    blocks = [("NYC Muff", {"SUSTN": 70}), ("ZNR", {})]
+    advice = plan(blocks, {"gain": "subir"}, step("remove", "NYC Muff"))
+    assert "quita un bloque" in reason(advice)
+    assert plan(blocks, {"gain": "subir"}, step("remove", "ZNR")).steps
+
+
+def test_block_added_back_keeps_its_values_and_direction(plan):
+    blocks = [("NYC Muff", {"SUSTN": 70, "Tone": 58}), ("ZNR", {})]
+    remove = step("remove", "NYC Muff")
+    lower = plan(blocks, {"gain": "bajar"}, remove, step("add", "NYC Muff", after="ZNR"))
+    assert lower.chain[1].values == {"SUSTN": 70, "Tone": 58}
+    higher = plan(blocks, {"gain": "bajar"}, remove, step("add", "NYC Muff", {"Sustain": "90"}))
+    assert "al revés" in higher.discarded[0].reason
+
+
+def test_adding_what_should_be_lowered(plan):
+    add = step("add", "Hall", after="Room", based_on=["reverb"])
+    assert "agrega un bloque" in reason(plan([("Room", {})], {"reverb": "bajar"}, add))
+    swap = plan(
+        [("Room", {})],
+        {"reverb": "bajar"},
+        step("remove", "Room", based_on=["reverb"]),
+        add | {"after": None},
+    )
+    assert len(swap.steps) == 2
+
+
+def test_values_that_the_catalog_only_describes_are_not_accepted(plan):
+    advice = plan(
+        [("LowPassFL", {})],
+        {"treble": "bajar"},
+        step(block="LowPassFL", settings={"Sense": "banana, x > y"}, based_on=["treble"]),
+    )
+    assert "no sé qué valores admite" in reason(advice)
+
+
+def test_off_is_the_lowest_gain(plan):
+    off = step(block="MS 1959", settings={"Input1": "OFF"})
+    assert "al revés" in reason(plan([("MS 1959", {"Input1": 60})], {"gain": "subir"}, off))
+    assert plan([("MS 1959", {"Input1": 60})], {"gain": "bajar"}, off).steps
+
+
+def test_repeated_block_is_ambiguous(plan):
+    blocks = [("TS Drive", {"Gain": 20}), ("TS Drive", {"Gain": 60})]
+    advice = plan(blocks, {"gain": "subir"}, step(block="TS Drive", settings={"Gain": "80"}))
+    assert "más de una vez" in reason(advice)
+
+
+@pytest.mark.parametrize(
+    ("block", "param", "control"),
+    [("SpotBoost", "Bass", "bass"), ("MS 1959", "Input2", "gain"), ("Exciter", "Treble", "treble")],
+)
+def test_parameters_without_a_mapped_control_are_compared_by_name(plan, block, param, control):
+    raw = step(block=block, settings={param: "1"}, based_on=[control])
+    assert "al revés" in reason(plan([(block, {param: 5})], {control: "subir"}, raw))
+    assert plan([(block, {param: 5})], {control: "bajar"}, raw).steps
+
+
+def test_mid_cut_goes_the_other_way(plan):
+    raw = step(block="DZ DRV", settings={"MidCut": "5"}, based_on=["middle"])
+    assert "al revés" in reason(plan([("DZ DRV", {"MidCut": 0})], {"middle": "subir"}, raw))
+
+
+def test_gain_of_an_echo_is_not_the_gain_of_the_tone(plan):
+    raw = step(block="TapeEcho3", settings={"Gain": "1"})
+    assert plan([("TapeEcho3", {"Gain": 2})], {"gain": "subir"}, raw).steps
+
+
+def test_units_and_decimal_commas_are_read(plan):
+    delay = step("add", "AnalogDly", {"Time": "375 ms"}, based_on=["delay"])
+    advice = plan([], {"delay": "subir"}, delay)
+    assert advice.steps[0].settings[0].value == 375
+    eq = step(block="ParaEQ", settings={"Q": "0,5"}, based_on=["middle"])
+    assert plan([("ParaEQ", {})], {"middle": "subir"}, eq).steps
+
+
+@pytest.mark.parametrize(
+    ("knob", "start", "value", "expected"),
+    [
+        ("Gain", 3, "500", "se sale de la escala"),
+        ("Gain", 3, "-1", "se sale de la escala"),
+        ("Gain", 30, "45", None),
+        ("Ganancia", 5, "1", "al revés"),
+        ("Ganancia", 5, "6", None),
+    ],
+)
+def test_amp_scale_and_spanish_names(report, sheet, catalog, knob, start, value, expected):
+    sheet["patches"][0]["amp"]["controls"] = {knob: start}
+    request = build_request(report, catalog, validate_song(sheet).song)
+    advice = check_reply(reply(step("amp", None, {knob: value})), request, catalog)
+    if expected:
+        assert expected in reason(advice)
+    else:
+        assert advice.steps[0].settings[0].compared
+
+
+def test_unknown_amp_knob_is_marked(report, sheet, catalog):
+    sheet["patches"][0]["amp"]["controls"] = {"Cuerpo": 5}
+    request = build_request(report, catalog, validate_song(sheet).song)
+    advice = check_reply(reply(step("amp", None, {"Cuerpo": "6"})), request, catalog)
+    assert not advice.steps[0].settings[0].compared

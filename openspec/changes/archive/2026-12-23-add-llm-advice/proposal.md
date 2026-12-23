@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0004](../../../docs/features/F0004-recomendaciones-con-llm.md).
+Feature record: [F0004](../../../../docs/features/F0004-recomendaciones-con-llm.md).
 
 ## Why
 
@@ -16,7 +16,7 @@ An LLM can write that plan, if it cannot invent blocks or contradict what was me
 - Every step of the reply is checked against the catalog, the patch and the measurements.
   What does not pass is discarded and shown with its reason.
 - Optional dependency `anthropic`, in the `llm` extra. Nothing else in ToneMatch uses it.
-- [ADR-0006](../../../docs/adr/ADR-0006-llm-asks-only-on-demand.md) records the rules.
+- [ADR-0006](../../../../docs/adr/ADR-0006-llm-asks-only-on-demand.md) records the rules.
 
 **Views:** none. The command reads the JSON that the web interface already lets you download.
 

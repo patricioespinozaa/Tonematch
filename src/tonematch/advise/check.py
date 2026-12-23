@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from tonematch.advise.request import ACTIONS, SONG_EVIDENCE, AdviceError, AdviceRequest
-from tonematch.catalog.loader import Catalog, Effect, UnknownName
+from tonematch.catalog.loader import Catalog, Effect, Param, UnknownName
 from tonematch.catalog.patch import PatchBlock, PatchError, Value, read_value
 from tonematch.songs.lint import lint_song
 from tonematch.songs.model import Amp, Block, Song, SongPatch
@@ -27,7 +27,35 @@ _MOVES = {
     "compressor": ("compressor",),
     "reverb": ("reverb_decay", "reverb_mix"),
 }
-_AMP_KNOBS = {"mid": "middle", "mids": "middle"}  # other names of the same knob
+# Suggestions that a whole block carries out: taking it out, or adding one, goes one way.
+_WHOLE_BLOCK = ("gain", "compressor", "reverb")
+# Names of a tone control, and whether raising it lowers the suggestion's control. They cover
+# the knobs of the real amp and the parameters that the catalog does not map to a control.
+_NAMES = {
+    "gain": ("gain", False),
+    "gain1": ("gain", False),
+    "gain2": ("gain", False),
+    "input1": ("gain", False),
+    "input2": ("gain", False),
+    "ganancia": ("gain", False),
+    "bass": ("bass", False),
+    "graves": ("bass", False),
+    "bajos": ("bass", False),
+    "middle": ("middle", False),
+    "mid": ("middle", False),
+    "mids": ("middle", False),
+    "medios": ("middle", False),
+    "midcut": ("middle", True),
+    "treble": ("treble", False),
+    "agudos": ("treble", False),
+    "presence": ("presence", False),
+    "prsnc": ("presence", False),
+    "presencia": ("presence", False),
+    "reverb": ("reverb", False),
+}
+_GAIN_CATEGORIES = {"drive", "amp", "pedal"}
+_TONE_CATEGORIES = _GAIN_CATEGORIES | {"filter"}
+_OFF = "OFF"  # special value of a gain control: below its minimum
 
 
 @dataclass(frozen=True)
@@ -35,6 +63,7 @@ class Setting:
     param: str  # visible name
     value: Value | None  # None: to be set by ear
     start: Value | None = None  # None: unknown
+    compared: bool = True  # False: amp knob that no measurement can be matched with
 
 
 @dataclass(frozen=True)
@@ -75,10 +104,24 @@ def _clean(text: Any) -> str:
 
 def _against(action: str, start: Value | None, value: Value | None, invert: bool = False) -> bool:
     """Tell whether going from `start` to `value` contradicts a suggestion to raise or lower."""
-    if isinstance(start, str) or isinstance(value, str) or start is None or value is None:
+    before, after = (-math.inf if v == _OFF else v for v in (start, value))
+    if not isinstance(before, (int, float)) or not isinstance(after, (int, float)):
         return False
-    change = (value - start) * (-1 if invert else 1)
-    return change < 0 if action == "subir" else change > 0
+    wanted_up = (action == "subir") != invert
+    return after < before if wanted_up else after > before
+
+
+def _whole_block(effect: Effect) -> set[str]:
+    return {c for c in _WHOLE_BLOCK if any(key in effect.controls for key in _MOVES[c])}
+
+
+def _plain(param: Param, text: str) -> str:
+    """Return a number the way the catalog reads it: without its unit and with a point."""
+    if not param.range:
+        return text
+    if param.unit and text.casefold().endswith(param.unit.casefold()):
+        text = text[: -len(param.unit)].strip()
+    return text.replace(",", ".")
 
 
 class _Plan:
@@ -87,6 +130,7 @@ class _Plan:
     def __init__(self, request: AdviceRequest, catalog: Catalog) -> None:
         self.request, self.catalog = request, catalog
         self.chain = [PatchBlock(b.effect, dict(b.values)) for b in request.patch]
+        self.removed: dict[str, dict[str, Value]] = {}
         self.amp = dict(request.section.amp.controls) if request.section else {}
 
     def apply(self, raw: dict) -> Step:
@@ -108,7 +152,8 @@ class _Plan:
             return self._add(effect, after, pairs, why)
         at = self._find(effect)
         if action == "remove":
-            del self.chain[at]
+            self._check_whole_block(effect, "subir", "quita un bloque de lo que hay que subir")
+            self.removed[effect.name] = self.chain.pop(at).values
             return Step(action, effect.name, (), why)
         values = self.chain[at].values
         settings = self._settings(effect, values, pairs)
@@ -118,10 +163,17 @@ class _Plan:
         return Step(action, effect.name, settings, why)
 
     def _find(self, effect: Effect) -> int:
-        for i, block in enumerate(self.chain):
-            if block.effect.name == effect.name:
-                return i
-        raise _Rejected(f"{effect.name} no está en tu patch")
+        found = [i for i, block in enumerate(self.chain) if block.effect.name == effect.name]
+        if len(found) > 1:
+            raise _Rejected(f"tu patch tiene {effect.name} más de una vez y no dice cuál")
+        if not found:
+            raise _Rejected(f"{effect.name} no está en tu patch")
+        return found[0]
+
+    def _check_whole_block(self, effect: Effect, against: str, reason: str) -> None:
+        moved = _whole_block(effect)
+        if any(self.request.suggestions.get(c) == against for c in moved):
+            raise _Rejected(reason)
 
     def _add(
         self, effect: Effect, after: str | None, pairs: list[tuple[str, str | None]], why: str
@@ -133,9 +185,14 @@ class _Plan:
         if after is not None:
             previous = self.catalog.find_effect(after)
             at, after = self._find(previous) + 1, previous.name
-        values: dict[str, Value] = {}
+        # Swapping a block for another is fine, and one that only moves keeps its values.
+        swapped = {c for n in self.removed for c in _whole_block(self.catalog.effects[n])}
+        if not _whole_block(effect) & swapped:
+            self._check_whole_block(effect, "bajar", "agrega un bloque de lo que hay que bajar")
+        values = dict(self.removed.get(effect.name, {}))
         settings = self._settings(effect, values, pairs)
         self._commit(effect, values, settings)
+        self.removed.pop(effect.name, None)
         self.chain.insert(at, PatchBlock(effect, values))
         return Step("add", effect.name, settings, why, after)
 
@@ -146,23 +203,48 @@ class _Plan:
         found = []
         for name, text in pairs:
             param = self.catalog.find_param(effect, name)
-            value = None if text is None else read_value(effect, param, text)
+            value = None if text is None else self._read(effect, param, text)
             start = current.get(param.id)
             if value is not None and value == start:
                 continue
-            for control_id, action in self.request.suggestions.items():
-                for key in _MOVES.get(control_id, ()):
-                    control = effect.controls.get(key)
-                    if control and control.param == param.id:
-                        self._check_direction(param.display, action, start, value, control.invert)
+            for control_id, invert in self._controls(effect, param):
+                self._check_direction(param.display, control_id, start, value, invert)
             found.append(Setting(param.display, value, start))
         return tuple(found)
 
     @staticmethod
+    def _read(effect: Effect, param: Param, text: str) -> Value:
+        # The catalog keeps any text for these, which is fine for a patch that already exists.
+        if not param.range and not param.options and text not in param.special:
+            raise _Rejected(f"no sé qué valores admite {param.display} de {effect.name}")
+        return read_value(effect, param, _plain(param, text))
+
+    @staticmethod
+    def _controls(effect: Effect, param: Param) -> set[tuple[str, bool]]:
+        """Return the suggestions that a parameter carries out, and whether it is inverted."""
+        found = {
+            (control_id, control.invert)
+            for control_id, keys in _MOVES.items()
+            for key in keys
+            if (control := effect.controls.get(key)) and control.param == param.id
+        }
+        named = _NAMES.get(param.id.casefold())
+        if named and not found:
+            categories = _GAIN_CATEGORIES if named[0] == "gain" else _TONE_CATEGORIES
+            if effect.category in categories:
+                found.add(named)
+        return found
+
     def _check_direction(
-        name: str, action: str, start: Value | None, value: Value | None, invert: bool = False
+        self,
+        name: str,
+        control_id: str,
+        start: Value | None,
+        value: Value | None,
+        invert: bool = False,
     ) -> None:
-        if _against(action, start, value, invert):
+        action = self.request.suggestions.get(control_id)
+        if action and _against(action, start, value, invert):
             raise _Rejected(f"mueve {name} al revés de lo que se midió")
 
     def _commit(
@@ -176,6 +258,9 @@ class _Plan:
         if not self.amp:
             raise _Rejected("no sé qué perillas tiene tu ampli: indícalas en una ficha")
         names = {n.casefold(): n for n in self.amp}
+        # The sheet does not say the scale of the knobs, so it is taken from its own values.
+        high = 10 if max(map(abs, self.amp.values())) <= 10 else 100
+        low = -high if min(self.amp.values()) < 0 else 0
         found = []
         for name, text in pairs:
             knob = names.get(name.casefold())
@@ -188,12 +273,14 @@ class _Plan:
                 value = math.nan
             if value is not None and not math.isfinite(value):
                 raise _Rejected(f"'{text}' no es un valor para {knob}")
+            if value is not None and not low <= value <= high:
+                raise _Rejected(f"{knob} en {text} se sale de la escala de tu ampli")
             if value == start:
                 continue
-            key = _AMP_KNOBS.get(knob.casefold(), knob.casefold())
-            if key in self.request.suggestions:
-                self._check_direction(knob, self.request.suggestions[key], start, value)
-            found.append(Setting(knob, value, start))
+            named = _NAMES.get(knob.casefold())
+            if named:
+                self._check_direction(knob, named[0], start, value, named[1])
+            found.append(Setting(knob, value, start, compared=named is not None))
         if not found:
             raise _Rejected("no cambia nada")
         self.amp |= {s.param: s.value for s in found if s.value is not None}

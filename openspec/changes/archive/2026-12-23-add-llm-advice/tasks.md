@@ -18,9 +18,8 @@
 ## 4. Close
 
 - [x] 4.1 Update `README.md`, `CHANGELOG.md`, `docs/` and `CLAUDE.md`, and add ADR-0006; verify that the README commands run
-- [ ] 4.2 Run `/code-review high` and resolve the findings
+- [x] 4.2 Run `/code-review high` and resolve the findings
 
 ## Workflow follow-up
 
 - With a key, the player asks for advice on three real reports and notes in F0004 the discarded steps, the tokens and whether the plan helped.
-- Archive after `add-song-sheets`, with `openspec archive add-llm-advice`.

@@ -2,14 +2,14 @@
 
 | field | value |
 |---|---|
-| **Status** | `in progress` |
+| **Status** | `implemented` (not tried with a real key) |
 | **Author** | patricioespinozaa |
 | **Created** | 2026-12-23 |
 | **Modules** | `advise/`, `service.py`, `cli.py` |
-| **OpenSpec change** | [`add-llm-advice`](../../openspec/changes/add-llm-advice/) |
+| **OpenSpec change** | [`add-llm-advice`](../../openspec/changes/archive/2026-12-23-add-llm-advice/) |
 | **Views** | none |
 | **Issue** | [#10](https://github.com/patricioespinozaa/Tonematch/issues/10) |
-| **PR** | pending |
+| **PR** | [#25](https://github.com/patricioespinozaa/Tonematch/pull/25) |
 | **Related** | F0002, F0011, [ADR-0002](../adr/ADR-0002-heuristica-antes-que-llm.md), [ADR-0006](../adr/ADR-0006-llm-asks-only-on-demand.md) |
 
 ## Summary
@@ -34,10 +34,10 @@ other in a patch, and it does not use what the song sheet knows
 
 ## Specification
 
-- **Scope:** [`proposal.md`](../../openspec/changes/add-llm-advice/proposal.md)
-- **Requirements and scenarios:** [`specs/`](../../openspec/changes/add-llm-advice/specs/llm-advice/spec.md)
-- **Design and decisions:** [`design.md`](../../openspec/changes/add-llm-advice/design.md)
-- **Tasks and tests:** [`tasks.md`](../../openspec/changes/add-llm-advice/tasks.md)
+- **Scope:** [`proposal.md`](../../openspec/changes/archive/2026-12-23-add-llm-advice/proposal.md)
+- **Requirements and scenarios:** [`specs/`](../../openspec/specs/llm-advice/spec.md)
+- **Design and decisions:** [`design.md`](../../openspec/changes/archive/2026-12-23-add-llm-advice/design.md)
+- **Tasks and tests:** [`tasks.md`](../../openspec/changes/archive/2026-12-23-add-llm-advice/tasks.md)
 
 ## Outcome
 
