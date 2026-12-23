@@ -34,13 +34,15 @@ export function between(a, b, duration) {
   return tidy(start, end, duration);
 }
 
-/** Move one edge ("start" or "end") to `seconds` without crossing the other one. */
+/** Move one edge ("start" or "end") to `seconds` without crossing the other one.
+    A range that was typed shorter than MIN_RANGE_S can grow, but does not jump to it. */
 export function moveEdge(range, edge, seconds, duration) {
-  const now = resolve(range, duration) ?? { start: 0, end: duration };
+  const now = resolve(range, duration) ?? { start: 0, end: duration, length: duration };
+  const least = Math.min(MIN_RANGE_S, now.length);
   if (edge === "start") {
-    return tidy(clamp(seconds, 0, Math.max(0, now.end - MIN_RANGE_S)), now.end, duration);
+    return tidy(clamp(seconds, 0, Math.max(0, now.end - least)), now.end, duration);
   }
-  return tidy(now.start, clamp(seconds, Math.min(duration, now.start + MIN_RANGE_S), duration), duration);
+  return tidy(now.start, clamp(seconds, Math.min(duration, now.start + least), duration), duration);
 }
 
 /** Edge within `reach` of `x` (same unit for all), or null. The nearest one wins. */

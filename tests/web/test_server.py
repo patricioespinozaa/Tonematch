@@ -171,6 +171,20 @@ def test_each_reference_is_analyzed_on_its_own_segment(base_url, tmp_path):
     assert status == 400 and body["detail"].startswith("a.wav:")
 
 
+def test_empty_reference_does_not_shift_the_segments(base_url, tmp_path):
+    silence = np.zeros(SR * 3, dtype=np.float32)
+    take = chord_like()
+    late = _wav(tmp_path, "b.wav", np.concatenate([silence, take]))
+    files = [
+        ("mine", "mia.wav", _wav(tmp_path, "mia.wav", take)),
+        ("reference", "vacia.wav", b""),
+        ("reference", "b.wav", late),
+    ]
+    status, report = _post(base_url, {"ref_segments": "[[0, 2], [3, null]]"}, files)
+    assert status == 200, report
+    assert report["sources"]["reference"] == ["b.wav"]
+
+
 def test_ref_segments_are_parsed_in_order():
     assert parse_ref_segments("[[1.5, 4], [null, null]]", ["a.wav", "b.wav"]) == [
         Segment(1.5, 4.0),

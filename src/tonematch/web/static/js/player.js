@@ -13,22 +13,25 @@ export class RangePlayer {
     this.loop = true;
     this.context = null; // created on the first play: browsers ask for a gesture
     this.voice = null; // what is sounding: { source, volume, startedAt }
+    this.waiting = false; // it was playing and the active side has no audio yet
     this.offset = 0; // seconds from the start of the range, when `voice` started or stopped
   }
 
-  get playing() { return this.voice !== null; }
+  /** True also while it waits for the audio of the active side. */
+  get playing() { return this.voice !== null || this.waiting; }
   get track() { return this.tracks[this.side]; }
 
   /** Seconds from the start of the range of the active side. */
   get position() {
-    if (!this.track) return 0;
+    if (!this.track) return this.offset;
     const { length } = this.track.range;
     if (!this.voice) return Math.min(this.offset, length);
     const at = this.offset + Math.max(0, this.context.currentTime - this.voice.startedAt);
     return this.loop ? at % length : Math.min(at, length);
   }
 
-  /** `track` is { buffer, range: { start, end, length }, gain }, or null to remove it. */
+  /** `track` is { buffer, range: { start, end, length }, gain }, or null if it cannot sound yet.
+      If the active side was playing, it continues with the new track as soon as there is one. */
   setTrack(side, track) {
     const before = this.tracks[side];
     if (side !== this.side) {
@@ -39,18 +42,20 @@ export class RangePlayer {
     const wasPlaying = this.playing;
     this.#silence();
     this.tracks[side] = track;
-    const same = before && track && before.buffer === track.buffer;
-    this.offset = same ? keepPlace(at, before.range, track.range) : 0;
-    if (wasPlaying && same) this.#sound();
-    else if (wasPlaying) this.onChange();
+    if (!track) this.offset = at;
+    else if (before?.buffer === track.buffer) this.offset = keepPlace(at, before.range, track.range);
+    else this.offset = carryOver(at, track.range.length);
+    if (wasPlaying) this.#sound();
   }
 
   setGain(side, gain) {
     const track = this.tracks[side];
-    if (!track) return;
+    if (!track || track.gain === gain) return;
     track.gain = gain;
     if (this.voice && side === this.side) {
-      this.voice.volume.gain.setTargetAtTime(gain, this.context.currentTime, FADE_S);
+      const now = this.context.currentTime;
+      this.voice.volume.gain.cancelScheduledValues(now); // the fade-in may not have finished
+      this.voice.volume.gain.setTargetAtTime(gain, now, FADE_S);
     }
   }
 
@@ -67,8 +72,8 @@ export class RangePlayer {
     const wasPlaying = this.playing;
     this.#silence();
     this.side = side;
-    this.offset = this.track ? carryOver(at, this.track.range.length) : 0;
-    if (wasPlaying && this.track) this.#sound();
+    this.offset = this.track ? carryOver(at, this.track.range.length) : at;
+    if (wasPlaying) this.#sound();
     this.onChange();
   }
 
@@ -92,6 +97,12 @@ export class RangePlayer {
     this.onChange();
   }
 
+  /** Stop and go back to the start of the range. */
+  stop() {
+    this.pause();
+    this.offset = 0;
+  }
+
   #moveTo(offset) {
     const wasPlaying = this.playing;
     this.#silence();
@@ -100,6 +111,8 @@ export class RangePlayer {
   }
 
   #sound() {
+    this.waiting = !this.track;
+    if (this.waiting) return;
     const { buffer, range, gain } = this.track;
     const now = this.context.currentTime;
     const source = this.context.createBufferSource();
@@ -127,6 +140,7 @@ export class RangePlayer {
   }
 
   #silence() {
+    this.waiting = false;
     if (!this.voice) return;
     const { source, volume } = this.voice;
     const now = this.context.currentTime;

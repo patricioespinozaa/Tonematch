@@ -8,6 +8,7 @@ import { state } from "./state.js";
 
 const BUCKETS = 600;
 const EDGE_REACH_PX = 22;
+const TYPING_MS = 400; // pause after which the typed seconds are heard
 const CLICK_PX = 4; // less movement than this is a click, not a drag
 const ICON_PLAY = '<path d="M8 5v14l11-7z" fill="currentColor"/>';
 const ICON_PAUSE = '<path d="M8 5v14M16 5v14"/>';
@@ -18,6 +19,7 @@ const decoded = new WeakMap(); // File → { status: "loading" | "ready" | "fail
 const lanes = {};
 let shownRef = null; // the reference that is drawn and heard
 let player = null;
+let typing = 0; // timer of the seconds fields
 
 /** Range chosen for a file; both limits are null for the whole file. */
 export const rangeOf = (file) => ranges.get(file) ?? WHOLE;
@@ -77,23 +79,29 @@ function trackOf(side) {
 }
 
 function updateTracks() {
+  const next = {};
   for (const side of Object.keys(SIDES)) {
     const now = player.tracks[side];
-    const next = trackOf(side);
-    const same = now && next && now.buffer === next.buffer
-      && now.range.start === next.range.start && now.range.end === next.range.end;
-    if (same || (!now && !next)) continue;
-    if (next) next.level = level(channelsOf(next.buffer), next.buffer.sampleRate, next.range);
-    player.setTrack(side, next);
+    const track = trackOf(side);
+    const same = now && track && now.buffer === track.buffer
+      && now.range.start === track.range.start && now.range.end === track.range.end;
+    if (track && !same) track.level = level(channelsOf(track.buffer), track.buffer.sampleRate, track.range);
+    next[side] = same ? now : track;
   }
-  updateGains();
+  const gains = gainsOf(next);
+  for (const [side, track] of Object.entries(next)) {
+    if (track === player.tracks[side]) {
+      player.setGain(side, gains[side]);
+    } else {
+      if (track) track.gain = gains[side]; // it may start sounding right away
+      player.setTrack(side, track);
+    }
+  }
 }
 
-function updateGains() {
-  const { mine, ref } = player.tracks;
-  const match = $("#listen-match").checked && mine && ref;
-  player.setGain("mine", match ? matchGain(mine.level, ref.level) : 1);
-  player.setGain("ref", match ? matchGain(ref.level, mine.level) : 1);
+function gainsOf({ mine, ref }) {
+  if (!$("#listen-match").checked || !mine || !ref) return { mine: 1, ref: 1 };
+  return { mine: matchGain(mine.level, ref.level), ref: matchGain(ref.level, mine.level) };
 }
 
 /* ---------- one side: waveform, edges and fields ---------- */
@@ -102,6 +110,8 @@ function setRange(side, range) {
   ranges.set(fileOf(side), range);
   paintLane(side);
 }
+
+const typed = (input) => (input.value === "" ? null : Number(input.value));
 
 function buildLane(side) {
   const edge = (name, label) => el("div", {
@@ -113,9 +123,12 @@ function buildLane(side) {
     const input = el("input", {
       type: "number", min: "0", step: "0.1", placeholder, inputmode: "decimal",
       oninput: () => {
-        setRange(side, { ...rangeOf(fileOf(side)), [name]: input.value === "" ? null : Number(input.value) });
-        commit();
+        setRange(side, { ...rangeOf(fileOf(side)), [name]: typed(input) });
+        clearTimeout(typing);
+        // Half-typed seconds, such as the 3 of 35, can leave no audio: do not cut the sound for them.
+        typing = setTimeout(() => { if (trackOf(side)) commit(); }, TYPING_MS);
       },
+      onchange: () => commit(),
     });
     return { input, label: el("label", { class: "field" }, label, input) };
   };
@@ -178,7 +191,7 @@ function paintLane(side) {
       : "Leyendo el audio…";
   lane.all.disabled = chosen.start === null && chosen.end === null;
   for (const [name, { input }] of Object.entries(lane.fields)) {
-    if (input !== document.activeElement) input.value = chosen[name] ?? "";
+    if (typed(input) !== chosen[name]) input.value = chosen[name] ?? ""; // leaves what is being typed
   }
   if (lane.pick) {
     const several = state.refs.length > 1;
@@ -284,6 +297,7 @@ function goTo(side, seconds) {
 
 /** Apply the ranges to what is heard. Called when a change ends, not while dragging. */
 function commit() {
+  clearTimeout(typing);
   updateTracks();
   paintTransport();
 }
@@ -296,7 +310,7 @@ function paintTransport() {
     button.replaceChildren(svg(playing ? ICON_PAUSE : ICON_PLAY, 24));
     button.setAttribute("aria-label", playing ? "Pausar" : "Escuchar");
   }
-  button.disabled = !track;
+  button.disabled = !track && !playing;
   for (const b of document.querySelectorAll("#listen .segmented button")) {
     b.setAttribute("aria-pressed", String(b.dataset.side === side));
     b.disabled = !canHear(b.dataset.side);
@@ -315,7 +329,11 @@ function paintPosition() {
 
 /** Update the card after the chosen files change. */
 export function renderListen() {
-  if (!state.refs.includes(shownRef)) shownRef = state.refs[0] ?? null;
+  if (!state.refs.includes(shownRef)) {
+    shownRef = state.refs[0] ?? null;
+    if (player.side === "ref") player.stop();
+  }
+  if (!canHear(player.side)) player.stop();
   $("#listen").hidden = !state.mine && !shownRef;
   for (const side of Object.keys(SIDES)) {
     const file = fileOf(side);
@@ -345,7 +363,7 @@ export function initListen() {
   $("#lanes").append(lanes.mine.root, lanes.ref.root);
   $("#listen-play").addEventListener("click", () => (player.playing ? player.pause() : player.play()));
   $("#listen-loop").addEventListener("change", (e) => player.setLoop(e.target.checked));
-  $("#listen-match").addEventListener("change", updateGains);
+  $("#listen-match").addEventListener("change", updateTracks);
   for (const b of document.querySelectorAll("#listen .segmented button")) {
     b.addEventListener("click", () => player.switchTo(b.dataset.side));
   }

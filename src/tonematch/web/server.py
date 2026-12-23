@@ -179,7 +179,12 @@ def compare_upload(
     fields, files = parse_multipart(content_type, body)
     learn = parse_learn(fields.get("learn"))
     mine_files = [f for f in files if f[0] == "mine" and f[2]]
-    ref_files = [f for f in files if f[0] == "reference" and f[2]]
+    all_refs = [f for f in files if f[0] == "reference"]
+    # There is one range for each file sent, also for the empty ones, which are ignored.
+    ref_segments = parse_ref_segments(fields.get("ref_segments"), [f[1] for f in all_refs])
+    if ref_segments is not None:
+        ref_segments = [s for s, f in zip(ref_segments, all_refs, strict=True) if f[2]]
+    ref_files = [f for f in all_refs if f[2]]
     if not mine_files:
         raise BadRequest("Falta tu grabación.")
     if not ref_files:
@@ -206,7 +211,7 @@ def compare_upload(
                 ref_paths,
                 mine_segment=_segment(fields, "start", "end"),
                 reference_segment=_segment(fields, "ref_start", "ref_end"),
-                reference_segments=parse_ref_segments(fields.get("ref_segments"), ref_names),
+                reference_segments=ref_segments,
                 calibration=calibration,
                 learn=learn,
                 patch=fields.get("patch"),
