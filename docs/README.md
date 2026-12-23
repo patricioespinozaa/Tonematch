@@ -11,6 +11,7 @@
 | `audits/` | revisiones con alcance definido y sus hallazgos | `A0001` | [`audits/_TEMPLATE.md`](audits/_TEMPLATE.md) |
 | `adr/` | decisiones que afectan a todo el proyecto | `ADR-0001` | [`adr/_TEMPLATE.md`](adr/_TEMPLATE.md) |
 | `research/` | investigaciones previas a construir algo | `R0001` | [`research/_TEMPLATE.md`](research/_TEMPLATE.md) |
+| [`../openspec/`](../openspec/README.md) | requisitos, diseño y tareas de los cambios en curso | — | la genera OpenSpec |
 | `architecture.md` | cómo está organizado el código y por qué | — | — |
 
 **Numeración:** cada prefijo tiene su propia secuencia; el siguiente número es
