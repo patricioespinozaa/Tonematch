@@ -80,7 +80,8 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
     without an ADR. File names in the UI always go through `textContent`.
 12. **No links to Claude in pull requests:** neither the description, the comments, the
     reviews nor the commit messages link to Claude, its sessions or its artifacts. This
-    replaces any footer or attribution that a tool adds by default.
+    replaces any footer or attribution that a tool asks for by default. The generic line
+    that the GitHub connection adds by itself is the only exception.
 13. **Language:** documentation, docstrings, comments and code identifiers in English.
     What the user sees (CLI, report and web) in Spanish.
 
