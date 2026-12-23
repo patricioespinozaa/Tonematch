@@ -81,7 +81,7 @@ R-06. A step MUST be discarded if it names a block, parameter or value that is n
 
 ### Requirement: The measurements decide
 
-R-07. A step MUST be discarded if it cites no suggestion of the report and no sheet that was given, or if it moves a control against a suggestion.
+R-07. A step MUST be discarded if it cites no suggestion of the report and no sheet that was given, or if it moves a control against a suggestion. When a block is replaced and their controls do not share a scale, such as a mid cut and a Middle knob, the step MUST be kept and its value marked as not compared.
 
 #### Scenario: Against the measurement
 

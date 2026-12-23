@@ -348,8 +348,6 @@ def test_new_block_is_set_in_one_step(plan):
         ),
         (("DZ DRV", {"MID": 30, "MidCut": 0}), ("MS 800", {"MID": "60"}), "middle", True),
         (("HG THRTTL", {"MdCut": 18}), ("MS 800", {"MID": "82"}), "middle", True),
-        (("HG THRTTL", {"MdCut": 18}), ("MS 800", {"MID": "5"}), "middle", False),
-        (("MS 800", {"MID": 82}), ("HG THRTTL", {"MdCut": "95"}), "middle", False),
     ],
 )
 def test_replacement_compares_each_control_with_itself(plan, old, new, control, accepted):
@@ -361,6 +359,21 @@ def test_replacement_without_a_known_value_is_marked(plan):
     raw = replace("NYC Muff", "TS Drive", {"Gain": "90", "Tone": "50"})
     settings = plan([("NYC Muff", {})], {"gain": "bajar"}, raw).steps[0].settings
     assert [s.compared for s in settings] == [False, True]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "values"),
+    [
+        (("HG THRTTL", {"MdCut": 0}), "MS 800", {"MID": "90"}),
+        (("MS 800", {"MID": 50}), "HG THRTTL", {"MdCut": "40"}),
+        (("DZ DRV", {"MID": 30}), "HG THRTTL", {"MdCut": "80"}),
+    ],
+)
+@pytest.mark.parametrize("action", ["subir", "bajar"])
+def test_mid_cut_and_middle_knob_are_marked_as_not_compared(plan, old, new, values, action):
+    raw = step("replace", old[0], values, new_block=new, based_on=["middle"])
+    settings = plan([old], {"middle": action}, raw).steps[0].settings
+    assert [s.compared for s in settings] == [False]
 
 
 def test_move_can_change_values(plan):

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Collection
 from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
 
@@ -125,7 +124,9 @@ class _Role(NamedTuple):
     """What a parameter does in terms of the suggestions."""
 
     control_id: str
-    key: str  # same key: comparable between blocks. Decay and Mix both raise the reverb
+    # Same key: comparable between blocks. Decay and Mix both raise the reverb, but not on the
+    # same scale. Nor do a mid cut, neutral at 0, and a Middle knob, neutral near its center.
+    key: str
     invert: bool
 
 
@@ -170,29 +171,6 @@ def _positions(block: PatchBlock) -> dict[tuple[str, str], float]:
             key = (role.control_id, role.key)
             found[key] = max(place, found.get(key, 0.0))
     return found
-
-
-def _all_keys(effect: Effect) -> set[tuple[str, str]]:
-    return {(role.control_id, role.key) for p in effect.params for role in _roles(effect, p)}
-
-
-def _pairs(
-    before: Collection[tuple[str, str]], after: Collection[tuple[str, str]]
-) -> list[tuple[tuple[str, str], tuple[str, str]]]:
-    """Match the controls of two blocks: each with itself, or else a knob with its cut.
-
-    A cut is matched with a knob only if the blocks have no other control of that kind in common.
-    """
-    same = [(key, key) for key in before if key in after]
-    shared = {control_id for (control_id, _), _ in same}
-    return same + [
-        (was, now)
-        for was in before
-        for now in after
-        if was[0] == now[0]
-        and was[0] not in shared
-        and was[1].removesuffix("_cut") == now[1].removesuffix("_cut")
-    ]
 
 
 def _point(text: str) -> str:
@@ -341,10 +319,9 @@ class _Plan:
         self._check_kinds(_kinds(old.effect), _kinds(new))
         block, settings = self._bring(new, pairs)
         before, after = _positions(old), _positions(block)
-        for was, now in _pairs(before, after):
+        for key in before.keys() & after.keys():
             name = f"{old.effect.name} a {new.name}"
-            self._check_direction(name, was[0], before[was], after[now])
-        comparable = {now for _, now in _pairs(before, _all_keys(new))}
+            self._check_direction(name, key[0], before[key], after[key])
         self.chain[at] = block
         self.settled |= {old.effect.name, new.name}
         measured = {
@@ -352,7 +329,7 @@ class _Plan:
             for s in settings
             for role in _roles(new, self.catalog.find_param(new, s.param))
             if role.control_id in self.request.suggestions
-            and (role.control_id, role.key) not in comparable
+            and (role.control_id, role.key) not in before
         }
         settings = tuple(replace(s, compared=s.param not in measured) for s in settings)
         return Step("replace", old.effect.name, settings, why, new_block=new.name)
