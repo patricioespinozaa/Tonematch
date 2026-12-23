@@ -1,8 +1,12 @@
 import json
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
+import soundfile as sf
 from scipy.io import wavfile
 
 from tonematch.cli import main
@@ -105,7 +109,7 @@ def song(tmp_path, monkeypatch):
     monkeypatch.setattr(demucs, "separate_guitar", separate)
     monkeypatch.setattr(cache, "DEFAULT_DIR", tmp_path / "cache")
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "tema.mp3").write_bytes(b"full song")
+    sf.write("tema.mp3", performance("riff", seed=3, seconds=8), SR)
     return "tema.mp3"
 
 
@@ -117,17 +121,17 @@ def test_separate_writes_the_guitar(song, tmp_path, capsys):
     assert "WAV o FLAC" in capsys.readouterr().err
 
 
-def test_compare_with_a_song(song, tmp_path, capsys):
+def test_compare_with_a_mix(song, tmp_path, capsys):
     wavfile.write("mia.wav", SR, Amp(drive_db=3)(performance("riff", seed=1, seconds=8)))
     base = ["compare", "--mine", "mia.wav", "--no-calibration"]
-    assert main([*base, "--song", song, "--json", "informe.json"]) == 0
+    assert main([*base, "--mix", song, "--json", "informe.json"]) == 0
     out = capsys.readouterr().out
     assert "Subir Gain" in out and "La guitarra de tema.mp3 se separó" in out
     report = json.loads((tmp_path / "informe.json").read_text(encoding="utf-8"))
     assert report["sources"]["reference"] == ["tema.mp3"]
     assert any("tema.mp3" in note for note in report["notes"])
-    assert main([*base, "--song", song, "--ref-start", "2"]) == 2
-    assert "--song-start" in capsys.readouterr().err
+    assert main([*base, "--mix", song, "--ref-start", "2"]) == 2
+    assert "--mix-start" in capsys.readouterr().err
     assert main(base) == 2
     assert "una referencia o una canción" in capsys.readouterr().err
 
@@ -139,3 +143,57 @@ def test_separate_without_demucs(tmp_path, monkeypatch, capsys):
     path.write_bytes(b"full song")
     assert main(["separate", str(path)]) == 2
     assert "Instálalo con" in capsys.readouterr().err
+
+
+def test_song_commands_exit_codes(tmp_path, capsys):
+    folder = ["--dir", str(tmp_path)]
+    assert main(["song", "list", *folder]) == 0
+    assert main(["song", "new", "r-u-mine", *folder]) == 0
+    assert main(["song", "new", "r-u-mine", *folder]) == 2
+    assert "Ya existe una ficha r-u-mine" in capsys.readouterr().err
+    assert main(["song", "new", "R U Mine", *folder]) == 2
+    assert main(["song", "validate", "r-u-mine", *folder]) == 0
+    assert main(["song", "show", "r-u-mine", *folder]) == 0
+    assert "## Patch 50" in capsys.readouterr().out
+    assert main(["song", "show", "otra", *folder]) == 1
+    assert "No existe la ficha" in capsys.readouterr().err
+
+
+def test_song_validate_json_and_broken_sheets(tmp_path, capsys):
+    folder = ["--dir", str(tmp_path)]
+    main(["song", "new", "buena", *folder])
+    (tmp_path / "mala.json").write_text("{}", encoding="utf-8")
+    capsys.readouterr()
+    assert main(["song", "validate", "buena", "mala", "falta", "--json", *folder]) == 1
+    rows = json.loads(capsys.readouterr().out)
+    assert {
+        "file": str(tmp_path / "mala.json"),
+        "level": "error",
+        "rule": None,
+        "path": "artist",
+        "message": "campo obligatorio",
+    } in rows
+    assert rows[-1]["path"] == "(archivo)"
+    assert main(["song", "list", *folder]) == 0
+    captured = capsys.readouterr()
+    assert "buena" in captured.out
+    assert "mala: no es válida" in captured.err
+
+
+def test_song_warnings_do_not_change_the_exit_code(tmp_path, capsys):
+    folder = ["--dir", str(tmp_path)]
+    main(["song", "new", "x", *folder])
+    path = tmp_path / "x.json"
+    path.write_text(path.read_text(encoding="utf-8").replace("GTRIN", "EFXIN"), encoding="utf-8")
+    assert main(["song", "validate", str(path)]) == 0
+    assert "Ficha válida con 1 aviso." in capsys.readouterr().out
+
+
+def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
+    folder = Path(__file__).parents[1] / "examples" / "songs"
+    out = tmp_path / "ficha.md"
+    command = [sys.executable, "-m", "tonematch.cli", "song", "show", "r-u-mine"]
+    with out.open("wb") as file:
+        env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+        subprocess.run([*command, "--dir", str(folder)], stdout=file, env=env, check=True)
+    assert "→" in out.read_text(encoding="utf-8")

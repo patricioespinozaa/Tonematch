@@ -1,10 +1,11 @@
-""" "Compare" use case: shared by the CLI, the web interface and the evaluation."""
+"""Use cases shared by the CLI, the web interface and the evaluation: compare and song sheets."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -18,6 +19,9 @@ from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
 from tonematch.separation import cache, demucs
 from tonematch.separation.stem import SeparationError
+from tonematch.songs.io import SongFileError, create_sheet, read_sheet, sheet_files, sheet_path
+from tonematch.songs.lint import lint_song
+from tonematch.songs.model import Issue, Song, read_song
 
 
 @dataclass(frozen=True)
@@ -26,8 +30,10 @@ class Segment:
     end_s: float | None = None
 
 
-# Below this level, the separated guitar of a range is only what the model left behind.
-MIN_GUITAR_DBFS = -60.0
+# Level of the separated guitar against the song. Lower means that there is no guitar and
+# only the leftovers of the model remain. Measured with htdemucs_6s (F0003): leftovers at -38 dB
+# or less, guitars at -14 dB or more.
+MIN_GUITAR_DB = -30.0
 EXPORT_SUFFIXES = {".wav", ".flac"}
 FULL_SEGMENT = Segment()  # no trimming: the whole file
 
@@ -91,26 +97,37 @@ def export_guitar(song: str | Path, out: str | Path, cache_dir: Path | None = No
     cache.export(separate_song(song, cache_dir), out)
 
 
-def _profile_song(path: str | Path, segment: Segment, cache_dir: Path | None) -> ToneProfile:
+def _level_db(samples: np.ndarray) -> float:
+    """RMS level in dBFS."""
+    rms = float(np.sqrt(np.mean(np.square(samples, dtype=np.float64))))
+    return 20 * float(np.log10(max(rms, 1e-9)))
+
+
+def _profile_song(
+    path: str | Path, segment: Segment, song_db: float, cache_dir: Path | None
+) -> ToneProfile:
+    """Profile the guitar of a song. `song_db` is the level of the whole song in `segment`."""
     guitar, name = separate_song(path, cache_dir), Path(path).name
     try:
         audio = load_audio(guitar, start_s=segment.start_s, end_s=segment.end_s)
     except AudioLoadError as exc:  # name the song, not the cached file
         raise AudioLoadError(str(exc).replace(guitar.name, name, 1)) from exc
-    rms = float(np.sqrt(np.mean(np.square(audio.samples, dtype=np.float64))))
-    if rms < 10 ** (MIN_GUITAR_DBFS / 20):
-        raise SeparationError(f"{name}: casi no hay guitarra en ese tramo. Elige otro.")
+    if _level_db(audio.samples) - song_db < MIN_GUITAR_DB:
+        raise SeparationError(
+            f"{name}: Demucs casi no encontró guitarra en ese tramo. Prueba con otro."
+        )
     try:
         return analyze(audio.samples, audio.sample_rate)
     except AnalysisError as exc:
         raise AnalysisError(f"{name}: {exc}") from exc
 
 
-def _separation_note(song_paths: Sequence[str | Path]) -> str:
-    names = ", ".join(Path(p).name for p in song_paths)
+def _separation_note(mix_paths: Sequence[str | Path]) -> str:
+    names = ", ".join(Path(p).name for p in mix_paths)
     return (
         f"La guitarra de {names} se separó de la mezcla con {demucs.MODEL}. Puede conservar "
-        "restos de otros instrumentos: confirma de oído los cambios de EQ."
+        "restos de otros instrumentos y perder graves o brillo: confirma de oído los cambios "
+        "de EQ, sobre todo los de Bass."
     )
 
 
@@ -163,29 +180,75 @@ def run_comparison(
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
     patch: str | None = None,
-    song_paths: Sequence[str | Path] = (),
-    song_segment: Segment = FULL_SEGMENT,
+    mix_paths: Sequence[str | Path] = (),
+    mix_segment: Segment = FULL_SEGMENT,
     cache_dir: Path | None = None,
 ) -> ComparisonResult:
     """Analyze your recording and the references, compare them and generate suggestions.
 
-    `song_paths` are full songs: their guitar is separated and used as one more reference,
-    after `reference_paths`. `song_segment` applies only to them, because a song and a cover
+    `mix_paths` are full songs: their guitar is separated and used as one more reference,
+    after `reference_paths`. `mix_segment` applies only to them, because a song and a cover
     do not share a timeline. They can raise `SeparationError`.
 
     `patch` is the patch text (see `catalog/patch.py`). Raises `PatchError` if it cannot be
     understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
-    if not reference_paths and not song_paths:
+    if not reference_paths and not mix_paths:
         raise ValueError("Se necesita al menos una referencia o una canción.")
     blocks = read_patch(patch)  # before the analysis: a typo fails right away
-    for path in song_paths:
-        cache.check_song(Path(path))
+    # Separating takes minutes, so everything that can fail quickly goes first.
+    mix_levels = [
+        _level_db(load_audio(p, start_s=mix_segment.start_s, end_s=mix_segment.end_s).samples)
+        for p in mix_paths
+    ]
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
-    # Separating takes minutes, so it goes after everything that can fail quickly.
-    refs += [_profile_song(p, song_segment, cache_dir) for p in song_paths]
+    refs += [
+        _profile_song(path, mix_segment, level, cache_dir)
+        for path, level in zip(mix_paths, mix_levels, strict=True)
+    ]
     result = _finish(mine, refs, calibration, learn, blocks)
-    if song_paths:
-        result.recommendation.notes.append(_separation_note(song_paths))
+    if mix_paths:
+        result.recommendation.notes.append(_separation_note(mix_paths))
     return result
+
+
+@dataclass(frozen=True)
+class ValidationResult:
+    """Outcome of validating a sheet. `song` is None if there are errors."""
+
+    song: Song | None
+    issues: list[Issue]
+
+    @property
+    def errors(self) -> list[Issue]:
+        return [i for i in self.issues if i.level == "error"]
+
+    @property
+    def warnings(self) -> list[Issue]:
+        return [i for i in self.issues if i.level == "warning"]
+
+
+def validate_song(data: Any) -> ValidationResult:
+    """Check the shape of a sheet and, if it is right, how its patches are built."""
+    song, errors = read_song(data)
+    return ValidationResult(song, errors if song is None else lint_song(song, load_catalog()))
+
+
+def load_song(target: str | Path, folder: str | Path | None = None) -> ValidationResult:
+    """Read and validate a sheet given by slug or path. A file problem is an error of the sheet."""
+    try:
+        data = read_sheet(sheet_path(target, folder))
+    except SongFileError as exc:
+        return ValidationResult(None, [Issue("error", "(archivo)", str(exc))])
+    return validate_song(data)
+
+
+def create_song(slug: str, folder: str | Path | None = None) -> Path:
+    """Create a sheet from the template. Raises `SongFileError` if it exists or cannot be made."""
+    return create_sheet(slug, folder)
+
+
+def list_songs(folder: str | Path | None = None) -> list[tuple[str, ValidationResult]]:
+    """Return every sheet in the folder with its validation, by name."""
+    return [(path.stem, load_song(path)) for path in sheet_files(folder)]

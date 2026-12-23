@@ -10,10 +10,13 @@ Changes that a user of ToneMatch can notice. The format follows
 
 - Suggestions name the real block and parameter of the Zoom G1X Four. Describe
   your patch with `--patch` or in the web interface to get exact values (F0002).
-- `tonematch compare --song` uses a full song as the reference: it separates the
+- `tonematch compare --mix` uses a full song as the reference: it separates the
   guitar on your computer and keeps it for the next run. `tonematch separate`
   saves that guitar to a file (F0003).
 - `tonematch catalog` lists the pedal's effects and their ranges (F0002).
+- Song sheets: `tonematch song new`, `list`, `show` and `validate` save the setup of
+  each song and warn about known assembly mistakes. Six example sheets in
+  `examples/songs/` (F0011).
 
 ### Changed
 

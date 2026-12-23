@@ -1,0 +1,68 @@
+{
+  "song_version": "1.0",
+  "title": "Call Me Little Sunshine",
+  "artist": "Ghost",
+  "tuning": ["D", "G", "C", "F", "A", "D"],
+  "tempo": [{"from_measure": 1, "bpm": 88}],
+  "patches": [
+    {
+      "id": "intro",
+      "name": "Sunshine Clean",
+      "slot": 55,
+      "role": "intro",
+      "pickup": "mástil o intermedia",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Clean",
+        "controls": {"Gain": 3, "Bass": 5, "Middle": 6, "Treble": 5, "Reverb": 1}
+      },
+      "chain": [
+        {"block": "Chorus", "params": {"Depth": 30, "Rate": 20, "Tone": 7, "Mix": 30}},
+        {"block": "FD Spring", "params": {"Color": 0, "Lo": 60, "Hi": 70, "Mix": 40}}
+      ],
+      "tweaks": [
+        {"if": "el efecto es demasiado", "then": "Mix del Chorus en 20"},
+        {
+          "if": "el Chorus no cabe en la memoria del pedal",
+          "then": "usa TapeEcho con Time 341, F.B. 25 y Mix 25"
+        }
+      ]
+    },
+    {
+      "id": "riff",
+      "name": "Sunshine Riff",
+      "slot": 56,
+      "role": "riff",
+      "pickup": "puente",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Clean",
+        "controls": {"Gain": 3, "Bass": 5, "Middle": 6, "Treble": 5, "Reverb": 1}
+      },
+      "chain": [
+        {
+          "block": "MS 800",
+          "params": {
+            "Input": "HI",
+            "Gain": 60,
+            "Bass": 50,
+            "Middle": 65,
+            "Treble": 55,
+            "Presence": 40,
+            "Volume": 60
+          }
+        },
+        {
+          "block": "ZNR",
+          "params": {"Detect": "GTRIN", "Depth": 100, "Threshold": 45, "Decay": 15}
+        },
+        {"block": "Room", "params": {"PreD": 5, "Decay": 10, "Mix": 18, "Tail": "ON"}}
+      ],
+      "tweaks": [
+        {"if": "el riff satura", "then": "Gain del MS 800 en 50"},
+        {"if": "el riff suena flaco", "then": "Bass en 55 y Middle en 70"},
+        {"if": "suena más fuerte que la intro", "then": "iguala con el Volume del MS 800"}
+      ]
+    }
+  ]
+}

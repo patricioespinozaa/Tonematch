@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import soundfile as sf
 from scipy.io import wavfile
 
 from tonematch.audio.io import AudioLoadError
@@ -113,12 +114,12 @@ def mine(tmp_path):
 @pytest.fixture
 def song(tmp_path):
     path = tmp_path / "tema.mp3"
-    path.write_bytes(b"full song")
+    sf.write(path, performance("riff", seed=3, seconds=12), SR)
     return path
 
 
 def test_song_gives_the_same_suggestions_as_its_guitar(tmp_path, fake_demucs, mine, song):
-    from_song = run_comparison(mine, [], song_paths=[song], cache_dir=tmp_path / "cache")
+    from_song = run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "cache")
     export_guitar(song, tmp_path / "guitarra.wav", tmp_path / "cache")
     from_guitar = run_comparison(mine, [tmp_path / "guitarra.wav"])
     assert from_song.suggestions == from_guitar.suggestions
@@ -129,14 +130,14 @@ def test_song_gives_the_same_suggestions_as_its_guitar(tmp_path, fake_demucs, mi
 
 
 def test_song_and_reference_are_combined(tmp_path, fake_demucs, mine, song):
-    result = run_comparison(mine, [mine], song_paths=[song], cache_dir=tmp_path / "cache")
+    result = run_comparison(mine, [mine], mix_paths=[song], cache_dir=tmp_path / "cache")
     assert len(result.references) == 2
 
 
 def test_another_range_does_not_run_the_model_again(tmp_path, fake_demucs, mine, song):
     for segment in (Segment(0, 8), Segment(2, 10)):
         run_comparison(
-            mine, [], song_paths=[song], song_segment=segment, cache_dir=tmp_path / "cache"
+            mine, [], mix_paths=[song], mix_segment=segment, cache_dir=tmp_path / "cache"
         )
     assert len(fake_demucs) == 1
 
@@ -144,36 +145,42 @@ def test_another_range_does_not_run_the_model_again(tmp_path, fake_demucs, mine,
 def test_errors_name_the_song_and_come_before_separating(tmp_path, fake_demucs, mine, song):
     cache_dir = tmp_path / "cache"
     with pytest.raises(AudioLoadError):
-        run_comparison(tmp_path / "nada.wav", [], song_paths=[song], cache_dir=cache_dir)
-    with pytest.raises(SeparationError, match="No existe el archivo: .*otra.mp3"):
-        run_comparison(mine, [], song_paths=[song, tmp_path / "otra.mp3"], cache_dir=cache_dir)
+        run_comparison(tmp_path / "nada.wav", [], mix_paths=[song], cache_dir=cache_dir)
+    with pytest.raises(AudioLoadError, match="No existe el archivo: .*otra.mp3"):
+        run_comparison(mine, [], mix_paths=[song, tmp_path / "otra.mp3"], cache_dir=cache_dir)
     assert fake_demucs == []
     with pytest.raises(AudioLoadError, match=r"^tema\.mp3: "):
-        run_comparison(
-            mine, [], song_paths=[song], song_segment=Segment(60, 90), cache_dir=cache_dir
-        )
+        run_comparison(mine, [], mix_paths=[song], mix_segment=Segment(60, 90), cache_dir=cache_dir)
+    assert fake_demucs == []
 
 
 def test_each_range_applies_to_its_own_kind_of_reference(tmp_path, fake_demucs, mine, song):
     result = run_comparison(
         mine,
         [mine],
-        song_paths=[song],
+        mix_paths=[song],
         reference_segment=Segment(0, 5),
-        song_segment=Segment(2, 10),
+        mix_segment=Segment(2, 10),
         cache_dir=tmp_path / "cache",
     )
     assert [round(r.duration_s) for r in result.references] == [5, 8]
 
 
-def test_range_without_guitar_is_an_error(tmp_path, monkeypatch, mine, song):
-    def residue(path):
-        noise = np.random.default_rng(0).normal(0, 1e-4, (SR * 5, 2))
-        return Stem(noise.astype(np.float32), SR)
+@pytest.mark.parametrize("song_gain", [1.0, 0.05])
+def test_range_without_guitar_is_an_error(tmp_path, monkeypatch, mine, song, song_gain):
+    """The limit follows the level of the song: a quiet master is not a song without guitar."""
+    mix = performance("riff", seed=3, seconds=12) * song_gain
+    sf.write(song, mix, SR)
 
-    monkeypatch.setattr(demucs, "separate_guitar", residue)
-    with pytest.raises(SeparationError, match="tema.mp3: casi no hay guitarra"):
-        run_comparison(mine, [], song_paths=[song], cache_dir=tmp_path / "cache")
+    def stem(gain_db):
+        guitar = (mix * 10 ** (gain_db / 20)).astype(np.float32)
+        return lambda path: Stem(np.column_stack([guitar, guitar]), SR)
+
+    monkeypatch.setattr(demucs, "separate_guitar", stem(-14))
+    run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "with guitar")
+    monkeypatch.setattr(demucs, "separate_guitar", stem(-38))
+    with pytest.raises(SeparationError, match="tema.mp3: Demucs casi no encontró guitarra"):
+        run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "cache")
 
 
 def test_export_guitar_rejects_bad_outputs_before_separating(tmp_path, fake_demucs, mine):

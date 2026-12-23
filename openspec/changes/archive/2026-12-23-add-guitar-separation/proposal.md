@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0003](../../../docs/features/F0003-separar-guitarra.md).
+Feature record: [F0003](../../../../docs/features/F0003-separar-guitarra.md).
 
 ## Why
 
@@ -11,7 +11,7 @@ guitar by hand in Moises or Demucs, save it and come back. `pyproject.toml` alre
 ## What Changes
 
 - `tonematch separate song.mp3` writes the guitar of a song to a WAV or FLAC file.
-- `tonematch compare --song song.mp3` separates the song and uses its guitar as a reference, alone
+- `tonematch compare --mix song.mp3` separates the song and uses its guitar as a reference, alone
   or together with `--reference`.
 - The separated guitar is cached in `~/.tonematch/separated/`, so the same song is separated once.
 - The `separate` extra requires Demucs 4.1, the first PyPI release with a Python API.

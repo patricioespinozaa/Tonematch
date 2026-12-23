@@ -1,0 +1,34 @@
+{
+  "song_version": "1.0",
+  "title": "Loser",
+  "artist": "Tame Impala",
+  "tuning": ["E", "A", "D", "G", "B", "E"],
+  "patches": [
+    {
+      "id": "principal",
+      "name": "Loser TI",
+      "slot": 50,
+      "role": "toda la canción",
+      "pickup": "puente para el riff, mástil o mixta para acordes suaves",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Clean",
+        "controls": {"Gain": 3, "Bass": 5, "Middle": 7, "Treble": 6, "Reverb": 2}
+      },
+      "chain": [
+        {
+          "block": "NYC Muff",
+          "params": {"Sustain": 33, "Tone": 55, "Balance": 100, "Volume": 58}
+        },
+        {"block": "VinFLNGR", "params": {"PreD": 4, "Depth": 47, "Rate": 7, "Resonance": 10}},
+        {"block": "TapeEcho", "params": {"Time": 130, "F.B.": 18, "Mix": 22, "Tail": "ON"}},
+        {"block": "Spring", "params": {"PreD": 1, "Decay": 20, "Mix": 22, "Tail": "ON"}}
+      ],
+      "tweaks": [
+        {"if": "quieres menos fuzz", "then": "Balance del NYC Muff entre 70 y 80"},
+        {"if": "el flanger se nota poco", "then": "Depth entre 55 y 60"},
+        {"if": "el flanger marea", "then": "Depth entre 30 y 35"}
+      ]
+    }
+  ]
+}

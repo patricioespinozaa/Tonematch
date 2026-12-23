@@ -2,7 +2,7 @@
 
 | field | value |
 |---|---|
-| **Status** | `proposed` |
+| **Status** | `accepted` |
 | **Date** | 2026-12-23 |
 | **Author** | patricioespinozaa |
 | **Origin** | F0003 |

@@ -89,7 +89,7 @@ brings PyTorch:
 
 ```bash
 pip install -e ".[separate]"
-tonematch compare --mine my_take.wav --song song.mp3 --song-start 61 --song-end 89
+tonematch compare --mine my_take.wav --mix song.mp3 --mix-start 61 --mix-end 89
 ```
 
 To listen to the guitar first, or to upload it to the web interface as a reference:
@@ -103,8 +103,9 @@ tonematch separate song.mp3      # creates song-guitarra.wav
 - The song never leaves your computer. Its guitar is kept in
   `~/.tonematch/separated/`, so it is separated only once. Delete that folder
   whenever you want the space back.
-- The separation is not perfect: traces of cymbals or bass can remain, and two
-  guitars come out together. Confirm the EQ changes by ear.
+- The separation is not perfect: traces of other instruments can remain, the guitar
+  can lose low end, and two guitars come out together. Confirm the EQ changes by ear,
+  above all Bass.
 - Demucs' author says that the license of this model's weights is unclear and likely
   non-commercial. ToneMatch does not include them.
 
@@ -172,6 +173,36 @@ and there are two ways to measure it:
 
 It is stored in `~/.tonematch/calibration.json` (numbers only, never audio). Use
 `--profile` to keep one calibration per amplifier.
+
+## Song sheets: save how to sound like a song
+
+A sheet is a JSON file with the tuning, the tempo, the knobs of your amp and the
+pedal patch of a song, so you can repeat the setup later.
+
+```bash
+tonematch song new my-song        # creates ~/.tonematch/songs/my-song.json
+tonematch song validate my-song   # finds errors and known assembly mistakes
+tonematch song show my-song       # shows it, ready to copy to the pedal
+tonematch song list
+```
+
+To add a song:
+
+1. Create the sheet and open the file in a text editor.
+2. Fill in the tuning, the amp and the blocks, in signal order. `tonematch catalog
+   "NYC Muff"` shows the parameters of a block.
+3. Validate it. Errors say which field to fix. Warnings (`aviso`) do not block
+   anything: they point out things that usually sound bad, such as an amp simulator
+   into an amp on Drive. To silence one, add it to `lint_ignore` with your reason.
+
+There are six finished sheets in [`examples/songs/`](examples/songs). To see one:
+
+```bash
+tonematch song show r-u-mine --dir examples/songs
+```
+
+Use `--dir` or `TONEMATCH_SONGS_DIR` to keep your sheets in another folder. A sheet
+does not accept lyrics, tablature or audio.
 
 ## Evaluation
 

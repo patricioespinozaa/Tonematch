@@ -1,4 +1,4 @@
-"""Command line: analyze, separate, compare, calibrate, catalog, evaluate and serve."""
+"""Command line: analyze, separate, compare, calibrate, catalog, song, evaluate and serve."""
 
 from __future__ import annotations
 
@@ -14,7 +14,17 @@ from tonematch.recommend.calibration import DEFAULT_PATH, Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_json, to_markdown
 from tonematch.separation.stem import SeparationError
-from tonematch.service import Segment, export_guitar, profile_file, run_comparison
+from tonematch.service import (
+    Segment,
+    create_song,
+    export_guitar,
+    list_songs,
+    load_song,
+    profile_file,
+    run_comparison,
+)
+from tonematch.songs.io import DEFAULT_DIR, DIR_VARIABLE, sheet_path, songs_dir
+from tonematch.songs.render import render_issues, render_list, render_song
 
 
 def _calibration(args: argparse.Namespace) -> Calibration:
@@ -41,9 +51,9 @@ def cmd_separate(args: argparse.Namespace) -> int:
 def cmd_compare(args: argparse.Namespace) -> int:
     if not args.reference and (args.ref_start is not None or args.ref_end is not None):
         raise ValueError(
-            "--ref-start y --ref-end son para --reference. Con --song usa --song-start y --song-end."
+            "--ref-start y --ref-end son para --reference. Con --mix usa --mix-start y --mix-end."
         )
-    if args.song:
+    if args.mix:
         print("Separando la guitarra. La primera vez tarda varios minutos…", file=sys.stderr)
     result = run_comparison(
         args.mine,
@@ -52,10 +62,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
         reference_segment=Segment(args.ref_start, args.ref_end),
         calibration=_calibration(args),
         patch=args.patch,
-        song_paths=args.song,
-        song_segment=Segment(args.song_start, args.song_end),
+        mix_paths=args.mix,
+        mix_segment=Segment(args.mix_start, args.mix_end),
     )
-    sources = {"mine": args.mine, "reference": args.reference + args.song}
+    sources = {"mine": args.mine, "reference": args.reference + args.mix}
     print(to_markdown(result, sources))
     if args.json:
         Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
@@ -117,6 +127,55 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_song_new(args: argparse.Namespace) -> int:
+    path = create_song(args.slug, args.dir)
+    print(f"Ficha creada en {path}\nEdítala y revísala con: tonematch song validate {path}")
+    return 0
+
+
+def cmd_song_list(args: argparse.Namespace) -> int:
+    songs = list_songs(args.dir)
+    if not songs:
+        print(f"No hay fichas en {songs_dir(args.dir)}. Crea una con: tonematch song new <nombre>")
+        return 0
+    print(render_list([(slug, result.song) for slug, result in songs if result.song]))
+    for slug, result in songs:
+        if not result.song:
+            print(f"{slug}: no es válida. Revísala con tonematch song validate.", file=sys.stderr)
+    return 0
+
+
+def cmd_song_show(args: argparse.Namespace) -> int:
+    result = load_song(args.sheet, args.dir)
+    if result.song is None:
+        name = sheet_path(args.sheet, args.dir).name
+        print(render_issues(name, result.issues, None), file=sys.stderr)
+        return 1
+    print(render_song(result.song))
+    return 0
+
+
+def cmd_song_validate(args: argparse.Namespace) -> int:
+    results = [(sheet_path(s, args.dir), load_song(s, args.dir)) for s in args.sheet]
+    if args.json:
+        rows = [
+            {
+                "file": str(path),
+                "level": issue.level,
+                "rule": issue.rule,
+                "path": issue.path,
+                "message": issue.message,
+            }
+            for path, result in results
+            for issue in result.issues
+        ]
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
+    else:
+        texts = [render_issues(path.name, r.issues, r.song) for path, r in results]
+        print("\n\n".join(texts))
+    return 1 if any(result.errors for _, result in results) else 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     from tonematch.evaluation.run import main as run_eval
 
@@ -156,6 +215,32 @@ def _add_calibration_args(p: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_song_parser(sub: argparse._SubParsersAction) -> None:
+    song = sub.add_parser("song", help="Guarda y revisa cómo sonar como una canción (fichas).")
+    commands = song.add_subparsers(dest="song_command", required=True)
+    folder = argparse.ArgumentParser(add_help=False)
+    folder.add_argument(
+        "--dir",
+        help=f"carpeta de las fichas (por defecto ${DIR_VARIABLE} o {DEFAULT_DIR})",
+    )
+
+    n = commands.add_parser("new", parents=[folder], help="Crea una ficha desde la plantilla.")
+    n.add_argument("slug", help="nombre en minúsculas y con guiones, p. ej. r-u-mine")
+    n.set_defaults(func=cmd_song_new)
+
+    ls = commands.add_parser("list", parents=[folder], help="Lista tus fichas.")
+    ls.set_defaults(func=cmd_song_list)
+
+    w = commands.add_parser("show", parents=[folder], help="Muestra una ficha en Markdown.")
+    w.add_argument("sheet", help="nombre de la ficha o ruta del archivo")
+    w.set_defaults(func=cmd_song_show)
+
+    v = commands.add_parser("validate", parents=[folder], help="Busca errores y malos armados.")
+    v.add_argument("sheet", nargs="+", help="nombres de fichas o rutas de archivos")
+    v.add_argument("--json", action="store_true", help="mostrar el resultado en JSON")
+    v.set_defaults(func=cmd_song_validate)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="tonematch", description="Compara tu tono de guitarra con una referencia."
@@ -177,7 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="guitarra aislada del original y/o covers (se combinan con la mediana)",
     )
     c.add_argument(
-        "--song",
+        "--mix",
         nargs="+",
         default=[],
         help="canción completa: separa su guitarra y la usa como referencia (requiere Demucs)",
@@ -186,8 +271,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--end", type=float, help="fin en tu grabación (s)")
     c.add_argument("--ref-start", type=float, help="inicio en las referencias (s)")
     c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
-    c.add_argument("--song-start", type=float, help="inicio en las canciones (s)")
-    c.add_argument("--song-end", type=float, help="fin en las canciones (s)")
+    c.add_argument("--mix-start", type=float, help="inicio en las canciones (s)")
+    c.add_argument("--mix-end", type=float, help="fin en las canciones (s)")
     c.add_argument(
         "--patch",
         help='bloques de tu patch en orden, p. ej. "NYC Muff: Sustain=70, Tone=58 > ZNR"',
@@ -219,6 +304,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("name", nargs="?", help="efecto o categoría, p. ej. 'NYC Muff' o drive")
     g.set_defaults(func=cmd_catalog)
 
+    _add_song_parser(sub)
+
     e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
     e.add_argument("--json", help="guardar resultados en JSON")
     e.set_defaults(func=cmd_evaluate)
@@ -234,6 +321,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Redirected output on Windows uses an encoding without characters such as "→".
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

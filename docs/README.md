@@ -35,11 +35,11 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 |---|---|---|---|
 | [F0001](features/F0001-comparacion-offline.md) | Offline tone comparison with suggestions | implemented (heuristics replaced by F0009) | analysis · recommendations · CLI |
 | [F0002](features/F0002-catalogo-g1x-four.md) | Zoom G1X Four catalog and suggestions with real parameters | implemented | catalog · recommendations · CLI · web |
-| [F0003](features/F0003-separar-guitarra.md) | Separate the guitar from a song and use it as the reference | in progress | separation · CLI |
+| [F0003](features/F0003-separar-guitarra.md) | Separate the guitar from a song and use it as the reference | implemented | separation · CLI |
 | [F0007](features/F0007-interfaz-web-local.md) | Local web interface: upload files, report and iterations | implemented | web · CLI |
 | [F0009](features/F0009-analisis-v2.md) | Analysis v2: robust measurements, model fitting, calibration and effects | implemented | analysis · recommendations · evaluation |
 | [F0010](features/F0010-grabaciones-reales.md) | Evaluation with real recordings ([recording guide](features/F0010-guia-de-grabacion.md)) | in progress: the recordings are missing | evaluation |
-| [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | draft | catalog · CLI · songs |
+| [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | implemented | catalog · CLI · songs |
 | [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | draft | web · CLI · tabs |
 
 The issue of each open feature is linked in its record.
@@ -53,6 +53,7 @@ The issue of each open feature is linked in its record.
 | F0006 | Live mode (comparison while playing) | F0001 | [#12](https://github.com/patricioespinozaa/Tonematch/issues/12) |
 | F0008 | A/B playback and range selection on the waveform | F0007 | [#13](https://github.com/patricioespinozaa/Tonematch/issues/13) |
 | F0013 | Use the song sheet as the starting point of `compare` and save to it what is marked as "Aplicado" | F0011, F0002 | [#17](https://github.com/patricioespinozaa/Tonematch/issues/17) |
+| F0014 | Show a guitar that follows the tab, first in 2D and later as a 3D model | F0012 | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
 
 ## Fixes
 
@@ -74,7 +75,7 @@ The issue of each open feature is linked in its record.
 | [ADR-0002](adr/ADR-0002-heuristica-antes-que-llm.md) | Measure with DSP and decide with rules; the LLM later | accepted (refined by ADR-0003) |
 | [ADR-0003](adr/ADR-0003-ajuste-por-modelos-y-evaluacion.md) | Model fitting with uncertainty, validated with a known-answer evaluation | accepted |
 | [ADR-0004](adr/ADR-0004-feature-workflow.md) | One workflow for every feature, checked in CI | accepted |
-| [ADR-0005](adr/ADR-0005-guitar-separation-model.md) | Separate the guitar with Demucs, as an optional extra with a local cache | proposed |
+| [ADR-0005](adr/ADR-0005-guitar-separation-model.md) | Separate the guitar with Demucs, as an optional extra with a local cache | accepted |
 
 ## Research
 

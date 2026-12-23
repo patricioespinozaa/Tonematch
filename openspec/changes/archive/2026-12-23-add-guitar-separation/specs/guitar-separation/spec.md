@@ -33,12 +33,12 @@ R-02. `tonematch separate` MUST refuse an output path that is the song itself.
 
 ### Requirement: Use a full song as a reference
 
-R-03. `tonematch compare --song <song>...` MUST separate each song and use its guitar as a reference. `--song` and `--reference` can be combined, and at least one of them is required. `--song-start` and `--song-end` MUST apply only to the songs, and `--ref-start` and `--ref-end` only to the references.
+R-03. `tonematch compare --mix <song>...` MUST separate each song and use its guitar as a reference. `--mix` and `--reference` can be combined, and at least one of them is required. `--mix-start` and `--mix-end` MUST apply only to the songs, and `--ref-start` and `--ref-end` only to the references.
 
 #### Scenario: Only a song
 
 - **GIVEN** my recording and a full song
-- **WHEN** I run `tonematch compare --mine mia.wav --song tema.mp3`
+- **WHEN** I run `tonematch compare --mine mia.wav --mix tema.mp3`
 - **THEN** I get the same report as if I had passed the separated guitar with `--reference`
 
 #### Scenario: Neither a song nor a reference
@@ -48,11 +48,11 @@ R-03. `tonematch compare --song <song>...` MUST separate each song and use its g
 
 ### Requirement: The report says the reference was separated
 
-R-04. A report that uses `--song` MUST include a note that names the song and warns that separation can leave traces of other instruments. The song's own file name MUST appear in the sources, not the name of the cached file.
+R-04. A report that uses `--mix` MUST include a note that names the song and warns that separation can leave traces of other instruments and remove low end. The song's own file name MUST appear in the sources, not the name of the cached file.
 
 #### Scenario: Note in the report
 
-- **WHEN** I compare with `--song tema.mp3 --json informe.json`
+- **WHEN** I compare with `--mix tema.mp3 --json informe.json`
 - **THEN** `sources.reference` contains `tema.mp3`
 - **AND** `notes` contains the separation note
 
@@ -63,7 +63,7 @@ R-05. The separated guitar MUST be cached by the content of the song and the mod
 #### Scenario: Second run
 
 - **GIVEN** that I already separated `tema.mp3`
-- **WHEN** I compare with `--song tema.mp3` and another `--song-start`
+- **WHEN** I compare with `--mix tema.mp3` and another `--mix-start`
 - **THEN** the model does not run
 
 #### Scenario: The content changes
@@ -89,12 +89,12 @@ R-06. A separation that fails or is interrupted MUST NOT leave an entry that a l
 
 ### Requirement: No suggestions from a range without guitar
 
-R-09. If the separated guitar of the chosen range is below -60 dBFS, `tonematch compare` MUST stop with an error that names the song, instead of suggesting changes from the leftovers of other instruments.
+R-09. If the separated guitar is more than 30 dB below the song in the chosen range, `tonematch compare` MUST stop with an error that names the song, instead of suggesting changes from the leftovers of other instruments.
 
 #### Scenario: Drum intro
 
 - **WHEN** I compare with a range of the song where the guitar does not play
-- **THEN** it exits with code 2 and says "casi no hay guitarra en ese tramo"
+- **THEN** it exits with code 2 and says "Demucs casi no encontró guitarra en ese tramo"
 
 ### Requirement: Clear errors when separation is not possible
 
@@ -108,17 +108,17 @@ R-07. If Demucs is not installed, the model cannot be loaded or the song cannot 
 #### Scenario: Cheap errors come first
 
 - **GIVEN** a recording of mine that cannot be read
-- **WHEN** I compare it with `--song tema.mp3`
+- **WHEN** I compare it with `--mix tema.mp3`
 - **THEN** the error appears without running the model
 
 #### Scenario: One of the songs does not exist
 
-- **WHEN** I compare with `--song tema.mp3 nada.mp3` and `nada.mp3` does not exist
+- **WHEN** I compare with `--mix tema.mp3 nada.mp3` and `nada.mp3` does not exist
 - **THEN** the error appears without running the model on `tema.mp3`
 
 ### Requirement: Separation stays optional
 
-R-08. Installing and using ToneMatch without `--song` or `separate` MUST NOT require or import Demucs or PyTorch.
+R-08. Installing and using ToneMatch without `--mix` or `separate` MUST NOT require or import Demucs or PyTorch.
 
 #### Scenario: Normal comparison
 
