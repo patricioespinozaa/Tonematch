@@ -117,20 +117,31 @@ def run_comparison(
     *,
     mine_segment: Segment = FULL_SEGMENT,
     reference_segment: Segment = FULL_SEGMENT,
+    reference_segments: list[Segment] | None = None,
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
     patch: str | None = None,
 ) -> ComparisonResult:
     """Analyze your recording and the references, compare them and generate suggestions.
 
+    `reference_segment` applies to every reference. `reference_segments` gives one range per
+    reference, in the same order, and takes priority; it raises `ValueError` if the counts differ.
+
     `patch` is the patch text (see `catalog/patch.py`). Raises `PatchError` if it cannot be
     understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
     if not reference_paths:
         raise ValueError("Se necesita al menos una referencia.")
+    segments = (
+        [reference_segment] * len(reference_paths)
+        if reference_segments is None
+        else reference_segments
+    )
+    if len(segments) != len(reference_paths):
+        raise ValueError("Se necesita un tramo por referencia.")
     blocks = read_patch(patch)  # before the analysis: a typo fails right away
     mine = profile_file(mine_path, mine_segment)
-    refs = [profile_file(p, reference_segment) for p in reference_paths]
+    refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
     return _finish(mine, refs, calibration, learn, blocks)
 
 

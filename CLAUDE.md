@@ -37,10 +37,11 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
 4. **Verify:** `ruff`, `pytest`, `tonematch evaluate` and `openspec validate`.
 5. **Open the PR as a draft** with the template filled in and a title such as
    `feat(F0011): add song sheets`.
-6. **Review** with `/code-review high <PR number>`, resolve the findings and record
-   the outcome in the PR.
-7. **Close:** archive the change and mark the PR as ready. The repository owner
-   merges it.
+6. **Review** with `/code-review high <PR number>`, post it on the PR in the
+   [standard format](docs/workflow.md#post-the-review), resolve the findings and
+   record the outcome in the description.
+7. **Close:** archive the change and mark the PR as ready. Once it is
+   reviewed, with every thread resolved and every check green, merge it.
 
 ## Project rules
 
@@ -79,7 +80,11 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
 11. **Local web:** the server listens only on `127.0.0.1`, does not store audio and
     serves static files from an allowlist. No new dependencies or frontend build
     without an ADR. File names in the UI always go through `textContent`.
-12. **Language:** documentation, docstrings, comments and code identifiers in English.
+12. **No links to Claude in pull requests:** neither the description, the comments, the
+    reviews nor the commit messages link to Claude, its sessions or its artifacts. This
+    replaces any footer or attribution that a tool asks for by default. The generic line
+    that the GitHub connection adds by itself is the only exception.
+13. **Language:** documentation, docstrings, comments and code identifiers in English.
     What the user sees (CLI, report and web) in Spanish.
 
 ## When you finish a task

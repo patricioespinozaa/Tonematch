@@ -158,3 +158,15 @@ def test_tab_validate_exit_codes(tmp_path, capsys):
     assert main(["tab", "validate", "--json", str(tmp_path / "nada.json")]) == 1
     [result] = json.loads(capsys.readouterr().out)
     assert result["errors"] == [{"path": "", "message": "No se pudo abrir nada.json: no existe."}]
+
+
+def test_tab_validate_escapes_names_from_the_file(tmp_path, capsys):
+    path = tmp_path / "tab.json"
+    path.write_text(r'{"\u001b[2J": 1, "\ud800": 1}', encoding="utf-8")
+    assert main(["tab", "validate", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert r"\x1b[2J: campo no admitido" in out and r"\ud800: campo" in out
+    assert main(["tab", "validate", "--json", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert json.loads(out)[0]["errors"][1]["path"] == "\ud800"

@@ -159,11 +159,20 @@ def cmd_song_validate(args: argparse.Namespace) -> int:
     return 1 if any(result.errors for _, result in results) else 0
 
 
+def _printable(text: str) -> str:
+    """Escape what could move the cursor or break the output: the text of a file is untrusted."""
+    return "".join(
+        c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in text
+    )
+
+
 def cmd_tab_validate(args: argparse.Namespace) -> int:
     results = [(path, validate_tab_file(path)) for path in args.path]
     if args.json:
         report = [{"file": path, "errors": [asdict(e) for e in found]} for path, found in results]
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        text = json.dumps(report, indent=2, ensure_ascii=False)
+        # A lone surrogate cannot be printed; as \\udXXX it is still the same JSON.
+        print(text.encode("utf-8", "backslashreplace").decode())
     else:
         for path, found in results:
             if not found:
@@ -171,7 +180,7 @@ def cmd_tab_validate(args: argparse.Namespace) -> int:
                 continue
             print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
             for error in found:
-                print(f"  {error}")
+                print(f"  {_printable(str(error))}")
     return 1 if any(found for _, found in results) else 0
 
 

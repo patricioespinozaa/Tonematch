@@ -1,5 +1,5 @@
 # Checks that a pull request follows docs/workflow.md. In a draft it checks only the
-# names: the code review happens before the PR is marked as ready.
+# names and the links: the code review happens before the PR is marked as ready.
 name: PR rules
 
 on:
@@ -8,10 +8,11 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # to see the posted code review
 
-concurrency:
-  group: pr-rules-${{ github.ref }}
-  cancel-in-progress: true
+# Without `concurrency`: a push and an edit of the description start two runs at once, and
+# a cancelled one counts as a failed required check. Each run takes seconds and reads the
+# current pull request, so all of them reach the same result.
 
 jobs:
   rules:
@@ -26,11 +27,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - name: Read the pull request and its reviews
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" --jq '.[].body' > "$RUNNER_TEMP/reviews.txt"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
       # The title, branch and description are untrusted text: pass them as variables,
       # never inside the command.
-      - run: python scripts/check_pr.py --base HEAD^1
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-          PR_DRAFT: ${{ github.event.pull_request.draft }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+      - name: Check the rules
+        run: |
+          pr() { jq -r "$1" "$RUNNER_TEMP/pr.json"; }
+          PR_TITLE="$(pr .title)" PR_BRANCH="$(pr .head.ref)" PR_DRAFT="$(pr .draft)" \
+            PR_BODY="$(pr '.body // ""')" \
+            python scripts/check_pr.py --base HEAD^1 --reviews "$RUNNER_TEMP/reviews.txt"
