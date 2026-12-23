@@ -13,6 +13,12 @@ const MAX_BPM = 400;
 const SLIDES = ["in", "out_down", "out_up"];
 const FLAGS = ["mute", "tie", "legato_next", "vibrato"];
 
+const TAB_FIELDS = ["tab_version", "title", "artist", "tuning", "base_bpm", "tracks", "sections", "measures"];
+const TRACK_FIELDS = ["id", "name"];
+const SECTION_FIELDS = ["name", "from", "to", "tracks"];
+const MEASURE_FIELDS = ["number", "time", "bpm", "notes"];
+const NOTE_FIELDS = ["track", "slot", "frets", ...FLAGS, "grace", "slide", "hint"];
+
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v) => typeof v === "string" && v.trim() !== "";
 const isBpm = (v) => typeof v === "number" && v >= MIN_BPM && v <= MAX_BPM;
@@ -32,6 +38,11 @@ const OBJECT_MESSAGE = "debe ser un objeto";
 export function validateTab(data) {
   const errors = [];
   const add = (path, message) => { errors.push({ path, message }); };
+
+  // Reports the fields that the format does not have: a typo would lose its effect.
+  function known(object, fields, prefix = "") {
+    for (const key of Object.keys(object)) if (!fields.includes(key)) add(prefix + key, "campo no admitido");
+  }
 
   // Checks one field and tells whether it is there and valid.
   function field(object, key, valid, message, { prefix = "", required = false } = {}) {
@@ -58,6 +69,7 @@ export function validateTab(data) {
     data.tracks.forEach((track, i) => {
       if (!isObject(track)) return add(`tracks[${i}]`, OBJECT_MESSAGE);
       const opts = { prefix: `tracks[${i}].`, required: true };
+      known(track, TRACK_FIELDS, opts.prefix);
       field(track, "name", isText, TEXT_MESSAGE, opts);
       if (!field(track, "id", isText, TEXT_MESSAGE, opts)) return;
       if (ids.has(track.id)) add(`${opts.prefix}id`, "está repetido");
@@ -88,6 +100,7 @@ export function validateTab(data) {
       if (!isObject(note)) return add(`${measurePrefix}notes[${i}]`, OBJECT_MESSAGE);
       const prefix = `${measurePrefix}notes[${i}].`;
       const required = { prefix, required: true };
+      known(note, NOTE_FIELDS, prefix);
       const hasTrack = field(note, "track", (v) => tracks.has(v), "no está en tracks", required);
       const hasSlot = field(note, "slot", Number.isInteger, "debe ser un número entero", required);
       if (hasSlot && !(note.slot >= 0 && note.slot <= last)) add(`${prefix}slot`, `fuera del compás (0-${last})`);
@@ -109,6 +122,7 @@ export function validateTab(data) {
     data.measures.forEach((measure, i) => {
       if (!isObject(measure)) return add(`measures[${i}]`, OBJECT_MESSAGE);
       const prefix = `measures[${i}].`;
+      known(measure, MEASURE_FIELDS, prefix);
       field(measure, "number", (v) => v === i + 1, `debe ser ${i + 1}: los compases van seguidos desde 1`, { prefix, required: true });
       field(measure, "time", isTime, "debe ser 4/4, 3/4 o 2/4", { prefix });
       field(measure, "bpm", isBpm, BPM_MESSAGE, { prefix });
@@ -138,6 +152,7 @@ export function validateTab(data) {
       const prefix = `sections[${i}].`;
       const required = { prefix, required: true };
       const first = start;
+      known(section, SECTION_FIELDS, prefix);
       field(section, "name", isText, TEXT_MESSAGE, required);
       field(section, "from", (v) => v === first, `debe ser ${first}: las secciones van seguidas desde el compás 1`, required);
       const validEnd = field(section, "to", (v) => Number.isInteger(v) && v >= first && v <= count, `debe ser un compás entre ${first} y ${count}`, required);
@@ -152,6 +167,7 @@ export function validateTab(data) {
     add("", "la tab debe ser un objeto JSON");
     return errors;
   }
+  known(data, TAB_FIELDS);
   field(data, "tab_version", (v) => v === TAB_VERSION, `versión no admitida; usa "${TAB_VERSION}"`, { required: true });
   field(data, "title", isText, TEXT_MESSAGE, { required: true });
   field(data, "artist", isText, TEXT_MESSAGE);

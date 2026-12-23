@@ -130,7 +130,7 @@ Example with a **made-up** riff:
 |---|---|---|---|
 | User's tab | their computer (for example `~/.tonematch/tabs/`), read by the browser | JSON | < 100 KB |
 | Example tabs | `examples/tabs/` (synthetic) | JSON | 2 valid and several invalid |
-| Preferences (tempo, checkboxes) | `localStorage` (`tonematch.practice.v1`) | JSON | < 1 KB |
+| Preferences (checkboxes, repetition, and the tempo with the title of its tab) | `localStorage` (`tonematch.practice.v1`) | JSON | < 1 KB |
 
 ## User Experience
 

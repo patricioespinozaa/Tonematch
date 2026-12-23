@@ -67,5 +67,13 @@
   ],
   "seccion-demasiado-larga.json": [
     "sections[0].to: debe ser un compás entre 1 y 6"
+  ],
+  "campos-mal-escritos.json": [
+    "section: campo no admitido",
+    "tracks[0].nombre: campo no admitido",
+    "measures[0].tempo: campo no admitido",
+    "measures[0].notes[0].palm_mute: campo no admitido",
+    "measures[0].notes[0].Tie: campo no admitido",
+    "sections[0].track: campo no admitido"
   ]
 }

@@ -323,7 +323,10 @@ main.wrap { padding-block: 40px 64px; }
 .view.is-over .drop { border-color: var(--muted); }
 .now__text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; min-width: 0; overflow-wrap: anywhere; }
 .now__play { display: none; flex: none; }
-#practice-title { overflow-wrap: anywhere; }
+#practice-ready .page-head > *, .btn--file { min-width: 0; }
+#practice-ready .page-head, .segmented button { overflow-wrap: anywhere; }
+.segmented { max-width: 100%; }
+#practice-error-title { overflow-wrap: anywhere; }
 .note { line-height: 1; white-space: nowrap; }
 .note small { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 10px; color: var(--text); pointer-events: none; }
 .slur { position: absolute; height: 10px; margin-top: -24px; border: 1.5px solid var(--text-2); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }

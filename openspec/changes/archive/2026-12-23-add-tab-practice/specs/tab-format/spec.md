@@ -32,6 +32,16 @@ R-02. `tonematch tab validate <path>` MUST report errors with the field path and
 - **WHEN** I validate the tab
 - **THEN** the error says that the string must be between 1 and 6
 
+### Requirement: Unknown fields are errors
+
+R-17. Validation MUST report each field that the format does not have, so that a typo does not lose its effect in silence.
+
+#### Scenario: Misspelled technique
+
+- **GIVEN** a note with `palm_mute` instead of `mute`
+- **WHEN** I validate the tab
+- **THEN** the error in `measures[0].notes[0].palm_mute` says "campo no admitido"
+
 ### Requirement: Sections cover the tab
 
 R-16. If a tab has `sections`, they MUST follow each other from the first measure to the last, so that every measure can be practiced.

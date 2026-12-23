@@ -20,6 +20,21 @@ MIN_BPM, MAX_BPM = 20, 400  # tempos written in the tab, not the range of the co
 SLIDES = ("in", "out_down", "out_up")
 FLAGS = ("mute", "tie", "legato_next", "vibrato")
 
+TAB_FIELDS = (
+    "tab_version",
+    "title",
+    "artist",
+    "tuning",
+    "base_bpm",
+    "tracks",
+    "sections",
+    "measures",
+)
+TRACK_FIELDS = ("id", "name")
+SECTION_FIELDS = ("name", "from", "to", "tracks")
+MEASURE_FIELDS = ("number", "time", "bpm", "notes")
+NOTE_FIELDS = ("track", "slot", "frets", *FLAGS, "grace", "slide", "hint")
+
 NOTE_NAME = re.compile(r"[A-G][#b]?")
 FRET = re.compile(r"[0-9]{1,2}|x")
 GRACE = re.compile(r"[0-9]{1,2}")
@@ -81,6 +96,12 @@ class _Checker:
     def add(self, path: str, message: str) -> None:
         self.errors.append(TabError(path, message))
 
+    def known(self, data: dict, fields: tuple[str, ...], prefix: str = "") -> None:
+        """Report the fields that the format does not have: a typo would lose its effect."""
+        for key in data:
+            if key not in fields:
+                self.add(prefix + key, "campo no admitido")
+
     def field(
         self,
         data: dict,
@@ -111,6 +132,7 @@ class _Checker:
                 self.add(path, "debe ser un objeto")
 
     def tab(self, data: dict) -> None:
+        self.known(data, TAB_FIELDS)
         self.field(
             data,
             "tab_version",
@@ -150,6 +172,7 @@ class _Checker:
             return ids
         for path, track in self.items(data, "tracks"):
             prefix = f"{path}."
+            self.known(track, TRACK_FIELDS, prefix)
             self.field(track, "name", _is_text, "debe ser un texto", prefix=prefix, required=True)
             if self.field(track, "id", _is_text, "debe ser un texto", prefix=prefix, required=True):
                 if track["id"] in ids:
@@ -169,6 +192,7 @@ class _Checker:
                 self.add(path, "debe ser un objeto")
                 continue
             prefix = f"{path}."
+            self.known(item, MEASURE_FIELDS, prefix)
             self.field(
                 item,
                 "number",
@@ -196,6 +220,7 @@ class _Checker:
                 self.add(path, "debe ser un objeto")
                 continue
             inner = f"{path}."
+            self.known(note, NOTE_FIELDS, inner)
             has_track = self.field(
                 note,
                 "track",
@@ -251,6 +276,7 @@ class _Checker:
                 self.add(path, f"sobra: la tab termina en el compás {count}")
                 return
             prefix = f"{path}."
+            self.known(section, SECTION_FIELDS, prefix)
             self.field(section, "name", _is_text, "debe ser un texto", prefix=prefix, required=True)
             self.field(
                 section,

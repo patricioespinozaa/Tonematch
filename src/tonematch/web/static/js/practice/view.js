@@ -23,7 +23,8 @@ let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
 
-const tempo = () => preferences.tempo ?? clampTempo(song.baseBpm);
+const tabKey = () => `${song.title} · ${song.baseBpm}`;
+const tempo = () => (preferences.tempo && preferences.tab === tabKey() ? preferences.tempo : clampTempo(song.baseBpm));
 
 const player = new Player(
   () => ({ ...preferences, song, track, tempo: tempo() }),
@@ -199,7 +200,7 @@ function seek(position) {
 }
 
 function changeTempo(step) {
-  set({ tempo: clampTempo(tempo() + step) });
+  set({ tempo: clampTempo(tempo() + step), tab: tabKey() });
   renderTempo();
   renderSection();
   sheet.moveTo(at);

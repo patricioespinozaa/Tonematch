@@ -88,6 +88,12 @@ R-09. The tempo MUST be adjustable from 40 to 200 BPM, and the tempo changes in 
 - **WHEN** I try to lower it
 - **THEN** it stays at 40
 
+#### Scenario: Another tab
+
+- **GIVEN** a tab of 85 BPM practiced at 60
+- **WHEN** I open a tab of 160 BPM
+- **THEN** the control starts at 160
+
 ### Requirement: Separate sounds
 
 R-10. The click and the note tone MUST be possible to turn off separately; the count-in always sounds.
