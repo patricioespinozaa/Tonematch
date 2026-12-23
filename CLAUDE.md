@@ -14,6 +14,7 @@ para acercarse a ese sonido. Ver `README.md` y `docs/architecture.md`.
 pip install -e ".[dev]"     # instalar en modo desarrollo
 pytest                      # tests (deben pasar antes de cada commit)
 ruff check . && ruff format --check .
+npx @fission-ai/openspec@2.4.2 validate --all --strict  # specs (Node 22.20 o superior)
 tonematch compare --mine mi.wav --reference ref.wav --json informe.json
 tonematch serve             # interfaz web local en http://127.0.0.1:8765
 tonematch catalog "NYC Muff"  # parámetros y rangos de un efecto del pedal
@@ -21,16 +22,36 @@ tonematch evaluate          # evaluación con respuesta conocida (debe dar todos
 pytest -m "not slow"        # tests rápidos, sin la evaluación completa
 ```
 
+## Flujo de cada feature
+
+Seguir siempre [`docs/workflow.md`](docs/workflow.md) (ADR-0004), en este orden:
+
+1. **Abrir el issue y proponer:** issue en GitHub, rama
+   `feat/FNNNN-nombre-corto`, cambio de OpenSpec en `openspec/changes/<nombre>/`
+   y su ficha en `docs/features/`.
+2. **Diseñar las vistas**, si las hay, con el
+   [design system de ToneMatch](https://claude.ai/artifact/VDBscmUhAPWeb3vp9DUFCn).
+3. **Implementar** en la capa que corresponde, con tests y documentación en inglés.
+4. **Verificar:** `ruff`, `pytest`, `tonematch evaluate` y `openspec validate`.
+5. **Abrir la PR como borrador** con la plantilla completa y un título como
+   `feat(F0011): add song sheets`.
+6. **Revisar** con `/code-review high <número de PR>`, resolver los hallazgos y
+   anotar el resultado en la PR.
+7. **Cerrar:** archivar el cambio y marcar la PR como lista. La fusiona el dueño
+   del repositorio.
+
 ## Reglas del proyecto
 
-1. **Documentar antes de implementar.** Toda feature nueva empieza con
-   `docs/features/FNNNN-*.md` a partir de la plantilla, y se agrega al índice
-   `docs/README.md`. Los fixes no triviales usan `docs/fixes/`. Si un cambio
-   contradice este archivo, se propone un ADR.
+1. **Documentar antes de implementar.** Toda feature nueva empieza con un
+   cambio de OpenSpec y su ficha `docs/features/FNNNN-*.md`, que se agrega al
+   índice `docs/README.md`. Los fixes no triviales usan `docs/fixes/`. Si un
+   cambio contradice este archivo, se propone un ADR.
 2. **Capas separadas** (ver `docs/architecture.md`): `analysis/` no conoce
    controles de amplificador; `recommend/` no lee archivos ni llama a la red;
    `cli.py` y `web/server.py` solo orquestan, ambos a través de `service.py`.
    La interfaz web (`web/static/`) no calcula medidas: solo muestra el informe.
+   `tests/test_architecture.py` comprueba las importaciones entre capas; una
+   carpeta nueva se declara ahí.
 3. **Medir con DSP, no con un LLM** (ADR-0002). La calibración guarda solo
    números (`~/.tonematch/calibration.json`), nunca audio. Si se usa un LLM, recibe el
    informe JSON y el catálogo, nunca el audio.
@@ -58,16 +79,20 @@ pytest -m "not slow"        # tests rápidos, sin la evaluación completa
     y sirve estáticos por lista blanca. Sin dependencias nuevas ni build de
     frontend salvo ADR. Nombres de archivo en la UI siempre con
     `textContent`.
-12. **Idioma:** documentación, mensajes de la CLI y comentarios en español;
-    identificadores de código en inglés.
+12. **Idioma:** documentación, docstrings y comentarios nuevos en inglés, igual
+    que los identificadores. Lo que ve el usuario (CLI, informe y web) va en
+    español. Lo ya escrito en español no se traduce de paso en otra PR.
 
 ## Al terminar una tarea
 
 - `pytest` y `ruff` en verde.
-- En cada pull request, `.github/workflows/ci.yml` ejecuta `pytest`, `ruff` y
-  `tonematch evaluate`. Si cambia un comando de este archivo, cambiarlo también
-  ahí.
+- En cada pull request, `.github/workflows/ci.yml` ejecuta `pytest`, `ruff`,
+  `tonematch evaluate` y `openspec validate`, y `pr-rules.yml` comprueba la
+  rama, el título, el issue, la especificación, el design system y la revisión. Si cambia un comando de este
+  archivo, cambiarlo también ahí.
 - Si tocaste `web/static/`, probar el flujo en el navegador a 1280 px y a
   390 px de ancho.
-- Actualizar la sección 14 ("real") y 17 (historial) de la feature.
+- Marcar las tareas de `tasks.md` y actualizar el resultado y el historial de la
+  ficha de la feature.
+- Anotar en `CHANGELOG.md` lo que el usuario puede notar.
 - Si cambió algo de arquitectura, actualizar `docs/architecture.md`.

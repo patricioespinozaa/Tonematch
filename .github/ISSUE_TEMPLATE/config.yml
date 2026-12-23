@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Feature workflow
+    url: https://github.com/patricioespinozaa/Tonematch/blob/main/docs/workflow.md
+    about: How an issue becomes a merged pull request.

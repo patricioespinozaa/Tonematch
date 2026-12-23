@@ -1,0 +1,26 @@
+name: Research
+description: A question to answer before building something.
+title: "RNNNN: "
+labels: [research]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision it unblocks
+      description: What will be built or dropped depending on the answer.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: How to answer it
+  - type: textarea
+    id: links
+    attributes:
+      label: Related

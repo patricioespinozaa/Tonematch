@@ -22,6 +22,9 @@ siguiente, para poder cambiar la entrada (archivo → en vivo), el equipo
 
 ## Módulos
 
+`tests/test_architecture.py` comprueba qué capa puede importar a cuál. Una carpeta
+nueva se agrega ahí y en esta tabla.
+
 | módulo | responsabilidad | no debe |
 |---|---|---|
 | `audio/io.py` | leer archivos, mono, remuestrear, recortar | analizar ni decidir |

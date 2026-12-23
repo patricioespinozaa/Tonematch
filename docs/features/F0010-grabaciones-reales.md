@@ -11,7 +11,7 @@
 | **Versión del documento** | 0.2 |
 | **Módulo** | evaluación |
 | **Cambio OpenSpec** | N/A |
-| **Issue** | — |
+| **Issue** | [#14](https://github.com/patricioespinozaa/Tonematch/issues/14) |
 | **Rama / PR** | `claude/project-thread-gz11ar` |
 | **Relacionado** | F0009 §13 (riesgo que motiva esto), F0001 §11 (tabla por canción), ADR-0003, [guía de grabación](F0010-guia-de-grabacion.md), [lista de tomas](F0010-tomas.csv) |
 

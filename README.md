@@ -173,7 +173,8 @@ reales. Detalle en
 
 ## Contribuir
 
-Lee [`CLAUDE.md`](CLAUDE.md) (reglas del proyecto) y
+Lee [`docs/workflow.md`](docs/workflow.md) (pasos de cada feature),
+[`CLAUDE.md`](CLAUDE.md) (reglas del proyecto) y
 [`docs/README.md`](docs/README.md) (cómo documentar features, fixes,
 auditorías y decisiones). Nunca subas audio con derechos de autor al
 repositorio.

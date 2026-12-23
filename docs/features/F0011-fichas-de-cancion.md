@@ -11,7 +11,7 @@
 | **Versión del documento** | 0.2 |
 | **Módulo** | catálogo · CLI · transversal (nuevo `songs/`) |
 | **Cambio OpenSpec** | [`openspec/changes/add-song-sheets/`](../../openspec/changes/add-song-sheets/proposal.md) |
-| **Issue** | — |
+| **Issue** | [#15](https://github.com/patricioespinozaa/Tonematch/issues/15) |
 | **Rama / PR** | [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2) |
 | **Relacionado** | R0002 (origen), F0002 (catálogo), F0012 (practicador), F0013 (reservado: la ficha como punto de partida de la comparación), `docs/architecture.md` |
 
