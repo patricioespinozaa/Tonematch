@@ -5,7 +5,7 @@ mover en tu pedalera para acercarte. Pensado para la **Zoom G1X Four**, pero el
 análisis sirve para cualquier equipo.
 
 > Estado: v0.3, experimental. Validado con una evaluación de respuesta conocida
-> (17/17 casos, sin falsos positivos; ver
+> (18/18 casos, sin falsos positivos; ver
 > [F0009](docs/features/F0009-analisis-v2.md)). Falta validarlo con grabaciones reales.
 
 ## Cómo funciona
@@ -129,7 +129,7 @@ tonematch evaluate
 
 Genera tomas sintéticas con cambios conocidos (EQ, saturación, compresor,
 reverb, delay, trémolo, chorus, otra toma, otra octava, referencias en
-desacuerdo) y comprueba qué sugiere el algoritmo. Resultado actual: 17/17
+desacuerdo) y comprueba qué sugiere el algoritmo. Resultado actual: 18/18
 casos, 0 falsos positivos y 3,3 puntos de error medio en EQ (la versión 0.2
 obtenía 3/17, con 14 falsos positivos y 21 puntos de error).
 
