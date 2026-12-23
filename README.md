@@ -61,7 +61,8 @@ stands for, so for those it suggests a trial step or leaves it to your ear.
 ### While you play
 
 With a reference chosen, press **Tocar en vivo** (play live) and plug your guitar into
-your audio interface. After 8 seconds of guitar you see the distance and what to move.
+your audio interface. Do not play for the first two seconds, while it measures the noise
+of your pedal. After 8 seconds of guitar you see the distance and what to move.
 When you move a knob, press **Cambié una perilla** (I moved a knob) and play the passage
 again: you will see whether you got closer. The sound is analyzed on your computer and is
 not stored.

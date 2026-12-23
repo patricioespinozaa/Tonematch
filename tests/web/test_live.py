@@ -30,16 +30,24 @@ def reference(tmp_path_factory):
     return ("reference", "orig.wav", _wav(tmp_path_factory.mktemp("ref"), "orig.wav", take))
 
 
+@pytest.fixture
+def session(base_url, reference):
+    return start(base_url, reference)
+
+
 def start(base_url, reference, fields=None):
     status, data = _post(base_url, fields or {}, [reference], path="/api/live/start")
     assert status == 200, data
     return data["session"]
 
 
-def update(base_url, session, samples, rate=SR, headers=None, **more):
-    query = urllib.parse.urlencode({"session": session, "rate": rate, **more})
-    pcm = (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
-    return call(f"{base_url}/api/live/update?{query}", pcm, headers)
+def update(base_url, session, samples, headers=None, **more):
+    """Send 2 s without playing and then the samples, in one channel."""
+    quiet = 2 * SR
+    fields = {"session": session, "rate": SR, "channels": 1, "quiet": quiet, **more}
+    y = np.concatenate([np.zeros(quiet), np.clip(samples, -1, 1)])
+    pcm = (y * 32767).astype("<i2").tobytes()
+    return call(f"{base_url}/api/live/update?{urllib.parse.urlencode(fields)}", pcm, headers)
 
 
 def test_updates_until_there_is_a_report(base_url, reference):
@@ -68,11 +76,26 @@ def test_silence_is_not_an_error(base_url, reference):
     assert data == {"signal_s": 0.0, "heard": "nothing", "report": None}
 
 
-@pytest.mark.parametrize("rate", ["", "x", "0", "1000000", "-44100", "²"])
-def test_wrong_rates_are_400(base_url, reference, rate):
-    status, data = update(base_url, start(base_url, reference), np.ones(10), rate)
+@pytest.mark.parametrize(
+    "wrong",
+    [{"rate": r} for r in ("", "x", "0", "1000000", "-44100", "²")]
+    + [{"channels": c} for c in ("0", "3", "")]
+    + [{"quiet": q} for q in ("0", "-1", "9999999", "9" * 5000)],
+)
+def test_wrong_descriptions_of_the_audio_are_400(base_url, session, wrong):
+    status, data = update(base_url, session, np.ones(10), **wrong)
     assert status == 400
     assert "No se entendió el audio" in data["detail"]
+
+
+def test_two_channels(base_url, session):
+    stereo = np.zeros((3 * SR, 2), "<i2")
+    stereo[2 * SR :, 1] = 8000
+    query = urllib.parse.urlencode({"session": session, "rate": SR, "channels": 2, "quiet": 2 * SR})
+    status, data = call(f"{base_url}/api/live/update?{query}", stereo.tobytes())
+    assert status == 200, data
+    assert data["heard"] == "guitar"
+    assert call(f"{base_url}/api/live/update?{query}", stereo.tobytes()[:-2])[0] == 400
 
 
 def test_the_oldest_session_is_forgotten(base_url, reference):
@@ -96,4 +119,4 @@ def test_other_websites_cannot_use_it(base_url, reference):
 
 
 def test_limit_fits_a_whole_window():
-    assert 2 * 20 * 192_000 < MAX_BODY_BYTES
+    assert 2 * 2 * 22 * 192_000 < MAX_BODY_BYTES

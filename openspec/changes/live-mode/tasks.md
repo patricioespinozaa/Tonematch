@@ -3,7 +3,7 @@
 ## 1. Comparison
 
 - [x] 1.1 Separate `load_target` from `run_comparison` (R-05); verify with `pytest tests/test_service.py`
-- [x] 1.2 Add `compare_live` (R-01 to R-03); verify with `test_live_*` in `tests/test_service.py`
+- [x] 1.2 Add `compare_live` (R-01 to R-03, R-11); verify with `test_live_*` in `tests/test_service.py`
 - [x] 1.3 Measure how much guitar is needed (R-02); note the result in `design.md`
 
 ## 2. Server

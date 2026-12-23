@@ -22,21 +22,31 @@ R-02. The comparison MUST NOT show suggestions until it has 8 seconds of guitar,
 - **WHEN** the view updates
 - **THEN** it says how many seconds it has and how many it needs, without suggestions
 
-### Requirement: Explain the input
+### Requirement: Measure the noise first
 
-R-03. The view MUST say when there is no signal, when it is very low and when it is clipped, and what to do.
-
-#### Scenario: Noise of the interface
-
-- **GIVEN** an input with a peak below −50 dB
-- **WHEN** the view updates
-- **THEN** it says that it does not hear the guitar and does not count that time
+R-03. Before comparing, and again after each change on the pedal, the view MUST measure two seconds without playing. Only what sounds above that noise counts as guitar.
 
 #### Scenario: Hum without guitar
 
-- **GIVEN** a pedal that hums and nobody playing
+- **GIVEN** a pedal that hums and nobody playing after the measurement
 - **WHEN** the view updates
 - **THEN** that time does not count and the last result does not change
+
+#### Scenario: Somebody plays during the measurement
+
+- **GIVEN** a loud sound in those two seconds
+- **WHEN** the view checks the noise
+- **THEN** it asks to keep the strings still and measures again
+
+### Requirement: Explain the input
+
+R-11. The view MUST say when there is no signal, when it is very low and when it is clipped, and what to do.
+
+#### Scenario: No signal
+
+- **GIVEN** that I play with the cable unplugged
+- **WHEN** the view updates
+- **THEN** it says that it does not hear the guitar and asks to check the cable and the input
 
 #### Scenario: Clipped input
 

@@ -7,13 +7,12 @@ import { changeTitle, kpi, openReport, renderDiverging, renderWarnings } from ".
 import { state } from "./state.js";
 import { appendTarget, patchKey, refsKey } from "./target.js";
 
-const UPDATE_MS = 2000;
+const UPDATE_MS = 1500;
 const MAX_CHANGES = 2; // the report asks to apply one or two at a time
 const HEARD = { // what to do when it is not just guitar
   nothing: "No oigo la guitarra. Revisa el cable y la entrada elegida.",
   low: "La señal llega muy baja. Sube la ganancia de la interfaz de audio.",
   clipped: "La entrada se satura. Baja la ganancia de la interfaz de audio.",
-  steady: "Oigo un sonido constante, como un zumbido. Toca el pasaje de la referencia.",
 };
 const UNPLUGGED = "Se desconectó la entrada de audio. Conéctala y vuelve a empezar.";
 const LOST = "No hay conexión con tonematch. ¿Sigue abierta la terminal con `tonematch serve`?";
@@ -46,17 +45,40 @@ async function openInput(session) {
   }
   session.context = new AudioContext();
   await session.context.audioWorklet.addModule("/js/live-worklet.js");
-  const capture = session.capture = new AudioWorkletNode(session.context, "capture", { numberOfOutputs: 0 });
-  capture.port.onmessage = ({ data }) => {
-    session.chunks.push(data);
-    const max = Math.ceil((session.window_s * session.context.sampleRate) / data.length);
-    if (session.chunks.length > max) session.chunks.shift();
-  };
+  const capture = new AudioWorkletNode(session.context, "capture", { numberOfOutputs: 0 });
+  capture.port.onmessage = ({ data }) => receive(session, data);
   session.context.createMediaStreamSource(session.stream).connect(capture);
   await session.context.resume();
   session.stream.getAudioTracks()[0].addEventListener("ended", () => {
     if (live === session) stop(UNPLUGGED);
   });
+}
+
+/* First the noise of the pedal, without playing, and then the last seconds played. */
+function receive(session, { samples, channels }) {
+  if (!session.session) return; // still starting
+  if (channels !== session.channels) { // rare: the browser changes it when the input changes
+    session.channels = channels;
+    listenAgain(session);
+  }
+  const blocks = (seconds) => Math.ceil((seconds * session.context.sampleRate * channels) / samples.length);
+  if (!session.measured) {
+    session.quiet.push(samples);
+    session.measured = session.quiet.length >= blocks(session.quiet_s);
+    return;
+  }
+  session.chunks.push(samples);
+  if (session.chunks.length > blocks(session.window_s)) session.chunks.shift();
+}
+
+function listenAgain(session) {
+  session.measured = false;
+  session.ready = false; // the server has not accepted the noise yet
+  session.quiet = [];
+  session.chunks = [];
+  session.round++;
+  setStatus("No toques todavía: estoy midiendo el ruido de tu equipo.");
+  setProgress(0);
 }
 
 function closeInput(session) {
@@ -104,7 +126,7 @@ async function start() {
   last = before = null;
   showError("");
   renderLive();
-  const session = { chunks: [], round: 0 };
+  const session = { quiet: [], chunks: [], channels: 0, round: 0 };
   const target = refsKey() + patchKey();
   try {
     if (!navigator.mediaDevices || !window.AudioWorkletNode) throw new Error("Este navegador no permite escuchar la entrada de audio. Prueba con una versión reciente de Chrome, Edge o Firefox.");
@@ -112,7 +134,6 @@ async function start() {
     const form = new FormData();
     session.song = appendTarget(form);
     Object.assign(session, await answer(await fetch("/api/live/start", { method: "POST", body: form })));
-    session.chunks = [];
     await listInputs(session.stream.getAudioTracks()[0].getSettings().deviceId);
     // The user left meanwhile, and maybe came back with another reference.
     if (location.hash !== "#vivo" || target !== refsKey() + patchKey()) return closeInput(session);
@@ -137,15 +158,18 @@ function stop(message = "") {
 }
 
 async function loop(session) {
-  setStatus("Toca el mismo pasaje que la referencia.");
+  listenAgain(session);
   while (live === session) {
     await new Promise((done) => setTimeout(done, UPDATE_MS));
     if (live !== session) return;
-    if (!session.chunks.length) continue;
+    if (!session.measured) continue;
     const { round } = session;
     try {
-      const query = new URLSearchParams({ session: session.session, rate: session.context.sampleRate, moved: Number(moved) });
-      const update = await answer(await fetch(`/api/live/update?${query}`, { method: "POST", body: samples16(session.chunks) }));
+      const query = new URLSearchParams({
+        session: session.session, channels: session.channels,
+        quiet: session.quiet.reduce((n, c) => n + c.length, 0) / session.channels,
+        rate: session.context.sampleRate, moved: Number(moved) });
+      const update = await answer(await fetch(`/api/live/update?${query}`, { method: "POST", body: samples16([...session.quiet, ...session.chunks]) }));
       // What arrives after a change on the pedal still describes the previous sound.
       if (live === session && round === session.round) show(update, session);
     } catch (err) {
@@ -167,17 +191,13 @@ function trustPatch() {
   renderLive();
 }
 
-/* Forget what was played before moving a knob: it no longer describes the sound. */
+/* Forget what was played before moving a knob, and its noise: they no longer describe the sound. */
 function restart() {
   before = last ? last.report.summary.distance_db : before;
   last = null;
   moved = true;
   forgetLearning(state.refs.map((f) => f.name));
-  live.chunks = [];
-  live.capture.port.postMessage("choose");
-  live.round++;
-  setStatus("Toca otra vez el mismo pasaje.");
-  setProgress(0);
+  listenAgain(live);
   renderLive();
 }
 
@@ -194,9 +214,17 @@ function showError(text) {
 }
 
 function show(update, session) {
+  if (update.heard === "noisy") {
+    listenAgain(session);
+    return setStatus("Sonaba algo mientras medía el ruido. Deja las cuerdas quietas dos segundos.");
+  }
   setProgress(update.signal_s / session.needed_s);
+  if (!session.ready) {
+    session.ready = true;
+    if (update.heard === "nothing") return setStatus("Toca el mismo pasaje que la referencia.");
+  }
   if (HEARD[update.heard]) setStatus(HEARD[update.heard]);
-  else if (!update.report) setStatus(`Sigue tocando: llevas ${nf0.format(update.signal_s)} de ${nf0.format(session.needed_s)} segundos.`);
+  else if (!update.report) setStatus(`Sigue tocando: llevas ${nf0.format(Math.floor(update.signal_s))} de ${nf0.format(session.needed_s)} segundos.`);
   else setStatus("Comparando lo último que tocaste.");
   if (!update.report) return;
   // After moving a knob the sheet no longer says what the pedal has.

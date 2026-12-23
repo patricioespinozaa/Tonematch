@@ -15,13 +15,22 @@ import numpy as np
 
 from tonematch.recommend.calibration import Calibration
 from tonematch.report import to_dict
-from tonematch.service import LIVE_NEEDED_S, LIVE_WINDOW_S, LiveUpdate, Target, compare_live
+from tonematch.service import (
+    LIVE_NEEDED_S,
+    LIVE_QUIET_S,
+    LIVE_WINDOW_S,
+    LiveUpdate,
+    Target,
+    compare_live,
+)
 
 MAX_SESSIONS = 4  # browser tabs; the least used one is forgotten
 SAMPLE_RATES = (8_000, 192_000)
 SOURCE_NAME = "En vivo"
+NOT_UNDERSTOOD = "No se entendió el audio de la entrada."
 # The window is trimmed to its length, but a little more than that is not an error.
-MAX_BODY_BYTES = int(2 * LIVE_WINDOW_S * SAMPLE_RATES[1] * 1.2)
+MAX_CHANNELS = 2
+MAX_BODY_BYTES = int(2 * MAX_CHANNELS * (LIVE_QUIET_S + LIVE_WINDOW_S) * SAMPLE_RATES[1] * 1.2)
 
 
 class LiveError(ValueError):
@@ -51,7 +60,12 @@ class LiveSessions:
             self._sessions[key] = Session(target, reference_names)
             while len(self._sessions) > MAX_SESSIONS:
                 self._sessions.popitem(last=False)
-        return {"session": key, "window_s": LIVE_WINDOW_S, "needed_s": LIVE_NEEDED_S}
+        return {
+            "session": key,
+            "quiet_s": LIVE_QUIET_S,
+            "window_s": LIVE_WINDOW_S,
+            "needed_s": LIVE_NEEDED_S,
+        }
 
     def _get(self, key: str) -> Session:
         with self._lock:
@@ -61,17 +75,32 @@ class LiveSessions:
             return self._sessions[key]
 
     def update(self, query: dict[str, str], body: bytes, calibration: Calibration) -> dict:
-        """Compare the last seconds: mono samples of 16 bits, little endian."""
+        """Compare the last seconds.
+
+        `body` has samples of 16 bits, little endian, with the channels interleaved: first
+        `quiet` frames without playing and then what was played.
+        """
         session = self._get(query.get("session", ""))
-        rate = query.get("rate", "")
-        low, high = SAMPLE_RATES
-        if not (rate.isascii() and rate.isdigit() and low <= int(rate) <= high) or len(body) % 2:
-            raise LiveError("No se entendió el audio de la entrada.")
-        samples = np.frombuffer(body, dtype="<i2").astype(np.float32) / 32768
+        rate = _whole(query, "rate", *SAMPLE_RATES)
+        channels = _whole(query, "channels", 1, MAX_CHANNELS)
+        if len(body) % (2 * channels):
+            raise LiveError(NOT_UNDERSTOOD)
+        samples = np.frombuffer(body, dtype="<i2").astype(np.float32).reshape(-1, channels).T
+        quiet = _whole(query, "quiet", 1, samples.shape[1])
+        samples = samples / 32768
         target = session.target
         if query.get("moved") == "1":
             target = target.after_a_change()
-        return _payload(compare_live(samples, int(rate), target, calibration), session)
+        return _payload(
+            compare_live(samples[:, :quiet], samples[:, quiet:], rate, target, calibration), session
+        )
+
+
+def _whole(query: dict[str, str], name: str, low: int, high: int) -> int:
+    text = query.get(name, "")
+    if not (text.isascii() and text.isdigit() and len(text) < 10 and low <= int(text) <= high):
+        raise LiveError(NOT_UNDERSTOOD)
+    return int(text)
 
 
 def _payload(update: LiveUpdate, session: Session) -> dict:

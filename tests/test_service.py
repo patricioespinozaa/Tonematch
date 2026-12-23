@@ -3,6 +3,7 @@ import functools
 import numpy as np
 import pytest
 from scipy.io import wavfile
+from scipy.signal import butter, lfilter
 
 from tonematch.analysis.features import analyze
 from tonematch.audio.io import resample
@@ -117,88 +118,98 @@ def _live_target():
     return Target([ref], None, None)
 
 
-def _hum(seconds, level=0.01):
-    t = np.arange(seconds * SR) / SR
-    hiss = np.random.default_rng(0).normal(0, level / 10, len(t))
-    return level * np.sin(2 * np.pi * 50 * t) + hiss
+def _hum(seconds, level=0.01, seed=0):
+    t = np.arange(int(seconds * SR)) / SR
+    hiss = np.random.default_rng(seed).normal(0, level / 5, len(t))
+    return level * np.sin(2 * np.pi * 50 * t) + lfilter(*butter(2, [80, 3000], "band", fs=SR), hiss)
 
 
-@pytest.mark.parametrize(
-    ("level", "heard"), [(1e-4, "nothing"), (0.005, "steady"), (0.02, "steady"), (0.05, "steady")]
-)
-def test_live_ignores_hum_without_guitar(level, heard):
-    update = compare_live(_hum(20, level), SR, _live_target())
-    assert (update.signal_s, update.heard, update.comparison) == (0, heard, None)
+def _live(played, noise=0.0, rate=SR):
+    quiet = resample(_hum(2, noise, seed=9), SR, rate)
+    return compare_live(quiet[None], np.atleast_2d(played), rate, _live_target())
 
 
-def test_live_touching_the_strings_does_not_turn_the_hum_into_guitar():
-    hum = _hum(20)
-    hum[10 * SR] += 0.3
-    assert compare_live(hum, SR, _live_target()).heard == "steady"
+def _guitar(seconds, peak=0.5, pattern="riff", drive_db=0):
+    y = performance(pattern, seed=1, seconds=seconds)
+    y = Amp(drive_db=drive_db)(y) if drive_db else y
+    return peak * y / np.abs(y).max()
 
 
-def test_live_does_not_count_the_hum_after_playing():
-    y = 0.5 * performance("riff", seed=1, seconds=4)
-    update = compare_live(np.concatenate([y, _hum(14, 0.005)]), SR, _live_target())
-    assert 3 < update.signal_s < 6
+@pytest.mark.parametrize("level", [1e-4, 0.005, 0.02])
+def test_live_ignores_hum_without_guitar(level):
+    hum = _hum(20, level)
+    hum[10 * SR] += 0.3  # touching the strings does not turn the hum into guitar
+    update = _live(hum, level)
+    assert update.signal_s < 0.5
     assert update.comparison is None
 
 
-@pytest.mark.parametrize("hum", [0.0, 0.005, 0.02])
-def test_live_pause_of_any_length_never_counts_as_guitar(hum):
-    guitar = 0.5 * performance("riff", seed=1, seconds=8.5)
-    for pause_s in (1, 2, 6, 11, 14, 18, 18.6, 19, 19.4):
-        y = np.concatenate(
-            [guitar, _hum(20, hum)[: int(pause_s * SR)] if hum else np.zeros(int(pause_s * SR))]
-        )
-        update = compare_live(y, SR, _live_target())
+@pytest.mark.parametrize("level", [0.0, 0.005, 0.02])
+def test_live_pause_of_any_length_never_counts_as_guitar(level):
+    guitar = _guitar(8.5)
+    for pause_s in (1, 6, 11, 14, 18, 18.6, 19, 19.4):
+        update = _live(np.concatenate([guitar, _hum(pause_s, level)]), level)
         assert update.signal_s < 10, pause_s
         # While there is enough guitar the result stays; later there is none.
         assert (update.comparison is not None) == (pause_s <= 11), pause_s
 
 
+def test_live_hum_does_not_count_between_short_phrases():
+    y = np.concatenate([np.concatenate([_guitar(0.5), _hum(1.2, 0.01)]) for _ in range(5)])
+    assert _live(y, 0.01).signal_s < 6
+
+
+@pytest.mark.parametrize(("pattern", "drive_db"), [("riff", 24), ("chords", 24), ("chords", 40)])
+def test_live_hears_a_guitar_with_a_lot_of_gain(pattern, drive_db):
+    update = _live(_guitar(10, 0.5, pattern, drive_db), 0.01)
+    assert update.heard == "guitar"
+    assert update.comparison is not None
+
+
+def test_live_asks_to_measure_the_noise_again_if_somebody_plays():
+    y = _guitar(4)
+    update = compare_live(y[None, : 2 * SR], y[None, 2 * SR :], SR, _live_target())
+    assert (update.heard, update.comparison) == ("noisy", None)
+
+
+@pytest.mark.parametrize("guitar_channel", [0, 1])
+def test_live_finds_the_channel_with_the_guitar(guitar_channel):
+    room = _hum(12, 0.02)
+    channels = [_guitar(10), room[: 10 * SR]]
+    quiet = [np.zeros(2 * SR), room[-2 * SR :]]
+    n = min(map(len, channels))
+    order = [guitar_channel, 1 - guitar_channel]
+    played = np.array([channels[i][:n] for i in order])
+    update = compare_live(np.array([quiet[i] for i in order]), played, SR, _live_target())
+    assert update.comparison.mine.duration_s > 9
+
+
+def test_live_without_sound():
+    assert _live(np.zeros(5 * SR)).heard == "nothing"
+    assert _live(np.zeros((1, 0))).heard == "nothing"
+    y = np.zeros(20 * SR)
+    y[-300:] = 0.5  # a note that has just started
+    assert _live(y).comparison is None
+
+
 def test_live_does_not_need_loud_guitar_but_says_it():
-    y = performance("riff", seed=1, seconds=10)
-    update = compare_live(y / np.abs(y).max() * 0.02, SR, _live_target())
+    update = _live(_guitar(10, 0.02))
     assert update.heard == "low"
     assert update.comparison is not None
 
 
-def test_live_saturated_input_asks_for_less_gain():
-    y = np.clip(100 * performance("chords", seed=1, seconds=10), -1, 1)
-    assert compare_live(y, SR, _live_target()).heard == "clipped"
-
-
-@pytest.mark.parametrize("pattern", ["riff", "chords"])
-def test_live_hears_a_guitar_with_a_lot_of_gain(pattern):
-    y = Amp(drive_db=24)(performance(pattern, seed=1, seconds=10))
-    assert compare_live(0.5 * y / np.abs(y).max(), SR, _live_target()).comparison is not None
-
-
-def test_live_note_at_the_end_of_silence():
-    y = np.zeros(20 * SR)
-    y[-300:] = 0.5
-    assert compare_live(y, SR, _live_target()).comparison is None
-
-
-def test_live_uses_only_the_last_window():
-    y = performance("riff", seed=1, seconds=30)
-    update = compare_live(y, SR, _live_target())
-    assert update.comparison.mine.duration_s == pytest.approx(LIVE_WINDOW_S, abs=1)
-
-
-def test_live_accepts_the_rate_of_the_browser():
-    y = resample(performance("riff", seed=1, seconds=12), SR, 48_000)
-    update = compare_live(y, 48_000, _live_target())
-    assert update.comparison.mine.duration_s == pytest.approx(12, abs=1)
-
-
 def test_live_clipping_is_the_one_of_the_last_seconds():
-    y = 0.5 * performance("riff", seed=1, seconds=6)
+    y = _guitar(10)
     y[SR] = 1.0
-    assert compare_live(y, SR, _live_target()).heard == "guitar"
+    assert _live(y).heard == "guitar"
     y[-SR] = 1.0
-    assert compare_live(y, SR, _live_target()).heard == "clipped"
+    assert _live(y).heard == "clipped"
+    assert _live(np.clip(100 * y, -1, 1)).heard == "clipped"
+
+
+def test_live_uses_only_the_last_window_at_the_rate_of_the_browser():
+    update = _live(resample(_guitar(30), SR, 48_000), rate=48_000)
+    assert update.comparison.mine.duration_s == pytest.approx(LIVE_WINDOW_S, abs=1)
 
 
 def test_target_after_moving_a_knob_forgets_the_values():

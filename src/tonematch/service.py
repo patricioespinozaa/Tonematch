@@ -9,7 +9,14 @@ from typing import Any
 import numpy as np
 
 from tonematch.analysis.compare import ToneDiff, compare
-from tonematch.analysis.features import AnalysisError, ToneProfile, analyze, played_part
+from tonematch.analysis.features import (
+    PLAYED_MIN_DB,
+    AnalysisError,
+    ToneProfile,
+    analyze,
+    frame_level_db,
+    played_part,
+)
 from tonematch.audio.io import DEFAULT_SAMPLE_RATE, load_audio, resample
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
@@ -38,7 +45,8 @@ class Segment:
 # Live mode (F0006). Values measured in the F0006 record.
 LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
 LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
-LIVE_MIN_PEAK_DB = -50.0  # below this, the input is noise from the interface
+LIVE_QUIET_S = 2.0  # without playing, to measure the noise of the pedal before comparing
+LIVE_MAX_NOISE_DB = -30.0  # RMS; louder than this, somebody is playing during the measurement
 LIVE_LOW_PEAK_DB = -30.0  # it can be compared, but more gain gives a better measurement
 LIVE_RECENT_S = 4.0  # clipping is looked for since the previous update, so it follows the gain
 CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
@@ -106,7 +114,8 @@ class Target:
 class LiveUpdate:
     """What is heard now. `comparison` is None until there is enough guitar.
 
-    `heard` is "guitar", "nothing", "low", "clipped" or "steady" (a constant sound, like hum).
+    `heard` is "guitar", "nothing", "low", "clipped" or "noisy" (the noise could not be
+    measured because there was a loud sound).
     """
 
     signal_s: float
@@ -189,20 +198,36 @@ def load_target(
 
 
 def compare_live(
-    samples: np.ndarray,
+    quiet: np.ndarray,
+    played: np.ndarray,
     sample_rate: int,
     target: Target,
     calibration: Calibration | None = None,
 ) -> LiveUpdate:
-    """Compare the last seconds played with the target. `samples` is mono in [-1, 1]."""
-    if not len(samples) or np.abs(samples).max() < _amplitude(LIVE_MIN_PEAK_DB):
+    """Compare the last seconds played with the target.
+
+    `quiet` was recorded without playing, with the pedal as it is now, and `played` afterwards.
+    Both have one row per channel, in [-1, 1].
+    """
+    noise_db = [float(np.percentile(frame_level_db(c), 95)) for c in quiet]
+    if max(noise_db) > LIVE_MAX_NOISE_DB:
+        return LiveUpdate(0.0, "noisy", None)
+    if not played.shape[1]:
         return LiveUpdate(0.0, "nothing", None)
+    # The guitar is in the channel that rises the most above its own noise.
+    rise = [
+        np.percentile(frame_level_db(c), 95) - max(n, PLAYED_MIN_DB)
+        for c, n in zip(played, noise_db, strict=True)
+    ]
+    best = int(np.argmax(rise))
+    samples = played[best]
+    clipped = np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL
     y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]
-    part, signal_s = played_part(y, DEFAULT_SAMPLE_RATE)
-    if np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL:
+    part, signal_s = played_part(y, DEFAULT_SAMPLE_RATE, noise_db[best])
+    if clipped:
         heard = "clipped"
-    elif signal_s < 1 and len(part) < len(y) / 2:  # most of what is heard was left out
-        heard = "steady"
+    elif not signal_s:
+        heard = "nothing"
     elif np.abs(part).max() < _amplitude(LIVE_LOW_PEAK_DB):
         heard = "low"
     else:

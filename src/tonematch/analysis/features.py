@@ -36,8 +36,8 @@ BANDS: dict[str, tuple[float, float]] = {
 ANALYSIS_RANGE = (80.0, 10000.0)
 # Guitar on an open input (F0006).
 PLAYED_MIN_DB = -60.0  # RMS of a frame: below this there is nothing to measure
-STEADY_S = 1.5
-STEADY_DB = 0.9  # in that time hum varies up to 0.8 dB, and a guitar with a lot of gain from 0.94
+PLAYED_OVER_NOISE_DB = 6.0
+LONG_PAUSE_S = 1.0
 
 
 class AnalysisError(Exception):
@@ -93,28 +93,27 @@ class ToneProfile:
         return d
 
 
-def _steady(level: np.ndarray, size: int) -> np.ndarray:
-    """Tell which frames belong to a stretch of `size` frames where the level hardly varies."""
-    out = np.zeros(len(level), dtype=bool)
-    if len(level) < size:
-        return out
-    stretches = np.lib.stride_tricks.sliding_window_view(level, size)
-    for start in np.flatnonzero(np.ptp(stretches, axis=1) < STEADY_DB):
-        out[start : start + size] = True
-    return out
+def frame_level_db(samples: np.ndarray) -> np.ndarray:
+    """Return the RMS level of each frame, in dB."""
+    y = np.asarray(samples, dtype=np.float64)
+    return 20 * np.log10(frame_rms(frame_signal(y, N_FFT, HOP)) + 1e-9)
 
 
-def played_part(samples: np.ndarray, sample_rate: int) -> tuple[np.ndarray, float]:
-    """Return the audio without the stretches of hum or silence, and its seconds of sound.
+def played_part(samples: np.ndarray, sample_rate: int, noise_db: float) -> tuple[np.ndarray, float]:
+    """Return the audio without its long pauses, and how many seconds are above the noise.
 
-    Meant for an open input, where the hum of the pedal goes on when nobody plays. The hum is
-    recognized because its level does not vary, however loud it is.
+    Meant for an open input, where the hum of the pedal goes on when nobody plays. `noise_db`
+    is its level, measured without playing.
     """
     y = np.asarray(samples, dtype=np.float64)
-    level = 20 * np.log10(frame_rms(frame_signal(y, N_FFT, HOP)) + 1e-9)
-    steady = _steady(level, int(STEADY_S * sample_rate / HOP))
-    sounding = ~steady & (level > PLAYED_MIN_DB)
-    kept = np.repeat(~steady, HOP)
+    sounding = frame_level_db(y) > max(PLAYED_MIN_DB, noise_db + PLAYED_OVER_NOISE_DB)
+    kept = np.ones(len(sounding), dtype=bool)
+    # Short pauses stay: reverb and delay are measured in them.
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], ~sounding, [0]]).astype(int)))
+    for start, end in edges.reshape(-1, 2):
+        if (end - start) * HOP > LONG_PAUSE_S * sample_rate:
+            kept[start:end] = False
+    kept = np.repeat(kept, HOP)
     kept = np.pad(kept, (0, max(0, len(y) - len(kept))), mode="edge")[: len(y)]
     return y[kept], float(sounding.sum()) * HOP / sample_rate
 
