@@ -98,6 +98,10 @@ On Windows, if `tonematch` is not recognized, use
 `python -m tonematch.cli serve`. If port 8765 is taken:
 `tonematch serve --port 8766`.
 
+In the web interface you can listen to your recording and the reference before
+comparing, switch between them while they sound, and drag on the waveform to
+choose the passage. Each reference keeps its own range.
+
 ## Recording tips
 
 - **Record direct**, not with your phone's microphone in front of the speaker: the

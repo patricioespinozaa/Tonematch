@@ -15,8 +15,9 @@ from tests.conftest import SR, chord_like
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import performance
 from tonematch.recommend.calibration import Calibration
+from tonematch.service import Segment
 from tonematch.web import server
-from tonematch.web.server import make_server
+from tonematch.web.server import BadRequest, make_server, parse_ref_segments
 
 
 @pytest.fixture(scope="module")
@@ -149,6 +150,82 @@ def test_inverted_segment_is_400(base_url, tmp_path):
     )
     assert status == 400
     assert "mayor que el inicio" in body["detail"]
+
+
+def test_each_reference_is_analyzed_on_its_own_segment(base_url, tmp_path):
+    silence = np.zeros(SR * 3, dtype=np.float32)
+    take = chord_like()
+    ref_a = _wav(tmp_path, "a.wav", np.concatenate([take, silence]))
+    ref_b = _wav(tmp_path, "b.wav", np.concatenate([silence, take]))
+    files = [
+        ("mine", "mia.wav", _wav(tmp_path, "mia.wav", take)),
+        ("reference", "a.wav", ref_a),
+        ("reference", "b.wav", ref_b),
+    ]
+    end = len(take) / SR
+    good = json.dumps([[None, end], [3, 3 + end]])
+    status, report = _post(base_url, {"ref_segments": good}, files)
+    assert status == 200, report
+    # Swapped, each reference is silent in its range: the ranges follow the order of the files.
+    status, body = _post(base_url, {"ref_segments": json.dumps([[4, None], [0, 2]])}, files)
+    assert status == 400 and body["detail"].startswith("a.wav:")
+
+
+def test_empty_reference_does_not_shift_the_segments(base_url, tmp_path):
+    silence = np.zeros(SR * 3, dtype=np.float32)
+    take = chord_like()
+    late = _wav(tmp_path, "b.wav", np.concatenate([silence, take]))
+    files = [
+        ("mine", "mia.wav", _wav(tmp_path, "mia.wav", take)),
+        ("reference", "vacia.wav", b""),
+        ("reference", "b.wav", late),
+    ]
+    status, report = _post(base_url, {"ref_segments": "[[0, 2], [3, null]]"}, files)
+    assert status == 200, report
+    assert report["sources"]["reference"] == ["b.wav"]
+
+
+def test_ref_segments_are_parsed_in_order():
+    assert parse_ref_segments("[[1.5, 4], [null, null]]", ["a.wav", "b.wav"]) == [
+        Segment(1.5, 4.0),
+        Segment(None, None),
+    ]
+    assert parse_ref_segments(None, ["a.wav"]) is None
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "{no json",
+        "{}",
+        "[]",
+        "[[0, 1], [0, 1]]",
+        "[5]",
+        "[[1]]",
+        '[["1", 2]]',
+        "[[true, 2]]",
+        "[[-1, 2]]",
+        "[[NaN, 2]]",
+        "[[0, 1e999]]",
+        "[[1" + "0" * 400 + ", null]]",
+    ],
+)
+def test_invalid_ref_segments_are_rejected(raw):
+    with pytest.raises(BadRequest, match="no son válidos"):
+        parse_ref_segments(raw, ["a.wav"])
+
+
+def test_inverted_ref_segment_names_the_file():
+    with pytest.raises(BadRequest, match=r"b\.wav: .*mayor que el inicio"):
+        parse_ref_segments("[[0, 1], [5, 2]]", ["a.wav", "b.wav"])
+
+
+def test_segment_that_is_not_a_number_is_400(base_url, tmp_path):
+    w = _wav(tmp_path, "a.wav", chord_like())
+    status, body = _post(
+        base_url, {"start": "nan"}, [("mine", "a.wav", w), ("reference", "b.wav", w)]
+    )
+    assert status == 400 and "número de segundos" in body["detail"]
 
 
 def test_learning_from_previous_take_saves_calibration(base_url, tmp_path, calibration_path):
