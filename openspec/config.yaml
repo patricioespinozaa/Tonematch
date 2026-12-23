@@ -1,0 +1,18 @@
+schema: spec-driven
+
+context: |
+  Escribe todos los artefactos en español. Mantén en inglés solo lo que
+  OpenSpec necesita para validar: encabezados (Purpose, Requirement, Scenario),
+  MUST/SHALL y WHEN/THEN. Escribe "DEBE (MUST)".
+  Las reglas del proyecto están en CLAUDE.md y tienen prioridad.
+  El audio, las letras y las tablaturas con derechos de autor nunca entran al repo.
+
+rules:
+  proposal:
+    - Indica el documento de docs/features/ (FNNNN) que registra el cambio.
+    - Di siempre qué queda fuera de alcance.
+  specs:
+    - Conserva el identificador R-NN del requisito al inicio de su texto.
+  tasks:
+    - Tareas de medio día o menos, cada una con su forma de verificarla.
+    - pytest y ruff en verde al cerrar cada grupo.

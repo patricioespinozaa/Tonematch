@@ -11,6 +11,7 @@
 | `audits/` | revisiones con alcance definido y sus hallazgos | `A0001` | [`audits/_TEMPLATE.md`](audits/_TEMPLATE.md) |
 | `adr/` | decisiones que afectan a todo el proyecto | `ADR-0001` | [`adr/_TEMPLATE.md`](adr/_TEMPLATE.md) |
 | `research/` | investigaciones previas a construir algo | `R0001` | [`research/_TEMPLATE.md`](research/_TEMPLATE.md) |
+| [`../openspec/`](../openspec/README.md) | requisitos, diseño y tareas de los cambios en curso | — | la genera OpenSpec |
 | `architecture.md` | cómo está organizado el código y por qué | — | — |
 
 **Numeración:** cada prefijo tiene su propia secuencia; el siguiente número es
@@ -34,6 +35,8 @@ un documento se descarta.
 | [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
 | [F0009](features/F0009-analisis-v2.md) | Análisis v2: medidas robustas, ajuste por modelos, calibración y efectos | implementada | análisis · recomendaciones · evaluación |
 | [F0010](features/F0010-grabaciones-reales.md) | Evaluación con grabaciones reales ([guía de grabación](features/F0010-guia-de-grabacion.md)) | en curso: faltan las grabaciones | evaluación |
+| [F0011](features/F0011-fichas-de-cancion.md) | Fichas de canción: guardar, validar y repetir la configuración de una canción | borrador | catálogo · CLI · songs |
+| [F0012](features/F0012-practicador-de-tablaturas.md) | Practicador de tablaturas: ver la tab, contar el ritmo y repetir partes con metrónomo | borrador | web · CLI · tabs |
 
 ### Hoja de ruta (aún sin documento)
 
@@ -44,6 +47,7 @@ un documento se descarta.
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
 | F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
 | F0008 | Reproducción A/B y selección del fragmento sobre la forma de onda | F0007 |
+| F0013 | Usar la ficha de canción como punto de partida de `compare` y guardar en ella lo marcado como "Aplicado" | F0011, F0002 |
 
 ## Fixes
 
@@ -70,3 +74,4 @@ un documento se descarta.
 | ID | pregunta | estado |
 |---|---|---|
 | R0001 (reservado) | ¿Se puede leer/escribir un patch del G1X Four por SysEx de forma segura? | pendiente |
+| [R0002](research/R0002-traducir-tono-de-una-cancion.md) | ¿Cómo se traduce el tono de una canción a una configuración repetible para mi equipo? | concluida |
