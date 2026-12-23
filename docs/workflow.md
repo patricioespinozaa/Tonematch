@@ -124,7 +124,7 @@ CI runs the same commands on every pull request.
 
 Open the PR as a **draft** and fill in the
 [template](../.github/pull_request_template.md). In a draft, `PR rules` checks
-only the branch and the title.
+only the branch, the title and the links.
 
 The title is `<type>(<scope>): <summary>`, in English and in the imperative. The
 scope is the ID, or the package if there is none:
@@ -137,6 +137,10 @@ The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `ci` and
 `chore`. Add `!` before the colon if the change breaks the CLI or the JSON
 report.
 
+Do not link to Claude, its sessions or its artifacts in the description, comments,
+reviews or commit messages. PRs are public and those pages are private. Remove the
+footer that a tool may add at the end. To mention a design, name its components.
+
 One PR covers one issue. Write `Closes #12` so that GitHub closes the issue on
 merge, or `Part of #12` if more PRs follow.
 
@@ -144,16 +148,66 @@ merge, or `Part of #12` if more PRs follow.
 
 1. Run `/code-review high <PR number>` in Claude Code. `xhigh` and `max` also
    count.
-2. Fix each valid finding. If you reject one, explain why in the PR.
-3. Run the checks from step 4 again if the code changed.
-4. Record the level and the outcome in the PR, for example:
+2. [Post the review](#post-the-review) on the PR, before fixing anything.
+3. Fix each valid finding. If you reject one, explain why in its thread.
+4. Run the checks from step 4 again if the code changed.
+5. Reply to each thread with its outcome and resolve it.
+6. Record the level and the outcome in the description, for example:
 
    ```markdown
-   - **Code review:** high, 3 findings: 2 fixed, 1 rejected (see below)
+   - **Code review:** high, 3 findings: 2 fixed, 1 rejected
    ```
 
-If later commits change behavior, review them and update that line. CI can only
-check that the line is there, not that the review took place.
+If later commits change behavior, review them, post that review too and update the
+line. CI checks that a review was posted and that the line is there, not how good the
+review was.
+
+### Post the review
+
+Send one GitHub review of type "Comment", with a summary and one inline comment per
+finding. Post it even if there are no findings.
+
+**Summary**
+
+```markdown
+## Code review · high
+
+**Commit:** 25bc66d · **Findings:** 2 (1 blocking)
+
+| # | severity | file | finding |
+|---|---|---|---|
+| 1 | blocking | `src/tonematch/songs/io.py` | A repeated key silently loses its first value |
+| 2 | non-blocking | `src/tonematch/songs/lint.py` | A repeated parameter gives no warning |
+```
+
+Without findings, replace the table with "No important findings." and one line on
+what was reviewed.
+
+**Inline comment**, on the line of the finding. The first line follows
+[Conventional Comments](https://conventionalcomments.org/):
+
+```markdown
+**issue (blocking):** A repeated key silently loses its first value.
+
+**When it happens:** a block has `{"Gain": 40, "Gain": 60}`. The sheet is reported as valid.
+**Suggested fix:** reject repeated keys when reading the JSON.
+```
+
+| part | values |
+|---|---|
+| label | `issue` (a defect), `suggestion` (an improvement), `question` |
+| severity | `blocking` (must be resolved before the merge), `non-blocking` |
+
+**Outcome**, as a reply in the thread:
+
+```markdown
+**Fixed** in da0edd5.
+**Rejected:** the catalog already checks this when it loads.
+**Deferred** to #31.
+```
+
+If a finding is not on a line that the PR changes, GitHub does not accept an inline
+comment there. Leave it in the summary, with its outcome under the table.
 
 ## 7. Close
 
@@ -188,11 +242,11 @@ PR description.
 
 | if the PR changes | it needs |
 |---|---|
-| anything | a branch and a title in the format above |
+| anything | a branch and a title in the format above, and no links to Claude in the description |
 | `src/` | an `Issue:` line with its number |
 | `src/` | a file in `openspec/changes/` or `docs/fixes/`, or a `No spec:` line with the reason. That line also replaces the issue |
 | `src/tonematch/web/static/` | a `Design system:` line with the components or tokens used |
-| `src/`, `scripts/` or `.github/workflows/` | a `Code review:` line that starts with `high`, `xhigh` or `max` and gives the outcome |
+| `src/`, `scripts/` or `.github/workflows/` | a `Code review:` line that starts with `high`, `xhigh` or `max` and gives the outcome, and a posted review that starts with `## Code review · high` (or `xhigh`, `max`) |
 
 To try it locally:
 

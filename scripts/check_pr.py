@@ -1,7 +1,8 @@
 """Check that a pull request follows docs/workflow.md.
 
-Reads the files changed since a base commit, and the PR title, branch and
-description from environment variables. Exits with 1 and lists what is missing.
+Reads the files changed since a base commit, the PR title, branch and description
+from environment variables, and optionally a file with the reviews posted on the PR.
+Exits with 1 and lists what is missing.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 SOURCE = "src/"
 VIEWS = "src/tonematch/web/static/"
@@ -23,6 +25,11 @@ EMPTY = re.compile(
     r"\W*|(?:n/?a|none|no|tbd|to-?do|pending|wip)(?:\s*[,.;:(—].*|\s+-.*)?", re.IGNORECASE
 )
 REVIEW = re.compile(r"(?:high|xhigh|max)(?![\w-])\W*(\w.*)", re.IGNORECASE)
+
+# A posted review starts with this heading (docs/workflow.md, "Post the review").
+POSTED = re.compile(r"^## Code review · (?:high|xhigh|max)[ \t]*\r?$", re.MULTILINE)
+# PRs are public and must make sense without access to a private Claude page or session.
+PRIVATE_LINK = re.compile(r"\b(?:claude\.(?:ai|com|site)|claude\.new)\b", re.IGNORECASE)
 
 TYPES = ("feat", "fix", "docs", "refactor", "perf", "test", "ci", "chore")
 _TYPE = "|".join(TYPES)
@@ -43,6 +50,7 @@ class PullRequest:
     branch: str
     body: str
     files: tuple[str, ...]
+    reviews: str | None = None  # text of the reviews posted on GitHub; None: not known
 
     def touches(self, *prefixes: str) -> bool:
         """Tell whether any changed file is under one of the prefixes."""
@@ -80,6 +88,18 @@ def naming_problems(pr: PullRequest) -> list[str]:
     return found
 
 
+def link_problems(pr: PullRequest) -> list[str]:
+    """List the links that a PR cannot have. They apply to drafts too."""
+    if PRIVATE_LINK.search(pr.body):
+        return [
+            (
+                "The description links to Claude. Remove links to Claude, its sessions and its "
+                "artifacts, including the ones a tool adds at the end."
+            )
+        ]
+    return []
+
+
 def content_problems(pr: PullRequest) -> list[str]:
     """List the traceability and review rules that the PR breaks."""
     found = []
@@ -100,6 +120,11 @@ def content_problems(pr: PullRequest) -> list[str]:
             "Code changes without a review. Run /code-review high and add "
             '"Code review: high, <outcome>".'
         )
+    if pr.touches(*REVIEWED) and pr.reviews is not None and not POSTED.search(pr.reviews):
+        found.append(
+            'The code review is not posted on the PR. Post it as a review that starts with "## Code '
+            'review · high" (docs/workflow.md, step 6).'
+        )
     return found
 
 
@@ -115,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the check from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True, help="commit or branch the PR merges into")
+    parser.add_argument("--reviews", type=Path, help="file with the text of the posted reviews")
     args = parser.parse_args(argv)
 
     env = os.environ
@@ -123,8 +149,9 @@ def main(argv: list[str] | None = None) -> int:
         branch=env.get("PR_BRANCH", ""),
         body=env.get("PR_BODY", ""),
         files=changed_files(args.base),
+        reviews=args.reviews.read_text(encoding="utf-8") if args.reviews else None,
     )
-    found = naming_problems(pr)
+    found = naming_problems(pr) + link_problems(pr)
     if env.get("PR_DRAFT") != "true":
         found += content_problems(pr)
     for problem in found:
