@@ -158,6 +158,9 @@ merge, or `Part of #12` if more PRs follow.
    - **Code review:** high, 3 findings: 2 fixed, 1 rejected
    ```
 
+   Do it after posting the review: editing the description runs `PR rules` again, and
+   posting a review does not.
+
 If later commits change behavior, review them, post that review too and update the
 line. CI checks that a review was posted and that the line is there, not how good the
 review was.

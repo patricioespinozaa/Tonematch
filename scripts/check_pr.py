@@ -123,7 +123,8 @@ def content_problems(pr: PullRequest) -> list[str]:
     if pr.touches(*REVIEWED) and pr.reviews is not None and not POSTED.search(pr.reviews):
         found.append(
             'The code review is not posted on the PR. Post it as a review that starts with "## Code '
-            'review · high" (docs/workflow.md, step 6).'
+            'review · high" (docs/workflow.md, step 6). Then edit the description to run this '
+            "check again."
         )
     return found
 
