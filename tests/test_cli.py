@@ -126,6 +126,8 @@ def test_compare_with_a_song(song, tmp_path, capsys):
     report = json.loads((tmp_path / "informe.json").read_text(encoding="utf-8"))
     assert report["sources"]["reference"] == ["tema.mp3"]
     assert any("tema.mp3" in note for note in report["notes"])
+    assert main([*base, "--song", song, "--ref-start", "2"]) == 2
+    assert "--song-start" in capsys.readouterr().err
     assert main(base) == 2
     assert "una referencia o una canción" in capsys.readouterr().err
 

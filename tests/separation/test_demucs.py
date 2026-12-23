@@ -58,6 +58,20 @@ def test_missing_demucs_says_how_to_install_it(monkeypatch, tmp_path):
         demucs.separate_guitar(tmp_path / "tema.mp3")
 
 
+@pytest.mark.parametrize(
+    "error", [OSError("c10.dll"), ImportError("numpy ABI"), ModuleNotFoundError(name="torch")]
+)
+def test_broken_installation(monkeypatch, tmp_path, error):
+    class Broken(types.ModuleType):
+        def __getattr__(self, name):
+            raise error
+
+    monkeypatch.setitem(sys.modules, "demucs", types.ModuleType("demucs"))
+    monkeypatch.setitem(sys.modules, "demucs.api", Broken("demucs.api"))
+    with pytest.raises(SeparationError, match="no se puede cargar"):
+        demucs.separate_guitar(tmp_path / "tema.mp3")
+
+
 def test_model_that_cannot_be_downloaded(api, monkeypatch, tmp_path):
     def offline(**options):
         raise OSError("no network")
@@ -69,7 +83,11 @@ def test_model_that_cannot_be_downloaded(api, monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     ("error", "message"),
-    [(None, "no se pudo leer la canción"), (RuntimeError, "falló la separación")],
+    [
+        (None, "no se pudo leer la canción"),
+        (RuntimeError, "falló la separación"),
+        (IndexError, "falló"),
+    ],
 )
 def test_song_that_cannot_be_separated(api, monkeypatch, tmp_path, error, message):
     def fail(self, path):

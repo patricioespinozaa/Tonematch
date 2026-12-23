@@ -8,7 +8,7 @@ from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
 from tonematch.report import REPORT_VERSION, to_dict, to_markdown
 from tonematch.separation import demucs
-from tonematch.separation.stem import Stem
+from tonematch.separation.stem import SeparationError, Stem
 from tonematch.service import (
     LearnInput,
     Segment,
@@ -136,7 +136,7 @@ def test_song_and_reference_are_combined(tmp_path, fake_demucs, mine, song):
 def test_another_range_does_not_run_the_model_again(tmp_path, fake_demucs, mine, song):
     for segment in (Segment(0, 8), Segment(2, 10)):
         run_comparison(
-            mine, [], song_paths=[song], reference_segment=segment, cache_dir=tmp_path / "cache"
+            mine, [], song_paths=[song], song_segment=segment, cache_dir=tmp_path / "cache"
         )
     assert len(fake_demucs) == 1
 
@@ -145,11 +145,35 @@ def test_errors_name_the_song_and_come_before_separating(tmp_path, fake_demucs, 
     cache_dir = tmp_path / "cache"
     with pytest.raises(AudioLoadError):
         run_comparison(tmp_path / "nada.wav", [], song_paths=[song], cache_dir=cache_dir)
+    with pytest.raises(SeparationError, match="No existe el archivo: .*otra.mp3"):
+        run_comparison(mine, [], song_paths=[song, tmp_path / "otra.mp3"], cache_dir=cache_dir)
     assert fake_demucs == []
     with pytest.raises(AudioLoadError, match=r"^tema\.mp3: "):
         run_comparison(
-            mine, [], song_paths=[song], reference_segment=Segment(60, 90), cache_dir=cache_dir
+            mine, [], song_paths=[song], song_segment=Segment(60, 90), cache_dir=cache_dir
         )
+
+
+def test_each_range_applies_to_its_own_kind_of_reference(tmp_path, fake_demucs, mine, song):
+    result = run_comparison(
+        mine,
+        [mine],
+        song_paths=[song],
+        reference_segment=Segment(0, 5),
+        song_segment=Segment(2, 10),
+        cache_dir=tmp_path / "cache",
+    )
+    assert [round(r.duration_s) for r in result.references] == [5, 8]
+
+
+def test_range_without_guitar_is_an_error(tmp_path, monkeypatch, mine, song):
+    def residue(path):
+        noise = np.random.default_rng(0).normal(0, 1e-4, (SR * 5, 2))
+        return Stem(noise.astype(np.float32), SR)
+
+    monkeypatch.setattr(demucs, "separate_guitar", residue)
+    with pytest.raises(SeparationError, match="tema.mp3: casi no hay guitarra"):
+        run_comparison(mine, [], song_paths=[song], cache_dir=tmp_path / "cache")
 
 
 def test_export_guitar_rejects_bad_outputs_before_separating(tmp_path, fake_demucs, mine):

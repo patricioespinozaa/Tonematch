@@ -60,6 +60,14 @@ def test_failed_write_leaves_no_entry(song, tmp_path, monkeypatch):
     assert cache.get_or_separate(song, "m", model, folder).is_file()
 
 
+def test_damaged_entry_is_separated_again(song, tmp_path):
+    model, folder = FakeModel(), tmp_path / "cache"
+    entry = cache.get_or_separate(song, "m", model, folder)
+    entry.write_bytes(b"")
+    assert cache.get_or_separate(song, "m", model, folder) == entry
+    assert model.calls == 2 and sf.info(entry).frames == 2 * SR
+
+
 def test_peaks_over_full_scale_are_lowered_not_clipped(song, tmp_path):
     entry = cache.get_or_separate(song, "m", FakeModel(gain=4.0), tmp_path / "cache")
     samples, _ = sf.read(entry)

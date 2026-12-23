@@ -42,6 +42,26 @@ def entry_path(song: Path, model: str, folder: Path) -> Path:
     return folder / f"{digest.hexdigest()}-{model}.flac"
 
 
+def check_song(song: Path) -> None:
+    """Raise `SeparationError` if `song` does not exist or cannot be opened."""
+    if not song.is_file():
+        raise SeparationError(f"No existe el archivo: {song}")
+    try:
+        song.open("rb").close()
+    except OSError as exc:
+        raise SeparationError(f"{song.name}: no se pudo leer la canción ({exc}).") from exc
+
+
+def _is_usable(entry: Path) -> bool:
+    """Tell whether `entry` exists and opens as audio. A damaged one is separated again."""
+    import soundfile as sf
+
+    try:
+        return entry.is_file() and sf.info(entry).frames > 0
+    except (OSError, RuntimeError):
+        return False
+
+
 def get_or_separate(
     song: Path, model: str, separate: Callable[[Path], Stem], folder: Path | None = None
 ) -> Path:
@@ -49,13 +69,12 @@ def get_or_separate(
 
     Raises `SeparationError` if the song cannot be read or the guitar cannot be stored.
     """
-    if not song.is_file():
-        raise SeparationError(f"No existe el archivo: {song}")
+    check_song(song)
     try:
         entry = entry_path(song, model, folder or DEFAULT_DIR)
     except OSError as exc:
         raise SeparationError(f"{song.name}: no se pudo leer la canción ({exc}).") from exc
-    if entry.is_file():
+    if _is_usable(entry):
         return entry
 
     stem = separate(song)

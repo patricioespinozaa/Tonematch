@@ -21,6 +21,7 @@ INSTALL_HINT = (
     "Para separar canciones hace falta Demucs 4.1 o posterior. "
     'Instálalo con: pip install -e ".[separate]"'
 )
+LOAD_ERROR = "Demucs está instalado, pero no se puede cargar. Revisa la instalación de PyTorch"
 
 
 def separate_guitar(path: Path) -> Stem:
@@ -31,8 +32,12 @@ def separate_guitar(path: Path) -> Stem:
     """
     try:
         from demucs.api import LoadAudioError, Separator
-    except ImportError as exc:
-        raise SeparationError(INSTALL_HINT) from exc
+    except ModuleNotFoundError as exc:
+        if exc.name in ("demucs", "demucs.api"):  # demucs.api is missing before 4.1
+            raise SeparationError(INSTALL_HINT) from exc
+        raise SeparationError(f"{LOAD_ERROR} ({exc}).") from exc
+    except (ImportError, OSError, RuntimeError) as exc:  # e.g. a native library of PyTorch
+        raise SeparationError(f"{LOAD_ERROR} ({exc}).") from exc
 
     try:
         separator = Separator(model=MODEL, shifts=SHIFTS, progress=True)
@@ -47,6 +52,8 @@ def separate_guitar(path: Path) -> Stem:
         _, stems = separator.separate_audio_file(path)
     except LoadAudioError as exc:
         raise SeparationError(f"{path.name}: no se pudo leer la canción ({exc}).") from exc
-    except (RuntimeError, MemoryError) as exc:  # PyTorch reports a full memory as RuntimeError
+    # Not only a full memory: Demucs lets errors of its readers escape, such as the
+    # IndexError of a video without sound.
+    except Exception as exc:
         raise SeparationError(f"{path.name}: falló la separación ({exc}).") from exc
     return Stem(np.asarray(stems[SOURCE].cpu(), dtype=np.float32).T, separator.samplerate)

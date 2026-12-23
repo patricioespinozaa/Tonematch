@@ -33,7 +33,7 @@ R-02. `tonematch separate` MUST refuse an output path that is the song itself.
 
 ### Requirement: Use a full song as a reference
 
-R-03. `tonematch compare --song <song>...` MUST separate each song and use its guitar as a reference. `--song` and `--reference` can be combined, and at least one of them is required.
+R-03. `tonematch compare --song <song>...` MUST separate each song and use its guitar as a reference. `--song` and `--reference` can be combined, and at least one of them is required. `--song-start` and `--song-end` MUST apply only to the songs, and `--ref-start` and `--ref-end` only to the references.
 
 #### Scenario: Only a song
 
@@ -63,7 +63,7 @@ R-05. The separated guitar MUST be cached by the content of the song and the mod
 #### Scenario: Second run
 
 - **GIVEN** that I already separated `tema.mp3`
-- **WHEN** I compare with `--song tema.mp3` and another `--ref-start`
+- **WHEN** I compare with `--song tema.mp3` and another `--song-start`
 - **THEN** the model does not run
 
 #### Scenario: The content changes
@@ -81,6 +81,21 @@ R-06. A separation that fails or is interrupted MUST NOT leave an entry that a l
 - **WHEN** saving the guitar fails halfway
 - **THEN** the cache has no entry for that song and no temporary files
 
+#### Scenario: Damaged entry
+
+- **GIVEN** a cached guitar that no longer opens
+- **WHEN** I use that song again
+- **THEN** it is separated again
+
+### Requirement: No suggestions from a range without guitar
+
+R-09. If the separated guitar of the chosen range is below -60 dBFS, `tonematch compare` MUST stop with an error that names the song, instead of suggesting changes from the leftovers of other instruments.
+
+#### Scenario: Drum intro
+
+- **WHEN** I compare with a range of the song where the guitar does not play
+- **THEN** it exits with code 2 and says "casi no hay guitarra en ese tramo"
+
 ### Requirement: Clear errors when separation is not possible
 
 R-07. If Demucs is not installed, the model cannot be loaded or the song cannot be read, the command MUST exit with code 2 and a message in Spanish that says what to do. No traceback is shown.
@@ -95,6 +110,11 @@ R-07. If Demucs is not installed, the model cannot be loaded or the song cannot 
 - **GIVEN** a recording of mine that cannot be read
 - **WHEN** I compare it with `--song tema.mp3`
 - **THEN** the error appears without running the model
+
+#### Scenario: One of the songs does not exist
+
+- **WHEN** I compare with `--song tema.mp3 nada.mp3` and `nada.mp3` does not exist
+- **THEN** the error appears without running the model on `tema.mp3`
 
 ### Requirement: Separation stays optional
 

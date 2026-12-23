@@ -39,6 +39,10 @@ def cmd_separate(args: argparse.Namespace) -> int:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
+    if not args.reference and (args.ref_start is not None or args.ref_end is not None):
+        raise ValueError(
+            "--ref-start y --ref-end son para --reference. Con --song usa --song-start y --song-end."
+        )
     if args.song:
         print("Separando la guitarra. La primera vez tarda varios minutos…", file=sys.stderr)
     result = run_comparison(
@@ -49,6 +53,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
         calibration=_calibration(args),
         patch=args.patch,
         song_paths=args.song,
+        song_segment=Segment(args.song_start, args.song_end),
     )
     sources = {"mine": args.mine, "reference": args.reference + args.song}
     print(to_markdown(result, sources))
@@ -179,8 +184,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     c.add_argument("--start", type=float, help="inicio en tu grabación (s)")
     c.add_argument("--end", type=float, help="fin en tu grabación (s)")
-    c.add_argument("--ref-start", type=float, help="inicio en las referencias y canciones (s)")
-    c.add_argument("--ref-end", type=float, help="fin en las referencias y canciones (s)")
+    c.add_argument("--ref-start", type=float, help="inicio en las referencias (s)")
+    c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
+    c.add_argument("--song-start", type=float, help="inicio en las canciones (s)")
+    c.add_argument("--song-end", type=float, help="fin en las canciones (s)")
     c.add_argument(
         "--patch",
         help='bloques de tu patch en orden, p. ej. "NYC Muff: Sustain=70, Tone=58 > ZNR"',

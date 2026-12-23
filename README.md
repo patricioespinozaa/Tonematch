@@ -89,7 +89,7 @@ brings PyTorch:
 
 ```bash
 pip install -e ".[separate]"
-tonematch compare --mine my_take.wav --song song.mp3 --ref-start 61 --ref-end 89
+tonematch compare --mine my_take.wav --song song.mp3 --song-start 61 --song-end 89
 ```
 
 To listen to the guitar first, or to upload it to the web interface as a reference:

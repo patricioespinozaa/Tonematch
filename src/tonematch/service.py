@@ -17,6 +17,7 @@ from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
 from tonematch.separation import cache, demucs
+from tonematch.separation.stem import SeparationError
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,8 @@ class Segment:
     end_s: float | None = None
 
 
+# Below this level, the separated guitar of a range is only what the model left behind.
+MIN_GUITAR_DBFS = -60.0
 EXPORT_SUFFIXES = {".wav", ".flac"}
 FULL_SEGMENT = Segment()  # no trimming: the whole file
 
@@ -89,11 +92,18 @@ def export_guitar(song: str | Path, out: str | Path, cache_dir: Path | None = No
 
 
 def _profile_song(path: str | Path, segment: Segment, cache_dir: Path | None) -> ToneProfile:
-    guitar = separate_song(path, cache_dir)
+    guitar, name = separate_song(path, cache_dir), Path(path).name
     try:
-        return profile_file(guitar, segment)
-    except (AudioLoadError, AnalysisError) as exc:  # name the song, not the cached file
-        raise type(exc)(str(exc).replace(guitar.name, Path(path).name)) from exc
+        audio = load_audio(guitar, start_s=segment.start_s, end_s=segment.end_s)
+    except AudioLoadError as exc:  # name the song, not the cached file
+        raise AudioLoadError(str(exc).replace(guitar.name, name, 1)) from exc
+    rms = float(np.sqrt(np.mean(np.square(audio.samples, dtype=np.float64))))
+    if rms < 10 ** (MIN_GUITAR_DBFS / 20):
+        raise SeparationError(f"{name}: casi no hay guitarra en ese tramo. Elige otro.")
+    try:
+        return analyze(audio.samples, audio.sample_rate)
+    except AnalysisError as exc:
+        raise AnalysisError(f"{name}: {exc}") from exc
 
 
 def _separation_note(song_paths: Sequence[str | Path]) -> str:
@@ -154,12 +164,14 @@ def run_comparison(
     learn: LearnInput | None = None,
     patch: str | None = None,
     song_paths: Sequence[str | Path] = (),
+    song_segment: Segment = FULL_SEGMENT,
     cache_dir: Path | None = None,
 ) -> ComparisonResult:
     """Analyze your recording and the references, compare them and generate suggestions.
 
     `song_paths` are full songs: their guitar is separated and used as one more reference,
-    after `reference_paths` and with the same segment. They can raise `SeparationError`.
+    after `reference_paths`. `song_segment` applies only to them, because a song and a cover
+    do not share a timeline. They can raise `SeparationError`.
 
     `patch` is the patch text (see `catalog/patch.py`). Raises `PatchError` if it cannot be
     understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
@@ -167,10 +179,12 @@ def run_comparison(
     if not reference_paths and not song_paths:
         raise ValueError("Se necesita al menos una referencia o una canción.")
     blocks = read_patch(patch)  # before the analysis: a typo fails right away
+    for path in song_paths:
+        cache.check_song(Path(path))
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
     # Separating takes minutes, so it goes after everything that can fail quickly.
-    refs += [_profile_song(p, reference_segment, cache_dir) for p in song_paths]
+    refs += [_profile_song(p, song_segment, cache_dir) for p in song_paths]
     result = _finish(mine, refs, calibration, learn, blocks)
     if song_paths:
         result.recommendation.notes.append(_separation_note(song_paths))

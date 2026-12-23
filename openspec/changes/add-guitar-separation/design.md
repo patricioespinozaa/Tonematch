@@ -37,7 +37,8 @@ cli.py separate / compare --song ──▶ service.separate_song()
 | `service.separate_song(path, cache_dir=None)` | path | path of the cached guitar | `SeparationError` |
 | `service.run_comparison(..., song_paths=())` | paths | `ComparisonResult` | the same, plus `SeparationError` |
 
-- `--ref-start` and `--ref-end` apply to songs too. The whole song is separated, so changing the
+- `--song-start` and `--song-end` choose the range of the songs; `--ref-start` and `--ref-end`
+  apply only to `--reference`, because a song and a cover do not share a timeline. The whole song is separated, so changing the
   range reuses the cache.
 - **Cache:** `~/.tonematch/separated/<sha256 of the song>-<model>.flac`, stereo, 24 bits. It is
   written to a temporary file and renamed. It has no size limit; the README says how to empty it.
