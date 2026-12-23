@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0013](../../../docs/features/F0013-comparar-desde-ficha.md).
+Feature record: [F0013](../../../../docs/features/F0013-comparar-desde-ficha.md).
 
 ## Why
 

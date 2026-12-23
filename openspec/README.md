@@ -23,4 +23,3 @@ The tool is not a project dependency: run it with
 | change | feature |
 |---|---|
 | [`add-tab-practice`](changes/add-tab-practice/proposal.md) | [F0012](../docs/features/F0012-practicador-de-tablaturas.md) |
-| [`compare-from-song-sheet`](changes/compare-from-song-sheet/proposal.md) | [F0013](../docs/features/F0013-comparar-desde-ficha.md) |
