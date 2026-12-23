@@ -1,8 +1,8 @@
-"""Cadena de "amplificador" y efectos sintéticos con parámetros conocidos.
+"""Synthetic "amplifier" chain and effects with known parameters.
 
-Los filtros del tone stack son biquads RBJ (Audio EQ Cookbook), distintos de las
-formas que usa el ajuste de `recommend/eq_model.py`: así la evaluación mide
-también el error de modelo, como pasará con un amplificador real.
+The tone stack filters are RBJ biquads (Audio EQ Cookbook), different from the shapes used
+by the fit in `recommend/eq_model.py`: that way the evaluation also measures the model
+error, as will happen with a real amplifier.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ def compressor(
     release_ms: float = 120.0,
     sr: int = SR,
 ):
-    """Compresor feed-forward con detector RMS de un polo (constante = attack)."""
+    """Feed-forward compressor with a one-pole RMS detector (constant = attack)."""
     x = np.asarray(y, dtype=np.float64)
     a = np.exp(-1 / (attack_ms * 1e-3 * sr))
     env = np.sqrt(np.maximum(lfilter([1 - a], [1, -a], x**2), 0))
@@ -107,7 +107,7 @@ def reverb(y, rt60: float, mix: float = 0.35, sr: int = SR, seed: int = 7):
     n = int(rt60 * sr)
     t = np.arange(n) / sr
     ir = rng.normal(0, 1, n) * 10 ** (-3 * t / rt60)
-    # Cola espectralmente neutra: el caso de evaluación mide solo la reverb, no un cambio de EQ.
+    # Spectrally neutral tail: the evaluation case measures only the reverb, not an EQ change.
     ir /= np.sqrt((ir**2).sum())
     wet = fftconvolve(y, ir)[: len(y)]
     wet *= np.sqrt((y**2).mean() / max((wet**2).mean(), 1e-20))
@@ -135,7 +135,7 @@ def chorus(
 
 @dataclass(frozen=True)
 class Amp:
-    """Patch sintético: drive -> tone stack -> compresor -> "caja" -> efectos."""
+    """Synthetic patch: drive -> tone stack -> compressor -> "cabinet" -> effects."""
 
     drive_db: float = 0.0
     bass_db: float = 0.0
@@ -157,7 +157,7 @@ class Amp:
         x = eq(x, "highshelf", 5000, self.presence_db, 0.7, sr)
         if self.comp:
             x = compressor(x, sr=sr)
-        x = eq(x, "lowpass", 6500, q=0.6, sr=sr)  # caja 1x12 aproximada
+        x = eq(x, "lowpass", 6500, q=0.6, sr=sr)  # approximate 1x12 cabinet
         if self.chorus_hz:
             x = chorus(x, self.chorus_hz, sr=sr)
         if self.tremolo_hz:

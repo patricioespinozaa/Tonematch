@@ -1,3 +1,3 @@
-"""tonematch: compara tu tono de guitarra con una referencia y sugiere ajustes."""
+"""tonematch: compares your guitar tone with a reference and suggests settings."""
 
 __version__ = "0.3.0"

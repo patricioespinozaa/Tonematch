@@ -1,9 +1,9 @@
-"""Ejecuta los casos de evaluación y resume aciertos, falsos positivos y errores.
+"""Runs the evaluation cases and summarizes hits, false positives and errors.
 
-Uso: `tonematch evaluate` (o `python -m tonematch.evaluation.run`).
-Un "analizador" es cualquier función (mine, refs, sr) -> lista de sugerencias
-como dicts con `control_id`, `action`, `knob_delta` y `value` (opcional): así
-se pueden comparar versiones distintas del algoritmo con los mismos casos.
+Usage: `tonematch evaluate` (or `python -m tonematch.evaluation.run`).
+An "analyzer" is any function (mine, refs, sr) -> list of suggestions as dicts with
+`control_id`, `action`, `knob_delta` and `value` (optional): that way different versions of
+the algorithm can be compared with the same cases.
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ def evaluate(analyzer: Analyzer, cases: list[Case] = CASES) -> list[CaseResult]:
 
 
 def summary(results: list[CaseResult]) -> dict:
-    """Resumen. Los casos marcados como limitación conocida se informan aparte."""
+    """Summary. Cases marked as a known limitation are reported separately."""
     scored = [r for r in results if not r.known_limit]
     eq_err = [r.eq_error_points for r in scored if r.eq_error_points is not None]
     return {

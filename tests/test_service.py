@@ -25,8 +25,8 @@ def test_run_comparison_with_files_and_segment(tmp_path):
     assert "Middle" in to_markdown(result, {"mine": "mia.wav", "reference": ["ref.wav"]})
     import json
 
-    json.dumps(report, allow_nan=False)  # JSON estricto: el navegador no acepta Infinity/NaN
-    assert report["eq_fit"]["stderr_points"]["bass"] is None  # perilla no seleccionada
+    json.dumps(report, allow_nan=False)  # strict JSON: the browser rejects Infinity/NaN
+    assert report["eq_fit"]["stderr_points"]["bass"] is None  # unselected knob
 
 
 def test_run_comparison_requires_reference(tmp_path):
@@ -40,7 +40,7 @@ def test_learning_updates_calibration_only_for_eq_moves():
     before = compare_arrays(
         Amp(drive_db=6)(performance("riff", seed=1, seconds=12)), [ref], SR, calibration=cal
     )
-    # Subí Treble 30 puntos y en mi equipo eso son 7,5 dB (2,5 dB por 10 puntos).
+    # I raised Treble 30 points and on my gear that is 7.5 dB (2.5 dB per 10 points).
     after_audio = Amp(drive_db=6, treble_db=7.5)(performance("riff", seed=2, seconds=12))
     learn = LearnInput(before.mine.curve_db, {"treble": 30})
     after = compare_arrays(after_audio, [ref], SR, calibration=cal, learn=learn)

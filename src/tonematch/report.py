@@ -1,4 +1,4 @@
-"""Informe de comparación en Markdown (para leer) y JSON (para la web, otras herramientas o un LLM)."""
+"""Comparison report in Markdown (to read) and JSON (for the web, other tools or an LLM)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from tonematch.analysis.spectrum import CENTERS_HZ
 from tonematch.service import ComparisonResult
 
 # 0.2: `summary`. 0.3 (F0009): `curve`, `eq_fit`, `character`, `effects`, `calibration`,
-# `warnings`, `notes`; sugerencias con `control_id`, `category`, `value`, `confidence`.
-# 0.4 (F0002): `device` en la raíz y en cada sugerencia; `value_db`.
+# `warnings`, `notes`; suggestions with `control_id`, `category`, `value`, `confidence`.
+# 0.4 (F0002): `device` at the root and in each suggestion; `value_db`.
 REPORT_VERSION = "0.4"
 BAND_THRESHOLD_DB = 2.0
 
@@ -23,7 +23,7 @@ def _band_thresholds(result: ComparisonResult) -> dict[str, float]:
 
 
 def _reference_summary(result: ComparisonResult) -> dict:
-    """Perfil de referencia combinado (mediana de las referencias) para la interfaz."""
+    """Combined reference profile (median of the references) for the interface."""
     refs = [r.to_dict() for r in result.references]
     if len(refs) == 1:
         return refs[0]
@@ -70,7 +70,7 @@ def summarize(result: ComparisonResult) -> dict:
 
 
 def _finite(obj):
-    """JSON estricto: NaN/±inf (p. ej. el error típico de una perilla no seleccionada) pasan a null."""
+    """Strict JSON: NaN/±inf (e.g. the standard error of an unselected knob) become null."""
     if isinstance(obj, float):
         return obj if np.isfinite(obj) else None
     if isinstance(obj, dict):

@@ -1,4 +1,4 @@
-"""Lectura y validación del catálogo de un pedal (F0002). No decide qué sugerir."""
+"""Reading and validation of a pedal's catalog (F0002). It does not decide what to suggest."""
 
 from __future__ import annotations
 
@@ -27,15 +27,15 @@ CONTROL_IDS = {
 
 
 class CatalogError(ValueError):
-    """El JSON del catálogo no tiene la forma esperada."""
+    """The catalog JSON does not have the expected shape."""
 
 
 class UnknownName(ValueError):
-    """Bloque, categoría o parámetro que no está en el catálogo."""
+    """Block, category or parameter that is not in the catalog."""
 
 
 def similar(name: str, options: list[str]) -> str:
-    """Texto "¿Quisiste decir X?" si hay un nombre parecido; si no, vacío."""
+    """Text "¿Quisiste decir X?" (did you mean X?) if there is a similar name; otherwise empty."""
     by_key = {o.casefold(): o for o in options}
     close = difflib.get_close_matches(name.casefold(), list(by_key), n=1, cutoff=0.6)
     return f" ¿Quisiste decir {by_key[close[0]]}?" if close else ""
@@ -43,14 +43,14 @@ def similar(name: str, options: list[str]) -> str:
 
 @dataclass(frozen=True)
 class Param:
-    id: str  # nombre en el pedal
-    label: str | None = None  # nombre visto en ToneLib Zoom
+    id: str  # name on the pedal
+    label: str | None = None  # name seen in ToneLib Zoom
     range: tuple[float, float] | None = None
     options: tuple[str, ...] = ()
-    special: tuple[str, ...] = ()  # valores fuera del rango numérico, p. ej. OFF
+    special: tuple[str, ...] = ()  # values outside the numeric range, e.g. OFF
     exclude: tuple[float, ...] = ()
     unit: str | None = None
-    raw: str | None = None  # rango que no es un número simple, tal como lo publica Zoom
+    raw: str | None = None  # range that is not a simple number, as Zoom publishes it
     unconfirmed: str | None = None
 
     @property
@@ -75,10 +75,10 @@ class Param:
 
 @dataclass(frozen=True)
 class Control:
-    """Parámetro que cumple el papel de un control genérico (Gain, Bass, delay_time…)."""
+    """Parameter that plays the role of a generic control (Gain, Bass, delay_time…)."""
 
     param: str
-    invert: bool = False  # subir el parámetro baja el control (p. ej. MdCut)
+    invert: bool = False  # raising the parameter lowers the control (e.g. MdCut)
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ class Effect:
     params: tuple[Param, ...]
     controls: dict[str, Control] = field(default_factory=dict)
     eq_bands_hz: dict[str, float] = field(default_factory=dict)
-    guitar_lab: bool | None = None  # True: hay que instalarlo; None: sin confirmar
+    guitar_lab: bool | None = None  # True: it must be installed; None: unconfirmed
     unconfirmed: str | None = None
 
     def param(self, param_id: str) -> Param:
@@ -172,7 +172,7 @@ def _effect(raw: dict, category: str, where: str) -> Effect:
         raise CatalogError(f"{where}: hay parámetros repetidos.")
     controls = {k: Control(**v) for k, v in raw.get("controls", {}).items()}
     for key, control in controls.items():
-        # La profundidad de un chorus puede ser un selector (CloneCho); el resto se mueve en puntos.
+        # The depth of a chorus can be a selector (CloneCho); the rest move in points.
         valid = {p.id for p in params} if key == "chorus_depth" else numeric
         if key not in CONTROL_IDS or control.param not in valid:
             raise CatalogError(f"{where}.controls.{key}: control o parámetro inválido.")

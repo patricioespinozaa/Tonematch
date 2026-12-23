@@ -1,10 +1,10 @@
-"""Medidas armónicas para estimar saturación (funciona con notas sueltas).
+"""Harmonic measurements to estimate saturation (works with single notes).
 
-- Riqueza armónica: nivel de los armónicos 4–12 respecto de los 1–2. La
-  distorsión la sube mucho; la ecualización también un poco, por eso el motor
-  descuenta la parte que explica el ajuste de EQ (`expected_richness_change`).
-- Inarmonicidad: energía entre armónicos respecto de la armónica. Sube con la
-  intermodulación de la distorsión (sobre todo en acordes) y con el ruido.
+- Harmonic richness: level of harmonics 4–12 relative to 1–2. Distortion raises it a lot;
+  EQ also does a little, so the engine subtracts the part explained by the EQ fit
+  (`expected_richness_change`).
+- Inharmonicity: energy between harmonics relative to the harmonic energy. It rises with
+  the intermodulation of distortion (especially in chords) and with noise.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ HIGH_HARMONICS = tuple(range(4, 13))
 def harmonic_measures(
     power: np.ndarray, freqs: np.ndarray, f0: np.ndarray
 ) -> tuple[float | None, float | None, int]:
-    """Mediana de (riqueza dB, inarmonicidad dB) sobre tramas con altura, y cuántas hubo."""
+    """Median of (richness dB, inharmonicity dB) over frames with pitch, and how many there were."""
     df = freqs[1] - freqs[0]
     richness, inharmonic = [], []
     for spec, f in zip(power, f0):

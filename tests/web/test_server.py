@@ -1,4 +1,4 @@
-"""Tests de integración del servidor local (F0007): servidor real en un puerto libre."""
+"""Integration tests of the local server (F0007): real server on a free port."""
 
 import json
 import threading

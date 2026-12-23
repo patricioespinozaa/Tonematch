@@ -1,4 +1,4 @@
-"""Altura (f0) por trama con YIN (de Cheveigné y Kawahara, 2002), vectorizado con FFT."""
+"""Pitch (f0) per frame with YIN (de Cheveigné and Kawahara, 2002), vectorized with FFT."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ INTEGRATION = 2048
 
 
 def yin(frames: np.ndarray, sample_rate: int) -> tuple[np.ndarray, np.ndarray]:
-    """f0 en Hz (NaN si no hay altura clara) y calidad (1 − CMND mínimo) por trama."""
+    """f0 in Hz (NaN if there is no clear pitch) and quality (1 − minimum CMND) per frame."""
     tau_max = int(sample_rate / FMIN)
     tau_min = int(sample_rate / FMAX)
     w = INTEGRATION
@@ -48,7 +48,7 @@ def yin(frames: np.ndarray, sample_rate: int) -> tuple[np.ndarray, np.ndarray]:
         if row[t] > VOICED_MAX_CMND:
             continue
         tau = t + tau_min
-        if 1 <= tau < tau_max:  # interpolación parabólica
+        if 1 <= tau < tau_max:  # parabolic interpolation
             a, b, c = cmnd[i, tau - 1], cmnd[i, tau], cmnd[i, tau + 1]
             den = a - 2 * b + c
             tau = tau + (0.5 * (a - c) / den if abs(den) > 1e-12 else 0.0)

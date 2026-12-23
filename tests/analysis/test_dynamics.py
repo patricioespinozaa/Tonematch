@@ -18,10 +18,10 @@ def test_dry_staccato_is_recognized_as_dry():
 @pytest.mark.parametrize(
     ("late_notes", "dry_gaps", "expected"),
     [
-        (3, 31, 0.0),  # pocas colas sueltas en una toma seca
-        (4, 4, 0.0),  # empate: no hay evidencia de reverb
-        (12, 1, 2.0),  # casi todas las notas dejan cola
-        (3, 2, 2.0),  # muy pocos silencios secos para afirmar que es seca
+        (3, 31, 0.0),  # a few stray tails in a dry take
+        (4, 4, 0.0),  # tie: there is no evidence of reverb
+        (12, 1, 2.0),  # almost every note leaves a tail
+        (3, 2, 2.0),  # too few dry gaps to state that it is dry
     ],
 )
 def test_reverb_needs_more_tails_than_dry_gaps(late_notes, dry_gaps, expected):

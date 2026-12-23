@@ -1,6 +1,6 @@
-"""La evaluación con respuesta conocida debe pasar entera (es la red de seguridad del algoritmo).
+"""The known-answer evaluation must pass in full (it is the algorithm's safety net).
 
-Tarda ~40 s. Para saltarla mientras se itera: `pytest -m "not slow"`.
+It takes ~40 s. To skip it while iterating: `pytest -m "not slow"`.
 """
 
 import pytest

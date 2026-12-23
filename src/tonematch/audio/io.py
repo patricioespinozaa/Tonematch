@@ -1,4 +1,4 @@
-"""Carga de audio: lee un archivo, lo pasa a mono y lo remuestrea a una frecuencia común."""
+"""Audio loading: reads a file, converts it to mono and resamples it to a common rate."""
 
 from __future__ import annotations
 
@@ -13,12 +13,12 @@ DEFAULT_SAMPLE_RATE = 44_100
 
 
 class AudioLoadError(Exception):
-    """El archivo no se pudo leer o no contiene audio utilizable."""
+    """The file could not be read or does not contain usable audio."""
 
 
 @dataclass(frozen=True)
 class Audio:
-    samples: np.ndarray  # mono, float32 en [-1, 1]
+    samples: np.ndarray  # mono, float32 in [-1, 1]
     sample_rate: int
     source: str
 
@@ -28,13 +28,13 @@ class Audio:
 
 
 def _read(path: Path) -> tuple[np.ndarray, int]:
-    """Lee con soundfile (WAV, FLAC, OGG, MP3 con libsndfile >= 1.1).
+    """Read with soundfile (WAV, FLAC, OGG, MP3 with libsndfile >= 1.1).
 
-    Si soundfile no está instalado, cae a scipy, que solo lee WAV.
+    If soundfile is not installed, fall back to scipy, which only reads WAV.
     """
     try:
         import soundfile as sf
-    except ImportError:  # pragma: no cover - depende del entorno
+    except ImportError:  # pragma: no cover - depends on the environment
         if path.suffix.lower() != ".wav":
             raise AudioLoadError(
                 f"{path.name}: sin 'soundfile' instalado solo se admite WAV."
@@ -49,7 +49,7 @@ def _read(path: Path) -> tuple[np.ndarray, int]:
 
     try:
         data, sr = sf.read(path, dtype="float32", always_2d=False)
-    except Exception as exc:  # soundfile lanza distintos tipos según el formato
+    except Exception as exc:  # soundfile raises different types depending on the format
         raise AudioLoadError(f"{path.name}: no se pudo leer ({exc}).") from exc
     return data, int(sr)
 
@@ -61,7 +61,7 @@ def load_audio(
     start_s: float | None = None,
     end_s: float | None = None,
 ) -> Audio:
-    """Carga `path` como mono a `sample_rate`, recortando opcionalmente [start_s, end_s)."""
+    """Load `path` as mono at `sample_rate`, optionally trimming to [start_s, end_s)."""
     path = Path(path)
     if not path.is_file():
         raise AudioLoadError(f"No existe el archivo: {path}")

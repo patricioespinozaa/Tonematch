@@ -1,7 +1,7 @@
-"""Casos de evaluación con respuesta conocida.
+"""Evaluation cases with known answers.
 
-Cada caso fabrica "mi toma" y una o más referencias con la misma guitarra
-sintética y patches conocidos, y declara qué debería sugerirse y qué no.
+Each case builds "my take" and one or more references with the same synthetic guitar and
+known patches, and declares what should be suggested and what should not.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ from tonematch.evaluation.synth import performance
 
 EQ_CONTROLS = {"bass", "middle", "treble", "presence"}
 ALL_CONTROLS = EQ_CONTROLS | {"gain", "compressor", "graphic_eq", "reverb", "delay", "modulation"}
-DB_PER_10_POINTS = 1.5  # misma convención que la calibración por defecto
-TAKE_SECONDS = 12.0  # fragmento corto pero realista (se recomiendan 20-60 s)
+DB_PER_10_POINTS = 1.5  # same convention as the default calibration
+TAKE_SECONDS = 12.0  # short but realistic passage (20-60 s are recommended)
 
 
 @dataclass(frozen=True)
@@ -27,12 +27,14 @@ class Case:
     refs: tuple[Amp, ...]
     pattern: str = "riff"
     ref_transpose: int = 0
-    expect: dict[str, str] = field(default_factory=dict)  # control_id -> "subir"/"bajar"
-    allow: frozenset[str] = frozenset()  # extras tolerados
-    eq_truth_db: dict[str, float] = field(default_factory=dict)  # para medir error en puntos
-    effect_truth: dict[str, float] = field(default_factory=dict)  # p. ej. {"delay_ms": 375}
-    seconds: float | None = None  # duración de la toma (None = TAKE_SECONDS)
-    known_limit: str | None = None  # limitación documentada: no cuenta como fallo
+    expect: dict[str, str] = field(
+        default_factory=dict
+    )  # control_id -> "subir"/"bajar" (raise/lower)
+    allow: frozenset[str] = frozenset()  # tolerated extras
+    eq_truth_db: dict[str, float] = field(default_factory=dict)  # to measure the error in points
+    effect_truth: dict[str, float] = field(default_factory=dict)  # e.g. {"delay_ms": 375}
+    seconds: float | None = None  # length of the take (None = TAKE_SECONDS)
+    known_limit: str | None = None  # documented limitation: does not count as a failure
 
     def render(self, seconds: float | None = None) -> tuple[np.ndarray, list[np.ndarray]]:
         seconds = seconds or self.seconds or TAKE_SECONDS

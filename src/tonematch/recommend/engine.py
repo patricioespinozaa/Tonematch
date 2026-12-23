@@ -1,17 +1,17 @@
-"""Motor de sugerencias v2 (F0009): de un `ToneDiff` a cambios concretos.
+"""Suggestion engine v2 (F0009): from a `ToneDiff` to concrete changes.
 
-Orden de decisión:
-1. Saturación (Gain): el recorte baja el factor de cresta y alarga el sustain.
-   Va primero porque cambia todo el espectro.
-2. Compresión: rango de nivel más estrecho y más sustain, sin recorte (la
-   cresta no baja: el ataque del compresor deja pasar los picos).
-3. Ecualización: ajuste por mínimos cuadrados con modelos de cada perilla y
-   umbral adaptativo (solo movimientos mayores que 2 errores típicos).
-4. EQ gráfico: lo que las perillas no pueden corregir (residuo).
-5. Efectos: reverb, delay y modulación.
+Decision order:
+1. Saturation (Gain): clipping lowers the crest factor and lengthens the sustain. It goes
+   first because it changes the whole spectrum.
+2. Compression: narrower level range and more sustain, without clipping (the crest does not
+   drop: the compressor's attack lets the peaks through).
+3. EQ: least-squares fit with models of each knob and an adaptive threshold (only moves
+   larger than 2 standard errors).
+4. Graphic EQ: what the knobs cannot correct (residual).
+5. Effects: reverb, delay and modulation.
 
-Las constantes de esta sección se validan con `tonematch evaluate`; cambiarlas
-exige registrar el resultado en docs/features/F0009 §11.
+The constants in this section are validated with `tonematch evaluate`; changing them
+requires recording the result in docs/features/F0009 §11.
 """
 
 from __future__ import annotations
@@ -26,47 +26,49 @@ from tonematch.analysis.spectrum import CENTERS_HZ
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.eq_model import CONTROL_LABEL, CONTROLS, EqFit, fit_eq
 
-# Saturación / compresión
-CLIP_CREST_DB = 4.0  # cambio de cresta que indica más/menos recorte
-CLIP_CREST_ALONE_DB = 6.0  # sin otra pista que lo confirme
-SUSTAIN_LOG2 = 0.7  # cambio de sustain (log2 del ratio de caída)
+# Saturation / compression
+CLIP_CREST_DB = 4.0  # crest change that indicates more/less clipping
+CLIP_CREST_ALONE_DB = 6.0  # without another clue to confirm it
+SUSTAIN_LOG2 = 0.7  # sustain change (log2 of the decay ratio)
 INHARMONIC_DB = 3.0
 COMP_RANGE_DB = 2.5
 COMP_SUSTAIN_LOG2 = 1.0
 # EQ
 MIN_POINTS = 10
-SIGNIFICANCE = 2.0  # movimientos > 2 errores típicos
-SIGNIFICANCE_MISMATCH = 4.0  # si se toca en otro registro, exigir mucho más
+SIGNIFICANCE = 2.0  # moves > 2 standard errors
+SIGNIFICANCE_MISMATCH = 4.0  # if played in another register, require much more
 STEP_POINTS = 5
-MAX_STEP_POINTS = 40  # tope por iteración
-# EQ gráfico
+MAX_STEP_POINTS = 40  # limit per iteration
+# Graphic EQ
 GRAPHIC_MIN_DB = 3.0
 GRAPHIC_SIGMAS = 3.5
 GRAPHIC_MIN_WEIGHT = 0.5
 GRAPHIC_MAX = 2
-# Efectos
+# Effects
 REVERB_RATIO = 1.4
 REVERB_MIN_S = 0.4
 DELAY_MIN_STRENGTH = 0.25
 DELAY_MIN_REF = 0.3
 TREMOLO_MIN_DB = 1.5
 PITCH_MOD_MIN_CENTS = 6.0
-TIME_FX_SIGMA_FACTOR = 1.5  # con delay/reverb/modulación distintos, el efecto contamina la curva
+TIME_FX_SIGMA_FACTOR = (
+    1.5  # with different delay/reverb/modulation, the effect contaminates the curve
+)
 
 
 @dataclass(frozen=True)
 class Suggestion:
-    control: str  # nombre visible
-    action: str  # "subir" | "bajar"
-    knob_delta: int | None  # puntos (0-100) si es una perilla
+    control: str  # visible name
+    action: str  # "subir" (raise) | "bajar" (lower)
+    knob_delta: int | None  # points (0-100) if it is a knob
     reason: str
     priority: int
     control_id: str = ""  # bass, middle, treble, presence, gain, compressor, graphic_eq, reverb, delay, modulation
     category: str = "eq"  # drive · dynamics · eq · graphic_eq · effect
-    value: str | None = None  # p. ej. "≈ 375 ms" o "+4 dB en 1,6 kHz"
+    value: str | None = None  # e.g. "≈ 375 ms" or "+4 dB en 1,6 kHz"
     value_num: float | None = None
-    value_db: float | None = None  # solo EQ gráfico: dB con signo en value_num Hz
-    confidence: str = "media"  # alta · media · baja
+    value_db: float | None = None  # graphic EQ only: signed dB at value_num Hz
+    confidence: str = "media"  # alta (high) · media (medium) · baja (low)
     after_gain: bool = False
 
     def to_dict(self) -> dict:
@@ -84,7 +86,7 @@ class Recommendation:
 
 
 def _n(x: float, digits: int = 1) -> str:
-    """Número con coma decimal, como se escribe en español."""
+    """Number with a decimal comma, as written in Spanish."""
     return f"{x:.{digits}f}".replace(".", ",")
 
 
@@ -96,7 +98,7 @@ def _steps(value: float, unit: float) -> int:
     return int(np.clip(round(abs(value) / unit), 1, 4) * 10)
 
 
-# ---------------------------------------------------------------- saturación y dinámica
+# ---------------------------------------------------------------- saturation and dynamics
 
 
 def _drive(diff: ToneDiff) -> tuple[Suggestion | None, dict]:
@@ -184,7 +186,7 @@ def _compressor(diff: ToneDiff, drive: Suggestion | None) -> Suggestion | None:
     return None
 
 
-# ---------------------------------------------------------------- ecualización
+# ---------------------------------------------------------------- equalization
 
 
 def _eq(
@@ -246,7 +248,7 @@ def _graphic_eq(diff: ToneDiff, fit: EqFit) -> list[tuple[float, Suggestion]]:
     for i in np.argsort(-np.abs(r)):
         if not ok[i]:
             continue
-        if any(abs(i - j) <= 1 for j in picks):  # bandas vecinas = la misma zona
+        if any(abs(i - j) <= 1 for j in picks):  # neighboring bands = the same zone
             continue
         picks.append(int(i))
         if len(picks) == GRAPHIC_MAX:
@@ -276,7 +278,7 @@ def _graphic_eq(diff: ToneDiff, fit: EqFit) -> list[tuple[float, Suggestion]]:
     return out
 
 
-# ---------------------------------------------------------------- efectos
+# ---------------------------------------------------------------- effects
 
 
 def _effects(diff: ToneDiff) -> tuple[list[Suggestion], dict, list[str]]:
@@ -420,7 +422,7 @@ def _effects(diff: ToneDiff) -> tuple[list[Suggestion], dict, list[str]]:
     return out, info, notes
 
 
-# ---------------------------------------------------------------- orquestación
+# ---------------------------------------------------------------- orchestration
 
 
 def recommend(diff: ToneDiff, calibration: Calibration | None = None) -> Recommendation:

@@ -19,7 +19,7 @@ def test_sweep_measures_scale_and_blends_with_prior():
         "middle", {30: _curve({"middle": -20}), 50: _curve({}), 70: _curve({"middle": 20})}
     )
     assert est == pytest.approx(2.5, rel=0.02)
-    # prior (1 observación) + barrido de 3 posiciones (2 observaciones)
+    # prior (1 observation) + sweep of 3 positions (2 observations)
     assert cal.scales["middle"] == pytest.approx((DEFAULT_DB_PER_10 + 2 * 2.5) / 3, rel=0.01)
     assert cal.observations["middle"] == 2
 

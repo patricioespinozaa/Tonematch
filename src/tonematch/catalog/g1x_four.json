@@ -1,5 +1,5 @@
 {
-  "_comment": "Catálogo F0002. Solo nombres y rangos: no copiar textos ni imágenes de Zoom o ToneLib. id = nombre en el pedal; label = nombre visto en ToneLib Zoom; raw = rango que no es un número simple; unconfirmed = dato por revisar en el pedal.",
+  "_comment": "F0002 catalog. Names and ranges only: do not copy texts or images from Zoom or ToneLib. id = name on the pedal; label = name seen in ToneLib Zoom; raw = range that is not a simple number; unconfirmed = data to check on the pedal.",
   "catalog_version": "1.0",
   "device": "Zoom G1X Four",
   "firmware": "2.00",

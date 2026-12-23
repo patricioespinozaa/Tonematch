@@ -1,11 +1,11 @@
-"""Lectura del patch escrito como texto (F0002).
+"""Reading of the patch written as text (F0002).
 
-Formato, en orden de señal:
+Format, in signal order:
 
     NYC Muff: Sustain=70, Tone=58 > ZNR > FD Spring: Mix=12
 
-Los valores son opcionales. Se aceptan los nombres del pedal (SUSTN) y los de
-ToneLib (Sustain), sin distinguir mayúsculas.
+Values are optional. The pedal's names (SUSTN) and ToneLib's (Sustain) are accepted,
+case-insensitive.
 """
 
 from __future__ import annotations
@@ -18,13 +18,13 @@ Value = int | float | str
 
 
 class PatchError(ValueError):
-    """El texto del patch no se entiende o no corresponde al pedal."""
+    """The patch text cannot be understood or does not match the pedal."""
 
 
 @dataclass(frozen=True)
 class PatchBlock:
     effect: Effect
-    values: dict[str, Value] = field(default_factory=dict)  # por id de parámetro
+    values: dict[str, Value] = field(default_factory=dict)  # by parameter id
 
     def to_dict(self) -> dict:
         return {"block": self.effect.name, "params": dict(self.values)}
@@ -43,7 +43,7 @@ def _value(effect: Effect, param: Param, text: str) -> Value:
             number = float(text)
         except ValueError:
             number = None
-        # La comparación también descarta NaN.
+        # The comparison also discards NaN.
         if (
             number is not None
             and param.range[0] <= number <= param.range[1]
@@ -51,7 +51,7 @@ def _value(effect: Effect, param: Param, text: str) -> Value:
         ):
             return int(number) if number.is_integer() else number
     elif not param.options:
-        return text  # rango sin confirmar o no numérico: se guarda tal cual
+        return text  # unconfirmed or non-numeric range: stored as is
     hint = similar(text, list(param.options)) if param.options else ""
     raise PatchError(f"{where}: '{text}' no es válido. Admite {param.describe()}.{hint}")
 

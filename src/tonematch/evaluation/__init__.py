@@ -1,1 +1,1 @@
-"""Evaluación con respuesta conocida: guitarra sintética, patches y casos."""
+"""Known-answer evaluation: synthetic guitar, patches and cases."""

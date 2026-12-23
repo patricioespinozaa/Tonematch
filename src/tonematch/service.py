@@ -1,4 +1,4 @@
-"""Caso de uso "comparar": lo comparten la CLI, la interfaz web y la evaluación."""
+""" "Compare" use case: shared by the CLI, the web interface and the evaluation."""
 
 from __future__ import annotations
 
@@ -23,16 +23,16 @@ class Segment:
     end_s: float | None = None
 
 
-FULL_SEGMENT = Segment()  # sin recorte: el archivo completo
+FULL_SEGMENT = Segment()  # no trimming: the whole file
 
 
 @dataclass(frozen=True)
 class LearnInput:
-    """Toma anterior con las mismas referencias y las perillas EQ que se movieron desde entonces."""
+    """Previous take with the same references, and the EQ knobs moved since then."""
 
     previous_mine_curve: list[float]
-    applied_points: dict[str, float]  # con signo, p. ej. {"middle": 30, "bass": -20}
-    other_changes: bool = False  # se movió Gain/compresor/EQ gráfico: no se aprende
+    applied_points: dict[str, float]  # signed, e.g. {"middle": 30, "bass": -20}
+    other_changes: bool = False  # Gain/compressor/graphic EQ moved: nothing is learned
 
 
 @dataclass
@@ -43,8 +43,8 @@ class ComparisonResult:
     recommendation: Recommendation
     calibration: Calibration
     catalog: Catalog
-    patch: list[PatchBlock] | None  # None: no se indicó
-    targets: list[DeviceTarget]  # uno por sugerencia, en el mismo orden
+    patch: list[PatchBlock] | None  # None: not given
+    targets: list[DeviceTarget]  # one per suggestion, in the same order
     learned: dict[str, float] = field(default_factory=dict)
 
     @property
@@ -60,12 +60,12 @@ def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfi
     audio = load_audio(path, start_s=segment.start_s, end_s=segment.end_s)
     try:
         return analyze(audio.samples, audio.sample_rate)
-    except AnalysisError as exc:  # indicar qué archivo falló
+    except AnalysisError as exc:  # say which file failed
         raise AnalysisError(f"{Path(path).name}: {exc}") from exc
 
 
 def read_patch(text: str | None) -> list[PatchBlock] | None:
-    """Patch escrito por el usuario; vacío significa que no se indicó."""
+    """Patch written by the user; empty means that none was given."""
     return parse_patch(text, load_catalog()) if text and text.strip() else None
 
 
@@ -114,14 +114,14 @@ def run_comparison(
     learn: LearnInput | None = None,
     patch: str | None = None,
 ) -> ComparisonResult:
-    """Analiza tu grabación y las referencias, las compara y genera sugerencias.
+    """Analyze your recording and the references, compare them and generate suggestions.
 
-    `patch` es el texto del patch (ver `catalog/patch.py`). Lanza `PatchError` si no se
-    entiende, y `AudioLoadError` o `AnalysisError` si algún archivo no sirve.
+    `patch` is the patch text (see `catalog/patch.py`). Raises `PatchError` if it cannot be
+    understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
     if not reference_paths:
         raise ValueError("Se necesita al menos una referencia.")
-    blocks = read_patch(patch)  # antes del análisis: un error de tipeo falla al instante
+    blocks = read_patch(patch)  # before the analysis: a typo fails right away
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, reference_segment) for p in reference_paths]
     return _finish(mine, refs, calibration, learn, blocks)

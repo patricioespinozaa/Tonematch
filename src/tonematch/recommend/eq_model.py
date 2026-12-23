@@ -1,24 +1,23 @@
-"""Ajuste de la curva de diferencias con modelos de los controles del amplificador.
+"""Fit of the difference curve with models of the amplifier's controls.
 
-Cada perilla se modela como un filtro con forma conocida (en dB, sobre
-frecuencia logarítmica): Bass ≈ shelf grave, Middle ≈ campana en ~650 Hz,
-Treble ≈ shelf agudo, Presence ≈ shelf más alto y empinado. La escala
-(dB por cada 10 puntos) viene de la calibración (por defecto 1,5 dB).
+Each knob is modeled as a filter with a known shape (in dB, over logarithmic frequency):
+Bass ≈ low shelf, Middle ≈ bell at ~650 Hz, Treble ≈ high shelf, Presence ≈ higher and
+steeper shelf. The scale (dB per 10 points) comes from the calibration (1.5 dB by default).
 
-Se resuelve por mínimos cuadrados ponderados con límites cuál combinación de
-movimientos explica mejor la diferencia:
+Bounded weighted least squares finds which combination of moves best explains the
+difference:
 
-- Pesos 1/σ² por banda (ruido de medida + desacuerdo entre referencias): lo
-  incierto pesa poco.
-- Robusto (Huber, IRLS): una banda que se aparta mucho del patrón (p. ej. una
-  nota que en una toma sonó más fuerte) no arrastra el ajuste.
-- Selección hacia adelante: se agregan perillas de a una mientras cada una
-  mejore el ajuste de forma significativa (Δχ² ≥ SELECT_CHI2). Así la
-  diferencia se explica con el mínimo de perillas y Treble/Presence o
-  Bass/Middle no se reparten el mismo efecto con errores enormes.
+- Weights 1/σ² per band (measurement noise + disagreement between references): what is
+  uncertain weighs little.
+- Robust (Huber, IRLS): a band that strays far from the pattern (e.g. a note that sounded
+  louder in one take) does not drag the fit.
+- Forward selection: knobs are added one at a time while each one improves the fit
+  significantly (Δχ² ≥ SELECT_CHI2). That way the difference is explained with the minimum
+  of knobs, and Treble/Presence or Bass/Middle do not share the same effect with huge
+  errors.
 
-Se devuelve también el error típico de cada movimiento (umbral adaptativo) y el
-residuo: lo que ninguna perilla puede corregir.
+It also returns the standard error of each move (adaptive threshold) and the residual: what
+no knob can correct.
 """
 
 from __future__ import annotations
@@ -33,15 +32,15 @@ from tonematch.analysis.spectrum import CENTERS_HZ
 CONTROLS = ("bass", "middle", "treble", "presence")
 CONTROL_LABEL = {"bass": "Bass", "middle": "Middle", "treble": "Treble", "presence": "Presence"}
 MAX_POINTS = 50.0
-RIDGE = 0.0005  # penaliza movimientos grandes cuando la curva no los exige (por punto²)
-MODEL_ERROR_DB = 0.7  # error de modelo: los filtros reales no son idénticos a estas formas
+RIDGE = 0.0005  # penalizes large moves when the curve does not require them (per point²)
+MODEL_ERROR_DB = 0.7  # model error: real filters are not identical to these shapes
 
 
 def shape(control: str, f: np.ndarray) -> np.ndarray:
-    """Respuesta en dB de cada control por cada dB de plateau (adimensional)."""
+    """Response in dB of each control per dB of plateau (dimensionless)."""
     f = np.asarray(f, dtype=float)
-    # Shelves de transición ~1,5 octavas y campana de ~2 octavas: un punto medio entre
-    # los tone stacks pasivos (más anchos) y los filtros digitales (más estrechos).
+    # Shelves with a ~1.5 octave transition and a ~2 octave bell: a midpoint between
+    # passive tone stacks (wider) and digital filters (narrower).
     if control == "bass":
         return 1.0 / (1.0 + (f / 150.0) ** 3)
     if control == "middle":
@@ -55,10 +54,10 @@ def shape(control: str, f: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class EqFit:
-    points: dict[str, float]  # movimiento estimado en puntos (escala 0-100)
-    stderr: dict[str, float]  # error típico de cada movimiento, en puntos
-    fit_db: list[float]  # curva que explican las perillas
-    residual_db: list[float]  # diferencia − ajuste
+    points: dict[str, float]  # estimated move in points (0-100 scale)
+    stderr: dict[str, float]  # standard error of each move, in points
+    fit_db: list[float]  # curve explained by the knobs
+    residual_db: list[float]  # difference − fit
     distance_before_db: float
     distance_after_db: float
 
@@ -77,7 +76,7 @@ class EqFit:
 
 
 def response_db(points: dict[str, float], scales: dict[str, float], f: np.ndarray) -> np.ndarray:
-    """dB que producen esos movimientos de perilla en las frecuencias `f`."""
+    """dB that those knob moves produce at the frequencies `f`."""
     total = np.zeros(len(np.atleast_1d(f)))
     for c, p in points.items():
         total += shape(c, f) * scales[c] * p / 10.0
@@ -88,8 +87,8 @@ def _weighted_rms(x: np.ndarray, w: np.ndarray) -> float:
     return float(np.sqrt(np.sum(w * x**2) / np.sum(w)))
 
 
-HUBER_K = 2.0  # residuos estandarizados mayores que esto pesan menos
-SELECT_CHI2 = 5.0  # mejora mínima de χ²: percentil ≈97 de la distribución nula (F0009 §11)
+HUBER_K = 2.0  # standardized residuals larger than this weigh less
+SELECT_CHI2 = 5.0  # minimum χ² improvement: ≈97th percentile of the null distribution (F0009 §11)
 
 
 def _solve(A: np.ndarray, d: np.ndarray, w: np.ndarray, n_knobs: int) -> np.ndarray:
@@ -105,7 +104,7 @@ def _solve(A: np.ndarray, d: np.ndarray, w: np.ndarray, n_knobs: int) -> np.ndar
 def _robust_fit(
     A: np.ndarray, d: np.ndarray, base_w: np.ndarray, sigma: np.ndarray, n_knobs: int
 ) -> tuple[np.ndarray, np.ndarray, float]:
-    """IRLS con pesos de Huber. Devuelve (solución, pesos finales, χ² robusto)."""
+    """IRLS with Huber weights. Returns (solution, final weights, robust χ²)."""
     w = base_w.copy()
     for _ in range(8):
         sol = _solve(A, d, w, n_knobs)
@@ -159,7 +158,7 @@ def fit_eq(
         points[c], stderr[c] = float(sol[i]), float(se_sel[i])
 
     fit = A[:, : len(selected)] @ sol[: len(selected)] if selected else np.zeros(len(d))
-    fit = fit - np.average(fit, weights=wf)  # misma normalización que la curva
+    fit = fit - np.average(fit, weights=wf)  # same normalization as the curve
     resid = d - fit
     return EqFit(
         points=points,
