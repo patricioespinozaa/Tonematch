@@ -145,7 +145,7 @@ tonematch compare --mine mi.wav --reference ref1.wav [ref2.wav…]
    ├─ analysis/features  analyze()           → ToneProfile (por archivo)
    ├─ analysis/compare   average_profiles()  → objetivo único
    │                     compare()           → ToneDiff (referencia − mía)
-   ├─ recommend/rules    suggest()           → [Suggestion] ordenadas
+   ├─ recommend/engine   recommend()         → [Suggestion] ordenadas (F0009)
    └─ report.py          to_markdown / to_json
 ```
 
@@ -203,7 +203,8 @@ tonematch compare --mine mi.wav --reference ref1.wav [ref2.wav…]
 
 ## 11. IA / ML y heurísticas de audio
 
-- **Componente:** reglas en `recommend/rules.py`.
+- **Componente:** reglas en `recommend/rules.py` (eliminado el 2026-12-23; lo
+  reemplaza `recommend/engine.py`, F0009).
 - **Versión:** constantes al inicio del archivo (`BAND_THRESHOLD_DB = 2.0`,
   `DB_PER_KNOB_STEP = 1.5`, `CREST_THRESHOLD_DB = 2.0`, `FLATNESS_UP = 1.3`).
   Cualquier cambio se registra en el historial de este documento.
@@ -267,10 +268,10 @@ usuario.
 | R-03 volumen | `test_levels_do_not_depend_on_volume` | unitario | `tests/analysis/test_features.py` |
 | R-04 brillo | `test_brighter_reference_gives_positive_treble_diff` | unitario | `tests/analysis/test_compare.py` |
 | R-05 promedio | `test_average_*` | unitario | `tests/analysis/test_compare.py` |
-| R-06 medios | `test_missing_mids_suggests_raising_middle` | unitario | `tests/recommend/test_rules.py` |
-| R-06 Gain primero | `test_gain_goes_before_eq_even_with_large_band_diff` | unitario | `tests/recommend/test_rules.py` |
-| R-07 umbral | `test_no_suggestions_within_threshold` | unitario | `tests/recommend/test_rules.py` |
-| Flujo completo | `test_end_to_end_brighter_and_driven_reference` | integración | `tests/recommend/test_rules.py` |
+| R-06 medios | `test_eq_suggestion_with_points_and_reason` | unitario | `tests/recommend/test_engine.py` |
+| R-06 Gain primero | `test_clipping_and_sustain_means_more_gain_first` | unitario | `tests/recommend/test_engine.py` |
+| R-07 umbral | `test_nothing_to_change`; `test_noise_alone_*` | unitario | `tests/recommend/test_engine.py`; `tests/recommend/test_eq_model.py` |
+| Flujo completo | `test_all_cases_pass` | evaluación | `tests/evaluation/test_evaluation.py` |
 | R-02 archivo inexistente | CLI manual | manual | — |
 | Métricas reales | tabla de la sección 11 | evaluación | este documento |
 
@@ -285,3 +286,4 @@ Pendiente.
 | 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | creado; esqueleto funcional con 15 tests |
 | 2026-10-30 | 0.2 | p.bastian.2021@gmail.com | informe JSON v0.2 (`summary`); motivos con coma decimal y nombres de banda legibles (F0007) |
 | 2026-10-31 | 0.3 | p.bastian.2021@gmail.com | la heurística de reglas se reemplaza por F0009; esta versión obtiene 3/17 en la evaluación nueva |
+| 2026-12-23 | 0.4 | p.bastian.2021@gmail.com | se eliminan `recommend/rules.py` y `tests/recommend/test_rules.py`, sin uso desde F0009; R-06 y R-07 quedan cubiertos por los tests de F0009 |
