@@ -34,9 +34,21 @@ R-03. Before comparing, and again after each change on the pedal, the view MUST 
 
 #### Scenario: Somebody plays during the measurement
 
-- **GIVEN** a loud sound in those two seconds
+- **GIVEN** that strings sound in those two seconds
 - **WHEN** the view checks the noise
 - **THEN** it asks to keep the strings still and measures again
+
+#### Scenario: Gear that always sounds like that
+
+- **GIVEN** that the measurement failed three times
+- **WHEN** the view measures again
+- **THEN** it accepts that noise and compares
+
+#### Scenario: Gain changed on the audio interface
+
+- **GIVEN** a message that asks to change the gain
+- **WHEN** I press "Medir el ruido otra vez"
+- **THEN** the noise is measured again, and the patch and the previous distance stay
 
 ### Requirement: Explain the input
 

@@ -1,0 +1,49 @@
+{
+  "tab_version": "1.0",
+  "title": "Caso inválido",
+  "tuning": [
+    "E",
+    "A",
+    "D",
+    "G",
+    "B",
+    "E"
+  ],
+  "base_bpm": 90,
+  "tracks": [
+    {
+      "id": "g1",
+      "name": "Guitarra 1",
+      "nombre": "x"
+    }
+  ],
+  "measures": [
+    {
+      "number": 1,
+      "notes": [
+        {
+          "track": "g1",
+          "slot": 0,
+          "frets": [
+            [
+              6,
+              "0"
+            ]
+          ],
+          "palm_mute": true,
+          "Tie": true
+        }
+      ],
+      "tempo": 50
+    }
+  ],
+  "section": [],
+  "sections": [
+    {
+      "name": "A",
+      "from": 1,
+      "to": 1,
+      "track": "g1"
+    }
+  ]
+}

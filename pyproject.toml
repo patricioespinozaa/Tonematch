@@ -16,9 +16,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
-# Separate the guitar from a full mix (F0003). Heavy: downloads models.
-separate = ["demucs>=4.0"]
+dev = ["pytest>=8", "ruff>=0.5", "anthropic>=2.25,<3"]
+# Advice from an LLM (F0004, ADR-0006). Only `tonematch advise` uses it.
+llm = ["anthropic>=2.25,<3"]
+# Separate the guitar from a full song (F0003, ADR-0005). Heavy: installs PyTorch and
+# downloads the model on first use. 4.1 is the first PyPI release with demucs.api.
+separate = ["demucs>=4.1"]
 # Write to the pedal over USB MIDI (F0005, experimental).
 midi = ["mido>=1.3", "python-rtmidi>=1.5"]
 
@@ -29,7 +32,7 @@ tonematch = "tonematch.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-tonematch = ["web/static/*", "web/static/js/*", "catalog/*.json", "songs/*.json"]
+tonematch = ["web/static/**/*", "catalog/*.json", "songs/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

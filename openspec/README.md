@@ -23,4 +23,3 @@ The tool is not a project dependency: run it with
 | change | feature |
 |---|---|
 | [`live-mode`](changes/live-mode/proposal.md) | [F0006](../docs/features/F0006-modo-en-vivo.md) |
-| [`add-tab-practice`](changes/add-tab-practice/proposal.md) | [F0012](../docs/features/F0012-practicador-de-tablaturas.md) |

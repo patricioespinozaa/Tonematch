@@ -10,6 +10,9 @@ Changes that a user of ToneMatch can notice. The format follows
 
 - Suggestions name the real block and parameter of the Zoom G1X Four. Describe
   your patch with `--patch` or in the web interface to get exact values (F0002).
+- `tonematch compare --mix` uses a full song as the reference: it separates the
+  guitar on your computer and keeps it for the next run. `tonematch separate`
+  saves that guitar to a file (F0003).
 - `tonematch catalog` lists the pedal's effects and their ranges (F0002).
 - The Subir view plays your recording and the reference, switches between them
   while they sound, and lets you choose the range on the waveform (F0008).
@@ -17,11 +20,18 @@ Changes that a user of ToneMatch can notice. The format follows
 - Song sheets: `tonematch song new`, `list`, `show` and `validate` save the setup of
   each song and warn about known assembly mistakes. Six example sheets in
   `examples/songs/` (F0011).
+- `tonematch advise` asks an LLM for a plan from a report, your patch and, if you
+  want, a song sheet. It needs your own API key and sends those data to Anthropic,
+  never audio. `--dry-run` shows them first (F0004).
 - Compare from a song sheet with `compare --song` or in the web interface, and save
   to it the changes you applied. `tonematch song apply` also saves the knobs of your
   amp. The previous sheet stays in a `.bak` file (F0013).
 - Live mode in the web interface: play and see how far you are from the reference and
   which knob to move, without recording files (F0006).
+- "Practicar" view in the web interface: opens a tab from your computer and plays
+  it with a metronome, a cursor, the count for each note, adjustable tempo and
+  repetition. The tab never leaves the browser (F0012).
+- `tonematch tab validate` checks a tab and says which field is wrong (F0012).
 
 ### Changed
 

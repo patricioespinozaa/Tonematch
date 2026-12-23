@@ -96,5 +96,6 @@ view gets a ghost button, "Tocar en vivo".
 - [Playing another passage gives other suggestions] → the view asks for the same passage, and the
   comparison already warns about another register.
 - [Somebody talks near a microphone on the other channel] → it can count as guitar; the view names the input.
+- [The same guitar in two inputs at a similar level, direct and with a microphone] → the choice can change between updates and the distance jumps; choose an input with only the guitar.
 - [The user changes the gain and does not measure again] → the hum can count; the message about the gain says it.
 - [Not tried with a real interface] → checked with a simulated input; the musician has to confirm it.

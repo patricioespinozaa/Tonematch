@@ -1,4 +1,4 @@
-"""Command line: analyze, compare, calibrate, catalog, song, evaluate and serve."""
+"""Command line: `tonematch` and its subcommands."""
 
 from __future__ import annotations
 
@@ -6,23 +6,31 @@ import argparse
 import json
 import math
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
+from tonematch.advise.render import render_advice, render_preview
+from tonematch.advise.request import NothingToPlan, printable
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
 from tonematch.catalog.loader import UnknownName, load_catalog
 from tonematch.recommend.calibration import DEFAULT_PATH, Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_json, to_markdown
+from tonematch.separation.stem import SeparationError
 from tonematch.service import (
     Segment,
     apply_to_song,
     create_song,
+    export_guitar,
     list_songs,
     load_song,
+    prepare_advice,
     profile_file,
+    request_advice,
     run_comparison,
     song_start,
+    validate_tab_file,
 )
 from tonematch.songs.io import DEFAULT_DIR, DIR_VARIABLE, sheet_path, songs_dir
 from tonematch.songs.render import render_applied, render_issues, render_list, render_song
@@ -42,10 +50,27 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_separate(args: argparse.Namespace) -> int:
+    song = Path(args.song)
+    out = Path(args.out) if args.out else Path(f"{song.stem}-guitarra.wav")
+    print(f"Separando la guitarra de {song.name}. Puede tardar varios minutos…", file=sys.stderr)
+    export_guitar(song, out)
+    print(f"Guitarra guardada en {out}")
+    return 0
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
+    if not args.reference and (args.ref_start is not None or args.ref_end is not None):
+        raise ValueError(
+            "--ref-start y --ref-end son para --reference. Con --mix usa --mix-start y --mix-end."
+        )
+    if not args.mix and (args.mix_start is not None or args.mix_end is not None):
+        raise ValueError("--mix-start y --mix-end necesitan --mix.")
     if args.song_patch and not args.song:
         raise ValueError("--song-patch necesita --song.")
     song = song_start(args.song, args.song_patch, args.dir) if args.song else None
+    if args.mix:
+        print("Separando la guitarra. La primera vez tarda varios minutos…", file=sys.stderr)
     result = run_comparison(
         args.mine,
         args.reference,
@@ -54,8 +79,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
         calibration=_calibration(args),
         patch=args.patch,
         song=song,
+        mix_paths=args.mix,
+        mix_segment=Segment(args.mix_start, args.mix_end),
     )
-    sources = {"mine": args.mine, "reference": args.reference}
+    sources = {"mine": args.mine, "reference": args.reference + args.mix}
     print(to_markdown(result, sources))
     if args.json:
         Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
@@ -169,6 +196,54 @@ def cmd_song_validate(args: argparse.Namespace) -> int:
         texts = [render_issues(path.name, r.issues, r.song) for path, r in results]
         print("\n\n".join(texts))
     return 1 if any(result.errors for _, result in results) else 0
+
+
+def cmd_advise(args: argparse.Namespace) -> int:
+    song = None
+    if args.song:
+        result = load_song(args.song, args.dir)
+        if result.song is None:
+            name = sheet_path(args.song, args.dir).name
+            print(printable(render_issues(name, result.issues, None)), file=sys.stderr)
+            return 1
+        song = result.song
+    try:
+        request = prepare_advice(args.report, song, args.song_patch)
+    except NothingToPlan as exc:
+        print(f"{exc} No se envió nada.")
+        return 0
+    if args.dry_run:
+        print(render_preview(request))
+        return 0
+    print("Enviando los datos a la API de Claude. Puede tardar unos minutos…", file=sys.stderr)
+    advice, reply = request_advice(request)
+    print(render_advice(advice, request, reply))
+    return 0
+
+
+def _printable(text: str) -> str:
+    """Escape what could move the cursor or break the output: the text of a file is untrusted."""
+    return "".join(
+        c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in text
+    )
+
+
+def cmd_tab_validate(args: argparse.Namespace) -> int:
+    results = [(path, validate_tab_file(path)) for path in args.path]
+    if args.json:
+        report = [{"file": path, "errors": [asdict(e) for e in found]} for path, found in results]
+        text = json.dumps(report, indent=2, ensure_ascii=False)
+        # A lone surrogate cannot be printed; as \\udXXX it is still the same JSON.
+        print(text.encode("utf-8", "backslashreplace").decode())
+    else:
+        for path, found in results:
+            if not found:
+                print(f"{path}: válida")
+                continue
+            print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
+            for error in found:
+                print(f"  {_printable(str(error))}")
+    return 1 if any(found for _, found in results) else 0
 
 
 def _knob(text: str) -> tuple[str, float]:
@@ -296,14 +371,22 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--mine", required=True, help="tu grabación (guitarra sola)")
     c.add_argument(
         "--reference",
-        required=True,
         nargs="+",
+        default=[],
         help="guitarra aislada del original y/o covers (se combinan con la mediana)",
+    )
+    c.add_argument(
+        "--mix",
+        nargs="+",
+        default=[],
+        help="canción completa: separa su guitarra y la usa como referencia (requiere Demucs)",
     )
     c.add_argument("--start", type=float, help="inicio en tu grabación (s)")
     c.add_argument("--end", type=float, help="fin en tu grabación (s)")
     c.add_argument("--ref-start", type=float, help="inicio en las referencias (s)")
     c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
+    c.add_argument("--mix-start", type=float, help="inicio en las canciones (s)")
+    c.add_argument("--mix-end", type=float, help="fin en las canciones (s)")
     c.add_argument(
         "--patch",
         help='bloques de tu patch en orden, p. ej. "NYC Muff: Sustain=70, Tone=58 > ZNR"',
@@ -317,6 +400,11 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--no-calibration", action="store_true", help="usar las escalas por defecto")
     _add_calibration_args(c)
     c.set_defaults(func=cmd_compare)
+
+    x = sub.add_parser("separate", help="Separa la guitarra de una canción (requiere Demucs).")
+    x.add_argument("song", help="canción completa")
+    x.add_argument("--out", help="archivo WAV o FLAC (por defecto <canción>-guitarra.wav)")
+    x.set_defaults(func=cmd_separate)
 
     k = sub.add_parser("calibrate", help="Mide cuánto mueve una perilla de tu equipo (barrido).")
     k.add_argument("--control", required=True, choices=CONTROLS)
@@ -336,6 +424,24 @@ def build_parser() -> argparse.ArgumentParser:
     g.set_defaults(func=cmd_catalog)
 
     _add_song_parser(sub)
+
+    v = sub.add_parser(
+        "advise",
+        help="Pide a un LLM un plan a partir del informe (envía datos a Anthropic; tiene costo).",
+    )
+    v.add_argument("report", help="informe JSON de compare --json o descargado de la web")
+    v.add_argument("--song", help="ficha de la canción: nombre o ruta")
+    v.add_argument("--song-patch", help="patch de la ficha, si tiene varios (su id)")
+    v.add_argument("--dir", help=f"carpeta de las fichas (por defecto ${DIR_VARIABLE})")
+    v.add_argument("--dry-run", action="store_true", help="mostrar qué se enviaría, sin enviarlo")
+    v.set_defaults(func=cmd_advise)
+
+    t = sub.add_parser("tab", help="Tablaturas para practicar.")
+    tab_sub = t.add_subparsers(dest="tab_command", required=True)
+    v = tab_sub.add_parser("validate", help="Revisa el formato de una o más tabs.")
+    v.add_argument("path", nargs="+", help="archivo .json de la tab")
+    v.add_argument("--json", action="store_true", help="mostrar los errores en JSON")
+    v.set_defaults(func=cmd_tab_validate)
 
     e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
     e.add_argument("--json", help="guardar resultados en JSON")
@@ -359,7 +465,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (AudioLoadError, AnalysisError, ValueError) as exc:
+    except (AudioLoadError, AnalysisError, SeparationError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 

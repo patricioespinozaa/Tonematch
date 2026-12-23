@@ -4,13 +4,21 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
+import soundfile as sf
 from scipy.io import wavfile
 
+from tests.advise.conftest import REPORT, reply, step
+from tonematch.advise.client import Reply
 from tonematch.cli import main
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
+from tonematch.separation import cache, demucs
+from tonematch.separation.stem import Stem
+
+EXAMPLES = Path(__file__).parents[1] / "examples" / "songs"
 
 
 def test_calibrate_sweep_from_cli(tmp_path, capsys):
@@ -94,6 +102,55 @@ def test_catalog_command(capsys):
     assert "Categorías: dynamics" in capsys.readouterr().err
 
 
+@pytest.fixture
+def song(tmp_path, monkeypatch):
+    """A song in the current folder, with a fake model and an empty cache."""
+
+    def separate(path):
+        guitar = Amp(drive_db=24)(performance("riff", seed=2, seconds=8))
+        return Stem(np.column_stack([guitar, guitar]).astype(np.float32), SR)
+
+    monkeypatch.setattr(demucs, "separate_guitar", separate)
+    monkeypatch.setattr(cache, "DEFAULT_DIR", tmp_path / "cache")
+    monkeypatch.chdir(tmp_path)
+    sf.write("tema.mp3", performance("riff", seed=3, seconds=8), SR)
+    return "tema.mp3"
+
+
+def test_separate_writes_the_guitar(song, tmp_path, capsys):
+    assert main(["separate", song]) == 0
+    assert (tmp_path / "tema-guitarra.wav").is_file()
+    assert "Guitarra guardada en tema-guitarra.wav" in capsys.readouterr().out
+    assert main(["separate", song, "--out", "guitarra.mp3"]) == 2
+    assert "WAV o FLAC" in capsys.readouterr().err
+
+
+def test_compare_with_a_mix(song, tmp_path, capsys):
+    wavfile.write("mia.wav", SR, Amp(drive_db=3)(performance("riff", seed=1, seconds=8)))
+    base = ["compare", "--mine", "mia.wav", "--no-calibration"]
+    assert main([*base, "--mix", song, "--json", "informe.json"]) == 0
+    out = capsys.readouterr().out
+    assert "Subir Gain" in out and "La guitarra de tema.mp3 se separó" in out
+    report = json.loads((tmp_path / "informe.json").read_text(encoding="utf-8"))
+    assert report["sources"]["reference"] == ["tema.mp3"]
+    assert any("tema.mp3" in note for note in report["notes"])
+    assert main([*base, "--mix", song, "--ref-start", "2"]) == 2
+    assert "--mix-start" in capsys.readouterr().err
+    assert main([*base, "--reference", "mia.wav", "--mix-start", "2"]) == 2
+    assert "necesitan --mix" in capsys.readouterr().err
+    assert main(base) == 2
+    assert "una referencia o una canción" in capsys.readouterr().err
+
+
+def test_separate_without_demucs(tmp_path, monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "demucs.api", None)
+    monkeypatch.setattr(cache, "DEFAULT_DIR", tmp_path / "cache")
+    path = tmp_path / "tema.mp3"
+    path.write_bytes(b"full song")
+    assert main(["separate", str(path)]) == 2
+    assert "Instálalo con" in capsys.readouterr().err
+
+
 def test_song_commands_exit_codes(tmp_path, capsys):
     folder = ["--dir", str(tmp_path)]
     assert main(["song", "list", *folder]) == 0
@@ -138,6 +195,39 @@ def test_song_warnings_do_not_change_the_exit_code(tmp_path, capsys):
     assert "Ficha válida con 1 aviso." in capsys.readouterr().out
 
 
+def test_advise_without_network(tmp_path, capsys, monkeypatch):
+    path = tmp_path / "informe.json"
+    path.write_text(json.dumps(REPORT), encoding="utf-8")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    assert main(["advise", str(path), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert '"control_id": "gain"' in out
+    assert "privado.wav" not in out
+    assert main(["advise", str(path)]) == 2
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+    assert main(["advise", str(path), "--song", "falta", "--dir", str(tmp_path)]) == 1
+    assert main(["advise", str(tmp_path / "nada.json")]) == 2
+
+    path.write_text(json.dumps(REPORT | {"suggestions": []}), encoding="utf-8")
+    assert main(["advise", str(path)]) == 0
+    assert "No se envió nada" in capsys.readouterr().out
+    path.write_text("{", encoding="utf-8")
+    assert main(["advise", str(path)]) == 2
+
+
+def test_advise_with_a_simulated_reply(tmp_path, capsys, monkeypatch):
+    path = tmp_path / "informe.json"
+    path.write_text(json.dumps(REPORT), encoding="utf-8")
+    answer = Reply(reply(step(settings={"Sustain": "85"})), "modelo", 1, 2)
+    monkeypatch.setattr("tonematch.service.send", lambda request: answer)
+    song = ["--song", "r-u-mine", "--dir", str(EXAMPLES)]
+    assert main(["advise", str(path), *song]) == 0
+    captured = capsys.readouterr()
+    assert "Sustain: 70 → 85" in captured.out
+    assert "Enviando" in captured.err
+
+
 def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
     folder = Path(__file__).parents[1] / "examples" / "songs"
     out = tmp_path / "ficha.md"
@@ -146,6 +236,31 @@ def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):
         env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
         subprocess.run([*command, "--dir", str(folder)], stdout=file, env=env, check=True)
     assert "→" in out.read_text(encoding="utf-8")
+
+
+def test_tab_validate_exit_codes(tmp_path, capsys):
+    good = "examples/tabs/riff-de-ejemplo.json"
+    bad = "examples/tabs/invalid/nota-fuera-del-compas.json"
+    root = Path(__file__).parents[1]
+    assert main(["tab", "validate", str(root / good)]) == 0
+    assert "válida" in capsys.readouterr().out
+    assert main(["tab", "validate", str(root / good), str(root / bad)]) == 1
+    assert "measures[3].notes[2].slot: fuera del compás (0-15)" in capsys.readouterr().out
+    assert main(["tab", "validate", "--json", str(tmp_path / "nada.json")]) == 1
+    [result] = json.loads(capsys.readouterr().out)
+    assert result["errors"] == [{"path": "", "message": "No se pudo abrir nada.json: no existe."}]
+
+
+def test_tab_validate_escapes_names_from_the_file(tmp_path, capsys):
+    path = tmp_path / "tab.json"
+    path.write_text(r'{"\u001b[2J": 1, "\ud800": 1}', encoding="utf-8")
+    assert main(["tab", "validate", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert r"\x1b[2J: campo no admitido" in out and r"\ud800: campo" in out
+    assert main(["tab", "validate", "--json", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert json.loads(out)[0]["errors"][1]["path"] == "\ud800"
 
 
 def test_compare_from_a_sheet_and_save_the_applied_change(tmp_path, capsys):

@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0012](../../../docs/features/F0012-practicador-de-tablaturas.md).
+Feature record: [F0012](../../../../docs/features/F0012-practicador-de-tablaturas.md).
 
 ## Why
 
@@ -54,7 +54,7 @@ None. There are no current specs for the web interface yet (F0007 predates OpenS
 
 ## Impact
 
-- **New code:** `src/tonematch/tabs/`, `web/static/practice.js`, `examples/tabs/`, `tests/tabs/`.
+- **New code:** `src/tonematch/tabs/`, `web/static/js/practice/`, `examples/tabs/`, `tests/tabs/`.
 - **Modified code:** `cli.py` (`tab validate`), `service.py`, the allowlist in `web/server.py`,
   `index.html` and `app.css`.
 - **Rules:** rule 2 of `CLAUDE.md`, which today says the web only shows the report, is adjusted, and

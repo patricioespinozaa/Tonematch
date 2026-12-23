@@ -8,6 +8,7 @@ import { state } from "./state.js";
 import { appendTarget, patchKey, refsKey } from "./target.js";
 
 const UPDATE_MS = 1500;
+const MAX_CHANNELS = 8; // the limit of web/live.py
 const MAX_TRIES = 3; // to measure the noise; then it is taken as it is
 const MAX_CHANGES = 2; // the report asks to apply one or two at a time
 const HEARD = { // what to do when it is not just guitar
@@ -30,7 +31,7 @@ let before = null; // distance before the last change on the pedal
 function askInput(deviceId) {
   return navigator.mediaDevices.getUserMedia({
     // What browsers do to clean up a voice changes the sound of a guitar.
-    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: { ideal: MAX_CHANNELS }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
 }
 
@@ -151,7 +152,7 @@ async function start() {
   }
 }
 
-function stop(message = "") {
+export function stop(message = "") {
   if (!live) return;
   closeInput(live);
   live = null;
@@ -282,5 +283,4 @@ export function initLive() {
   $("#btn-live-report").addEventListener("click", openLast);
   $("#live-input").addEventListener("change", () => { if (live) { stop(); start(); } });
   // Never keep listening from a view that does not show it.
-  window.addEventListener("hashchange", () => { if (location.hash !== "#vivo") stop(); });
 }

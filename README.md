@@ -14,8 +14,8 @@ The interface, the CLI messages and the report are in Spanish.
 ## How it works
 
 1. **Get the reference:** the isolated guitar of the song (with
-   [Moises](https://moises.ai) or [Demucs](https://github.com/adefossez/demucs))
-   or a cover where the guitar plays alone.
+   [Moises](https://moises.ai) or [`tonematch separate`](#use-a-full-song)) or a
+   cover where the guitar plays alone.
 2. **Record yourself** playing the same passage with your current patch.
 3. **Compare** from the browser:
 
@@ -23,7 +23,7 @@ The interface, the CLI messages and the report are in Spanish.
    tonematch serve
    ```
 
-   It opens `http://127.0.0.1:8765` with three views:
+   It opens `http://127.0.0.1:8765` with three views to compare, and one to [practice](#practice-a-tab):
 
    - **Subir** (upload): choose your recording and one or more references from
      your computer (or drag them in) and, if you want, the range to compare.
@@ -38,7 +38,8 @@ The interface, the CLI messages and the report are in Spanish.
    upload the new take.
 
 Everything runs on your computer: the audio never leaves it and is deleted when
-each analysis ends.
+each analysis ends. The only command that uses the internet is the optional
+[`tonematch advise`](#advice-from-an-llm-optional), and it does not send audio.
 
 ### Tell it what is in your patch
 
@@ -90,6 +91,34 @@ Sample output:
 It suggests raising Gain first, then Middle, and adding reverb, each with its
 confidence and the measurement behind it.
 
+### Use a full song
+
+ToneMatch can take the guitar out of a song with
+[Demucs](https://github.com/adefossez/demucs). It is an optional install, because it
+brings PyTorch:
+
+```bash
+pip install -e ".[separate]"
+tonematch compare --mine my_take.wav --mix song.mp3 --mix-start 61 --mix-end 89
+```
+
+To listen to the guitar first, or to upload it to the web interface as a reference:
+
+```bash
+tonematch separate song.mp3      # creates song-guitarra.wav
+```
+
+- The first run downloads the model. Without a graphics card, Demucs takes about 1.5
+  times the length of the song.
+- The song never leaves your computer. Its guitar is kept in
+  `~/.tonematch/separated/`, so it is separated only once. Delete that folder
+  whenever you want the space back.
+- The separation is not perfect: traces of other instruments can remain, the guitar
+  can lose low end, and two guitars come out together. Confirm the EQ changes by ear,
+  above all Bass.
+- Demucs' author says that the license of this model's weights is unclear and likely
+  non-commercial. ToneMatch does not include them.
+
 ## Installation
 
 Requires Python 3.10 or later.
@@ -110,6 +139,22 @@ On Windows, if `tonematch` is not recognized, use
 In the web interface you can listen to your recording and the reference before
 comparing, switch between them while they sound, and drag on the waveform to
 choose the passage. Each reference keeps its own range.
+
+## Practice a tab
+
+The **Practicar** view of `tonematch serve` plays a tablature with a metronome, a cursor
+and the count for each note. Repeat a measure, a section or the whole song, and set the
+tempo between 40 and 200 BPM. Space plays or pauses, the arrows change the note, and Shift
+with the arrows changes the measure.
+
+Try it with the example riff, or write your own tab with the
+[format guide](examples/tabs/README.md) and check it with:
+
+```bash
+tonematch tab validate my-tab.json
+```
+
+The browser reads the tab from your computer and never sends it to the server.
 
 ## Recording tips
 
@@ -140,6 +185,37 @@ EQ is decided by **fitting** the curve with models of Bass, Middle, Treble and
 Presence, knob by knob, and only what exceeds two standard errors of the
 measurement is suggested. What no knob explains appears as **EQ gráfico**
 (graphic EQ). The order is always Gain → compressor → EQ → effects.
+
+## Advice from an LLM (optional)
+
+The report gives separate suggestions. `tonematch advise` asks Claude, Anthropic's
+LLM, to turn them into one ordered plan for the blocks in your pedal:
+
+```bash
+pip install -e ".[llm]"
+tonematch compare --mine my_take.wav --reference ref.wav \
+    --patch "NYC Muff: Sustain=70, Tone=58 > ZNR" --json report.json
+tonematch advise report.json --dry-run                         # see what would be sent
+tonematch advise report.json --song r-u-mine --dir examples/songs
+```
+
+It also reads the JSON that you download from the web interface. It needs to know
+your patch: write it when you compare, or use the one in a song sheet with `--song`.
+
+**What leaves your computer.** The measured differences and suggestions, your patch
+and, with `--song`, the title, artist, tuning, tempo, technique notes, and the amp and
+pedal settings of the sheet. Never the audio, the names of your files or your
+calibration. Anthropic [keeps the
+requests for 30 days](https://support.claude.com/en/articles/15425996-data-retention-practices-for-covered-models).
+
+**Key and cost.** You need your own [Claude API key](https://platform.claude.com) in
+the `ANTHROPIC_API_KEY` environment variable. Each plan is charged to that account,
+and the tokens used appear at the end. Do not write the key in a file of the
+repository.
+
+**What is checked.** ToneMatch discards the steps that name a block, parameter or
+value that your pedal does not have, or that go against what was measured, and tells
+you which ones. It cannot check the explanations: trust your ear and compare again.
 
 ## Calibration: let it learn your gear
 
@@ -233,7 +309,7 @@ false positives and an error of 21 points).
 
 ## Roadmap
 
-Automatic separation with Demucs, recommendations with an LLM, writing to the pedal
+Song separation in the web interface, writing to the pedal
 over MIDI, live mode and evaluation with real recordings. Details in
 [`docs/README.md`](docs/README.md).
 

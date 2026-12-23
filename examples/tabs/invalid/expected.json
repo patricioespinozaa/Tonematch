@@ -1,0 +1,79 @@
+{
+  "nota-fuera-del-compas.json": [
+    "measures[3].notes[2].slot: fuera del compás (0-15)"
+  ],
+  "nota-fuera-de-2-4.json": [
+    "measures[0].notes[0].slot: fuera del compás (0-7)"
+  ],
+  "cuerda-inexistente.json": [
+    "measures[0].notes[0].frets[0]: la cuerda debe estar entre 1 y 6"
+  ],
+  "trastes-mal-escritos.json": [
+    "measures[0].notes[0].frets[0]: el traste debe ser un texto, como \"3\" o \"x\"",
+    "measures[0].notes[0].frets[1]: la cuerda 6 está repetida",
+    "measures[0].notes[0].frets[2]: la cuerda 6 está repetida",
+    "measures[0].notes[0].frets[3]: debe ser un par [cuerda, traste]",
+    "measures[0].notes[0].frets[4]: el traste debe ser un texto, como \"3\" o \"x\""
+  ],
+  "sin-campos.json": [
+    "tab_version: falta este campo",
+    "title: falta este campo",
+    "tuning: falta este campo",
+    "base_bpm: falta este campo",
+    "tracks: falta este campo",
+    "measures: falta este campo"
+  ],
+  "no-es-objeto.json": [
+    "la tab debe ser un objeto JSON"
+  ],
+  "tipos-equivocados.json": [
+    "tab_version: versión no admitida; usa \"1.0\"",
+    "title: debe ser un texto",
+    "artist: debe ser un texto",
+    "tuning[4]: debe ser una nota de A a G, con # o b si hace falta",
+    "tuning[5]: debe ser una nota de A a G, con # o b si hace falta",
+    "base_bpm: debe ser un número entre 20 y 400",
+    "tracks[1].name: debe ser un texto",
+    "tracks[1].id: está repetido",
+    "tracks[2]: debe ser un objeto",
+    "measures[0].number: debe ser 1: los compases van seguidos desde 1",
+    "measures[0].time: debe ser 4/4, 3/4 o 2/4",
+    "measures[0].bpm: debe ser un número entre 20 y 400",
+    "measures[0].notes: debe ser una lista",
+    "measures[1]: debe ser un objeto",
+    "sections: debe tener al menos una sección"
+  ],
+  "nota-con-errores.json": [
+    "measures[0].notes[0].track: no está en tracks",
+    "measures[0].notes[0].slot: debe ser un número entero",
+    "measures[0].notes[0].frets: debe tener al menos un par [cuerda, traste]",
+    "measures[0].notes[0].mute: debe ser true o false",
+    "measures[0].notes[0].tie: debe ser true o false",
+    "measures[0].notes[0].grace: debe ser un traste, como \"5\"",
+    "measures[0].notes[0].slide: debe ser in, out_down o out_up",
+    "measures[0].notes[0].hint: debe ser un texto"
+  ],
+  "notas-repetidas.json": [
+    "measures[0].notes[1].slot: ya hay una nota ahí; junta los trastes en frets"
+  ],
+  "secciones-con-huecos.json": [
+    "sections[0].tracks[1]: está repetido",
+    "sections[0].tracks[2]: no está en tracks",
+    "sections[1].from: debe ser 3: las secciones van seguidas desde el compás 1",
+    "sections: faltan compases: del 6 al 6"
+  ],
+  "seccion-de-mas.json": [
+    "sections[1]: sobra: la tab termina en el compás 6"
+  ],
+  "seccion-demasiado-larga.json": [
+    "sections[0].to: debe ser un compás entre 1 y 6"
+  ],
+  "campos-mal-escritos.json": [
+    "section: campo no admitido",
+    "tracks[0].nombre: campo no admitido",
+    "measures[0].tempo: campo no admitido",
+    "measures[0].notes[0].palm_mute: campo no admitido",
+    "measures[0].notes[0].Tie: campo no admitido",
+    "sections[0].track: campo no admitido"
+  ]
+}
