@@ -21,5 +21,5 @@
 
 - [x] 4.1 Update `README.md`, `CHANGELOG.md`, `docs/architecture.md` and F0008; verify that they describe the new card
 - [x] 4.2 Run `tonematch evaluate` and check that the result does not change
-- [ ] 4.3 Run `/code-review high`, resolve the findings and record the outcome in the PR
-- [ ] 4.4 Archive the change with `openspec archive add-ab-playback --yes`
+- [x] 4.3 Run `/code-review high`, resolve the findings and record the outcome in the PR
+- [x] 4.4 Archive the change with `openspec archive add-ab-playback --yes`
