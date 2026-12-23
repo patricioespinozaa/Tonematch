@@ -35,9 +35,9 @@ BANDS: dict[str, tuple[float, float]] = {
 }
 ANALYSIS_RANGE = (80.0, 10000.0)
 # Guitar on an open input (F0006).
-PLAYED_MIN_DB = -45.0  # RMS of a frame; a take recorded with a normal gain is far above
-PLAYED_RANGE_DB = 20.0  # below the loudest frames by more than this: a pause or hum
-STEADY_DB = 1.0  # hum and hiss vary less than this; playing, 2 dB or more
+PLAYED_MIN_DB = -60.0  # RMS of a frame: below this there is nothing to measure
+STEADY_S = 1.5
+STEADY_DB = 0.9  # in that time hum varies up to 0.8 dB, and a guitar with a lot of gain from 0.94
 
 
 class AnalysisError(Exception):
@@ -93,22 +93,30 @@ class ToneProfile:
         return d
 
 
-def played_part(samples: np.ndarray, sample_rate: int) -> tuple[np.ndarray, float, bool]:
-    """Return the part with guitar, its seconds of sound and whether it is a constant sound.
+def _steady(level: np.ndarray, size: int) -> np.ndarray:
+    """Tell which frames belong to a stretch of `size` frames where the level hardly varies."""
+    out = np.zeros(len(level), dtype=bool)
+    if len(level) < size:
+        return out
+    stretches = np.lib.stride_tricks.sliding_window_view(level, size)
+    for start in np.flatnonzero(np.ptp(stretches, axis=1) < STEADY_DB):
+        out[start : start + size] = True
+    return out
 
-    Meant for an open input, where the hum of the pedal goes on when nobody plays. It looks at
-    the level and not at the notes, because with a lot of gain few notes stand out.
+
+def played_part(samples: np.ndarray, sample_rate: int) -> tuple[np.ndarray, float]:
+    """Return the audio without the stretches of hum or silence, and its seconds of sound.
+
+    Meant for an open input, where the hum of the pedal goes on when nobody plays. The hum is
+    recognized because its level does not vary, however loud it is.
     """
     y = np.asarray(samples, dtype=np.float64)
     level = 20 * np.log10(frame_rms(frame_signal(y, N_FFT, HOP)) + 1e-9)
-    # The 95th percentile ignores a click, and is guitar as soon as there is 1 s of it in 20.
-    loud = level > max(PLAYED_MIN_DB, np.percentile(level, 95) - PLAYED_RANGE_DB)
-    where = np.flatnonzero(loud)
-    if not len(where):
-        return y[:0], 0.0, False
-    low, high = np.percentile(level[loud], [5, 95])
-    part = y[where[0] * HOP : where[-1] * HOP + N_FFT]
-    return part, len(where) * HOP / sample_rate, bool(high - low < STEADY_DB)
+    steady = _steady(level, int(STEADY_S * sample_rate / HOP))
+    sounding = ~steady & (level > PLAYED_MIN_DB)
+    kept = np.repeat(~steady, HOP)
+    kept = np.pad(kept, (0, max(0, len(y) - len(kept))), mode="edge")[: len(y)]
+    return y[kept], float(sounding.sum()) * HOP / sample_rate
 
 
 def analyze(samples: np.ndarray, sample_rate: int) -> ToneProfile:

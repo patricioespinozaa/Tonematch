@@ -5,7 +5,7 @@ import { nf0, nf1 } from "./format.js";
 import { forgetLearning } from "./history.js";
 import { changeTitle, kpi, openReport, renderDiverging, renderWarnings } from "./report.js";
 import { state } from "./state.js";
-import { appendTarget, targetKey } from "./target.js";
+import { appendTarget, patchKey, refsKey } from "./target.js";
 
 const UPDATE_MS = 2000;
 const MAX_CHANGES = 2; // the report asks to apply one or two at a time
@@ -22,7 +22,7 @@ let live = null; // open session: { id, window_s, needed_s, song, stream, contex
 let starting = false;
 let last = null; // last update that had a report: { report, song }
 let moved = false; // a knob moved: the patch no longer says where they are
-let targetSeen = ""; // target of `last`, `before` and `moved`
+let seen = { refs: "", patch: "" }; // what `last`, `before` and `moved` are about
 let before = null; // distance before the last change on the pedal
 
 /* ---------- Capture ---------- */
@@ -40,12 +40,13 @@ async function openInput(session) {
     session.stream = await askInput(deviceId);
   } catch (err) {
     if (!deviceId || !["OverconstrainedError", "NotFoundError"].includes(err.name)) throw err;
-    await listInputs(""); // never use another one without saying so: it could be a microphone
+    // Never use another one without saying so: it could be a microphone.
+    if (!await listInputs("")) throw err;
     throw new Error("La entrada elegida ya no está conectada. Elige otra y vuelve a empezar.");
   }
   session.context = new AudioContext();
   await session.context.audioWorklet.addModule("/js/live-worklet.js");
-  const capture = new AudioWorkletNode(session.context, "capture", { numberOfOutputs: 0 });
+  const capture = session.capture = new AudioWorkletNode(session.context, "capture", { numberOfOutputs: 0 });
   capture.port.onmessage = ({ data }) => {
     session.chunks.push(data);
     const max = Math.ceil((session.window_s * session.context.sampleRate) / data.length);
@@ -69,6 +70,7 @@ async function listInputs(used) {
     el("option", { value: d.deviceId }, d.label || `Entrada ${i + 1}`)));
   if (inputs.some((d) => d.deviceId === used)) $("#live-input").value = used;
   $("#live-input-field").hidden = !inputs.length;
+  return inputs.length;
 }
 
 function samples16(chunks) {
@@ -103,6 +105,7 @@ async function start() {
   showError("");
   renderLive();
   const session = { chunks: [], round: 0 };
+  const target = refsKey() + patchKey();
   try {
     if (!navigator.mediaDevices || !window.AudioWorkletNode) throw new Error("Este navegador no permite escuchar la entrada de audio. Prueba con una versión reciente de Chrome, Edge o Firefox.");
     await openInput(session); // first: the browser asks for permission right after the click
@@ -111,7 +114,8 @@ async function start() {
     Object.assign(session, await answer(await fetch("/api/live/start", { method: "POST", body: form })));
     session.chunks = [];
     await listInputs(session.stream.getAudioTracks()[0].getSettings().deviceId);
-    if (location.hash !== "#vivo") return closeInput(session); // the user left meanwhile
+    // The user left meanwhile, and maybe came back with another reference.
+    if (location.hash !== "#vivo" || target !== refsKey() + patchKey()) return closeInput(session);
     if (session.stream.getAudioTracks()[0].readyState === "ended") throw new Error(UNPLUGGED);
     live = session;
     loop(session);
@@ -152,10 +156,15 @@ async function loop(session) {
 
 /* What is known only holds for the references and the patch it was compared with. */
 function forgetOldTarget() {
-  if (targetSeen === targetKey()) return;
-  targetSeen = targetKey();
-  last = before = null;
+  const now = { refs: refsKey(), patch: patchKey() };
+  if (now.refs !== seen.refs || now.patch !== seen.patch) last = before = null;
+  if (now.patch !== seen.patch) moved = false;
+  seen = now;
+}
+
+function trustPatch() {
   moved = false;
+  renderLive();
 }
 
 /* Forget what was played before moving a knob: it no longer describes the sound. */
@@ -165,6 +174,7 @@ function restart() {
   moved = true;
   forgetLearning(state.refs.map((f) => f.name));
   live.chunks = [];
+  live.capture.port.postMessage("choose");
   live.round++;
   setStatus("Toca otra vez el mismo pasaje.");
   setProgress(0);
@@ -205,6 +215,7 @@ export function renderLive() {
   $("#btn-live-start").textContent = starting ? "Preparando…" : "Empezar a escuchar";
   $("#btn-live-stop").hidden = !live;
   $("#btn-live-restart").hidden = !live;
+  $("#live-patch").hidden = !!live || !moved;
   $("#live-help").hidden = !!live;
   $("#live-listening").hidden = !live;
   $("#live-result").hidden = !last;
@@ -232,6 +243,7 @@ export function initLive() {
   $("#btn-live-start").addEventListener("click", start);
   $("#btn-live-stop").addEventListener("click", () => stop());
   $("#btn-live-restart").addEventListener("click", restart);
+  $("#btn-live-patch").addEventListener("click", trustPatch);
   $("#btn-live-report").addEventListener("click", openLast);
   $("#live-input").addEventListener("change", () => { if (live) { stop(); start(); } });
   // Never keep listening from a view that does not show it.

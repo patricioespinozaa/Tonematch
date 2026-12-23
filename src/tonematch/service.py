@@ -39,6 +39,7 @@ class Segment:
 LIVE_WINDOW_S = 20.0  # the comparison uses what was played in the last seconds
 LIVE_NEEDED_S = 8.0  # enough to find a 6 dB change without false suggestions
 LIVE_MIN_PEAK_DB = -50.0  # below this, the input is noise from the interface
+LIVE_LOW_PEAK_DB = -30.0  # it can be compared, but more gain gives a better measurement
 LIVE_RECENT_S = 4.0  # clipping is looked for since the previous update, so it follows the gain
 CLIP_LEVEL = 0.995  # an input this close to full scale is distorted by the interface
 
@@ -194,14 +195,18 @@ def compare_live(
     calibration: Calibration | None = None,
 ) -> LiveUpdate:
     """Compare the last seconds played with the target. `samples` is mono in [-1, 1]."""
-    if not len(samples) or np.abs(samples).max() < 10 ** (LIVE_MIN_PEAK_DB / 20):
+    if not len(samples) or np.abs(samples).max() < _amplitude(LIVE_MIN_PEAK_DB):
         return LiveUpdate(0.0, "nothing", None)
-    clipped = np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL
     y = resample(samples, sample_rate)[-int(LIVE_WINDOW_S * DEFAULT_SAMPLE_RATE) :]
-    part, signal_s, steady = played_part(y, DEFAULT_SAMPLE_RATE)
-    if steady or not signal_s:
-        return LiveUpdate(0.0, "steady" if steady else "low", None)
-    heard = "clipped" if clipped else "guitar"
+    part, signal_s = played_part(y, DEFAULT_SAMPLE_RATE)
+    if np.abs(samples[-int(LIVE_RECENT_S * sample_rate) :]).max() >= CLIP_LEVEL:
+        heard = "clipped"
+    elif signal_s < 1 and len(part) < len(y) / 2:  # most of what is heard was left out
+        heard = "steady"
+    elif np.abs(part).max() < _amplitude(LIVE_LOW_PEAK_DB):
+        heard = "low"
+    else:
+        heard = "guitar"
     if signal_s < LIVE_NEEDED_S:
         return LiveUpdate(signal_s, heard, None)
     result = _finish(
@@ -209,6 +214,10 @@ def compare_live(
     )
     result.song = target.song
     return LiveUpdate(signal_s, heard, result)
+
+
+def _amplitude(db: float) -> float:
+    return 10 ** (db / 20)
 
 
 def run_comparison(

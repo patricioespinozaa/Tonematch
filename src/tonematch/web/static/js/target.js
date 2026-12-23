@@ -10,13 +10,13 @@ export function restorePatch() {
   try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* no storage */ }
 }
 
-/* Changes when anything of the target changes. */
-export function targetKey() {
+/* They change when the references or their fragments, and the patch, are other ones. */
+export function refsKey() {
+  return JSON.stringify(state.refs.map((f) => [f.name, f.size, f.lastModified, rangeOf(f)]));
+}
+export function patchKey() {
   const song = chosenSong();
-  return JSON.stringify([
-    state.refs.map((f) => [f.name, f.size, f.lastModified, rangeOf(f)]),
-    song ? [song.name, song.patch] : $("#in-patch").value.trim(),
-  ]);
+  return JSON.stringify(song ? [song.name, song.patch] : $("#in-patch").value.trim());
 }
 
 /* Add the target to the form. Returns the name of the sheet it starts from, or null. */

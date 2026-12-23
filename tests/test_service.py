@@ -1,3 +1,5 @@
+import functools
+
 import numpy as np
 import pytest
 from scipy.io import wavfile
@@ -109,6 +111,7 @@ def test_report_includes_device(tmp_path):
     assert "En el pedal: MS 800 · Middle: 50 → " in to_markdown(result, sources)
 
 
+@functools.cache
 def _live_target():
     ref = analyze(performance("riff", seed=2, seconds=12), SR)
     return Target([ref], None, None)
@@ -121,7 +124,7 @@ def _hum(seconds, level=0.01):
 
 
 @pytest.mark.parametrize(
-    ("level", "heard"), [(1e-4, "nothing"), (0.005, "low"), (0.01, "steady"), (0.05, "steady")]
+    ("level", "heard"), [(1e-4, "nothing"), (0.005, "steady"), (0.02, "steady"), (0.05, "steady")]
 )
 def test_live_ignores_hum_without_guitar(level, heard):
     update = compare_live(_hum(20, level), SR, _live_target())
@@ -141,12 +144,29 @@ def test_live_does_not_count_the_hum_after_playing():
     assert update.comparison is None
 
 
-@pytest.mark.parametrize("pause_s", [0, 3, 6])
-def test_live_keeps_what_was_played_during_a_pause(pause_s):
-    y = np.concatenate([0.5 * performance("riff", seed=1, seconds=10), np.zeros(pause_s * SR)])
-    update = compare_live(y, SR, _live_target())
-    assert update.heard == "guitar"
+@pytest.mark.parametrize("hum", [0.0, 0.005, 0.02])
+def test_live_pause_of_any_length_never_counts_as_guitar(hum):
+    guitar = 0.5 * performance("riff", seed=1, seconds=8.5)
+    for pause_s in (1, 2, 6, 11, 14, 18, 18.6, 19, 19.4):
+        y = np.concatenate(
+            [guitar, _hum(20, hum)[: int(pause_s * SR)] if hum else np.zeros(int(pause_s * SR))]
+        )
+        update = compare_live(y, SR, _live_target())
+        assert update.signal_s < 10, pause_s
+        # While there is enough guitar the result stays; later there is none.
+        assert (update.comparison is not None) == (pause_s <= 11), pause_s
+
+
+def test_live_does_not_need_loud_guitar_but_says_it():
+    y = performance("riff", seed=1, seconds=10)
+    update = compare_live(y / np.abs(y).max() * 0.02, SR, _live_target())
+    assert update.heard == "low"
     assert update.comparison is not None
+
+
+def test_live_saturated_input_asks_for_less_gain():
+    y = np.clip(100 * performance("chords", seed=1, seconds=10), -1, 1)
+    assert compare_live(y, SR, _live_target()).heard == "clipped"
 
 
 @pytest.mark.parametrize("pattern", ["riff", "chords"])

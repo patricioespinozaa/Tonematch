@@ -41,8 +41,8 @@ input ─▶ live-worklet.js ─▶ live.js (last 20 s) ──PCM──▶ web/l
 | window | 20 s | a comparison takes about 1 s, half of the time between updates |
 | guitar needed | 8 s | see the table |
 | no signal | peak below −50 dB in the window | above the noise of an interface, below a soft take |
-| what was played | within 20 dB of the loudest 5 % of the window | leaves out pauses and hum; notes are not counted because with a lot of gain few stand out |
-| constant sound | the level varies less than 1 dB | synthetic hum and hiss vary 0.3–0.4 dB, and the riff with the most gain 2 dB |
+| hum and pauses | 1.5 s in which the level varies less than 0.9 dB | see below; they are left out of the time and of the comparison |
+| low level | peak below −30 dB | it is compared, but the view asks for more gain |
 | clipping | full scale in the last 4 s | an update takes up to 3 s, so none is missed, and the message goes away after lowering the gain |
 
 Synthetic riffs compared with another take of the same riff, 8 pairs per row and gain setting:
@@ -56,6 +56,14 @@ Synthetic riffs compared with another take of the same riff, 8 pairs per row and
 The distance never reaches 0 and moves by some tenths between takes, so the view warns that less
 than 1 dB may come from the playing.
 
+How much the level of a frame varies within 1.5 s, in synthetic signals:
+
+| signal | smallest | largest |
+|---|---|---|
+| hum, hiss and both | 0.23 dB | 0.77 dB |
+| riffs with the highest gain (24 dB) | 0.94 dB | 7.9 dB |
+| riffs and chords with less gain | 1.6 dB | 13.8 dB |
+
 The browser is asked not to cancel echo, reduce noise or control the gain: those filters are made
 for voice and change the tone of a guitar.
 
@@ -68,7 +76,7 @@ for voice and change the tone of a guitar.
 | starting | disabled button, "Preparando…" |
 | listening | status, progress to 8 s, "Cambié una perilla" and "Dejar de escuchar"; the input, if there are several |
 | with result | distance (and the previous one), up to two changes, difference per band, "Ver informe completo" |
-| stopped | the last result stays |
+| stopped | the last result stays; if a knob moved, a button says that the pedal is as in the patch again |
 | error | what failed and what to do |
 
 Components of the ToneMatch design system: Card, Kpi, Chip, Field, Button (primary for the next
@@ -84,13 +92,12 @@ view gets a ghost button, "Tocar en vivo".
 | 3 | A button after each change | detect the change | a change of passage looks like a change of knob |
 | 4 | Forget the patch values after the first change | ask what was moved | the view would give wrong values if the answer were wrong |
 | 5 | Do not learn the calibration from live takes, nor from the last take once a knob moved in the live view | mark each change | knobs move without a mark |
-| 6 | Use the loudest channel of the input | average them | the average hides clipping and adds noise |
+| 6 | Choose the loudest channel in the first 3 s of sound and keep it | average them, or always the loudest | the average hides clipping, and in a pause a microphone would be louder |
 | 7 | Show two changes at most | show all | the report recommends one or two at a time |
 
 ## Risks / Trade-offs
 
 - [Playing another passage gives other suggestions] → the view asks for the same passage, and the
   comparison already warns about another register.
-- [Loud hum that varies, or a room microphone, can count as guitar] → the view names the input, and
-  stops listening when it is unplugged instead of using another one.
+- [Hum that varies, or a room microphone, can count as guitar] → the view names the input, and stops listening when it is unplugged instead of using another one.
 - [Not tried with a real interface] → checked with a simulated input; the musician has to confirm it.
