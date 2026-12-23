@@ -18,7 +18,7 @@ def test_run_comparison_with_files_and_segment(tmp_path):
     assert [(s.control_id, s.action) for s in result.suggestions][:1] == [("middle", "subir")]
 
     report = to_dict(result, {"mine": "mia.wav", "reference": ["ref.wav"]})
-    assert report["report_version"] == REPORT_VERSION == "0.4"
+    assert report["report_version"] == REPORT_VERSION == "0.5"
     assert len(report["curve"]["diff_db"]) == len(report["curve"]["fit_db"]) == 20
     assert report["summary"]["distance_db"] > 0
     assert set(report["summary"]["band_thresholds_db"]) == set(report["diff"]["band_db"])

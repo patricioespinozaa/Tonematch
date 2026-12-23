@@ -96,9 +96,14 @@
           <h2 id="h-patch" class="h2">Tu patch</h2>
           <span class="muted small">Opcional · Zoom G1X Four</span>
         </div>
-        <label class="field">Bloques en orden, con los valores que tengas
+        <label class="field" id="song-field" hidden>Punto de partida
+          <select id="in-song"></select>
+        </label>
+        <div id="song-summary" class="song-summary" aria-live="polite" hidden></div>
+        <label class="field" id="patch-field">Bloques en orden, con los valores que tengas
           <input type="text" id="in-patch" name="patch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="patch-help" placeholder="NYC Muff: Sustain=70, Tone=58 &gt; ZNR &gt; FD Spring: Mix=12">
         </label>
+        <p class="muted small" id="song-invalid" hidden></p>
         <p class="muted small" id="patch-help">Con tu patch, cada cambio indica el bloque, el parámetro y el valor nuevo. Usa los nombres del pedal o de ToneLib.</p>
       </section>
 
@@ -173,6 +178,14 @@
           <span class="muted small">Aplica uno o dos, vuelve a grabar y compara otra vez.</span>
         </div>
         <ol class="suggestions" id="suggestions"></ol>
+        <div id="song-save" class="card stack-sm" hidden>
+          <div class="action-bar__cta song-save__row">
+            <p id="song-save-text"></p>
+            <button type="button" class="btn btn--ghost" id="btn-song-save" disabled>Guardar en la ficha</button>
+          </div>
+          <p class="muted small" id="song-save-hint"></p>
+          <div id="song-save-result" class="stack-sm" role="status"></div>
+        </div>
       </section>
 
       <section id="no-changes" class="card stack" hidden>

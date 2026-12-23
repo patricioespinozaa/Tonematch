@@ -12,7 +12,8 @@ from tonematch.service import ComparisonResult
 # 0.2: `summary`. 0.3 (F0009): `curve`, `eq_fit`, `character`, `effects`, `calibration`,
 # `warnings`, `notes`; suggestions with `control_id`, `category`, `value`, `confidence`.
 # 0.4 (F0002): `device` at the root and in each suggestion; `value_db`.
-REPORT_VERSION = "0.4"
+# 0.5 (F0013): `song`, the sheet and patch used as the starting point, or null.
+REPORT_VERSION = "0.5"
 BAND_THRESHOLD_DB = 2.0
 
 
@@ -91,6 +92,14 @@ def _to_dict(result: ComparisonResult, sources: dict) -> dict:
     return {
         "report_version": REPORT_VERSION,
         "sources": sources,
+        "song": None
+        if result.song is None
+        else {
+            "file": result.song.file,
+            "title": result.song.title,
+            "artist": result.song.artist,
+            "patch": result.song.patch,
+        },
         "summary": summarize(result),
         "warnings": rec.warnings,
         "notes": rec.notes,
@@ -153,8 +162,10 @@ def to_markdown(result: ComparisonResult, sources: dict) -> str:
         "- **Referencia(s):** " + ", ".join(f"`{r}`" for r in sources["reference"]),
         f"- **Distancia de tono:** {s['distance_db']:.1f} dB · las perillas explican el "
         f"{s['explained_pct']:.0f} % de la diferencia".replace(".", ","),
-        "",
     ]
+    if result.song:
+        lines.append(f"- **Ficha:** {result.song.title} · patch `{result.song.patch}`")
+    lines.append("")
     for w in rec.warnings:
         lines += [f"> ⚠ {w}", ""]
     lines += [

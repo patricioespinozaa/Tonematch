@@ -16,7 +16,15 @@ from tonematch.catalog.patch import PatchBlock, parse_patch
 from tonematch.recommend.calibration import Calibration
 from tonematch.recommend.device import DeviceTarget, map_to_device
 from tonematch.recommend.engine import Recommendation, Suggestion, recommend
-from tonematch.songs.io import SongFileError, create_sheet, read_sheet, sheet_files, sheet_path
+from tonematch.songs.apply import Applied, ApplyError, apply_changes, pick_patch, set_amp, to_patch
+from tonematch.songs.io import (
+    SongFileError,
+    create_sheet,
+    read_sheet,
+    save_sheet,
+    sheet_files,
+    sheet_path,
+)
 from tonematch.songs.lint import lint_song
 from tonematch.songs.model import Issue, Song, read_song
 from tonematch.tabs import schema
@@ -42,6 +50,17 @@ class LearnInput:
     other_changes: bool = False  # Gain/compressor/graphic EQ moved: nothing is learned
 
 
+@dataclass(frozen=True)
+class SongStart:
+    """Patch of a song sheet used as the starting point of a comparison."""
+
+    file: str
+    title: str
+    artist: str
+    patch: str  # id inside the sheet
+    blocks: list[PatchBlock]
+
+
 @dataclass
 class ComparisonResult:
     mine: ToneProfile
@@ -53,6 +72,7 @@ class ComparisonResult:
     patch: list[PatchBlock] | None  # None: not given
     targets: list[DeviceTarget]  # one per suggestion, in the same order
     learned: dict[str, float] = field(default_factory=dict)
+    song: SongStart | None = None  # None: the patch was not taken from a sheet
 
     @property
     def suggestions(self) -> list[Suggestion]:
@@ -121,13 +141,15 @@ def run_comparison(
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
     patch: str | None = None,
+    song: SongStart | None = None,
 ) -> ComparisonResult:
     """Analyze your recording and the references, compare them and generate suggestions.
 
     `reference_segment` applies to every reference. `reference_segments` gives one range per
     reference, in the same order, and takes priority; it raises `ValueError` if the counts differ.
 
-    `patch` is the patch text (see `catalog/patch.py`). Raises `PatchError` if it cannot be
+    `patch` is the patch text (see `catalog/patch.py`) and `song` the patch of a sheet (see
+    `song_start`); only one of them can be given. Raises `PatchError` if it cannot be
     understood, and `AudioLoadError` or `AnalysisError` if a file is not usable.
     """
     if not reference_paths:
@@ -139,10 +161,17 @@ def run_comparison(
     )
     if len(segments) != len(reference_paths):
         raise ValueError("Se necesita un tramo por referencia.")
-    blocks = read_patch(patch)  # before the analysis: a typo fails right away
+    # Before the analysis: a typo fails right away.
+    blocks = read_patch(patch)
+    if song:
+        if blocks:
+            raise ValueError("Indica tu patch o una ficha, no las dos cosas.")
+        blocks = song.blocks
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
-    return _finish(mine, refs, calibration, learn, blocks)
+    result = _finish(mine, refs, calibration, learn, blocks)
+    result.song = song
+    return result
 
 
 @dataclass(frozen=True)
@@ -197,3 +226,57 @@ def validate_tab_file(path: str | Path) -> list[TabError]:
         return validate_tab(read_tab(path))
     except TabReadError as exc:
         return [TabError("", str(exc))]
+
+
+def _valid_song(target: str | Path, folder: str | Path | None) -> tuple[Path, Any, Song]:
+    """Read a sheet that must be right. Raises `SongFileError` with its first error."""
+    path = sheet_path(target, folder)
+    data = read_sheet(path)
+    song, errors = read_song(data)
+    if song is None:
+        first = errors[0]
+        raise SongFileError(f"La ficha {path.name} no es válida. {first.path}: {first.message}")
+    return path, data, song
+
+
+def song_start(
+    target: str | Path, patch_id: str | None = None, folder: str | Path | None = None
+) -> SongStart:
+    """Return the patch of a sheet, ready to compare. Raises `ValueError` if it cannot be used."""
+    path, _, song = _valid_song(target, folder)
+    patch = pick_patch(song, patch_id)
+    return SongStart(path.name, song.title, song.artist, patch.id, to_patch(patch, load_catalog()))
+
+
+def apply_to_song(
+    target: str | Path,
+    *,
+    report: dict | None = None,
+    numbers: list[int] | None = None,
+    amp: dict[str, float] | None = None,
+    patch_id: str | None = None,
+    folder: str | Path | None = None,
+) -> Applied:
+    """Save in a sheet the suggestions of its report that were applied, and new amp positions.
+
+    `numbers` counts the suggestions from 1. The previous sheet stays in a `.bak` file. The
+    file is not written if nothing changes. Raises `ValueError` if the report is not usable.
+    """
+    path, data, song = _valid_song(target, folder)
+    result = Applied(data)
+    if report is not None:
+        try:
+            result = apply_changes(data, song, report, numbers or [], load_catalog())
+            patch_id = patch_id or report["song"]["patch"]
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ApplyError("El informe no tiene el formato esperado. Compara otra vez.") from exc
+    if amp:
+        knobs = set_amp(result.data, song, patch_id, amp)
+        result = Applied(knobs.data, result.saved + knobs.saved, result.skipped + knobs.skipped)
+    if result.saved:
+        # A report is a file anyone can edit: never leave a sheet that is not valid.
+        _, errors = read_song(result.data)
+        if errors:
+            raise ApplyError(f"No guardo la ficha: {errors[0].path}: {errors[0].message}")
+        save_sheet(path, result.data)
+    return result
