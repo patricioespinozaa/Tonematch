@@ -37,7 +37,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0002](features/F0002-catalogo-g1x-four.md) | Zoom G1X Four catalog and suggestions with real parameters | implemented | catalog · recommendations · CLI · web |
 | [F0003](features/F0003-separar-guitarra.md) | Separate the guitar from a song and use it as the reference | implemented | separation · CLI |
 | [F0004](features/F0004-recomendaciones-con-llm.md) | Recommendations with an LLM: a checked plan from the report, the catalog and the song sheet | implemented (not tried with a real key) | advise · CLI |
-| [F0006](features/F0006-modo-en-vivo.md) | Live mode: compare while playing | in progress | web · service |
+| [F0006](features/F0006-modo-en-vivo.md) | Live mode: compare while playing | implemented (not tried with a real audio interface) | web · service |
 | [F0007](features/F0007-interfaz-web-local.md) | Local web interface: upload files, report and iterations | implemented | web · CLI |
 | [F0008](features/F0008-escuchar-y-elegir-tramo.md) | Listen to both takes and choose the range on the waveform | implemented | web |
 | [F0009](features/F0009-analisis-v2.md) | Analysis v2: robust measurements, model fitting, calibration and effects | implemented | analysis · recommendations · evaluation |

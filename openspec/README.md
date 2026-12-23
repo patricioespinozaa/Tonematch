@@ -22,4 +22,4 @@ The tool is not a project dependency: run it with
 
 | change | feature |
 |---|---|
-| [`live-mode`](changes/live-mode/proposal.md) | [F0006](../docs/features/F0006-modo-en-vivo.md) |
+| — | — |

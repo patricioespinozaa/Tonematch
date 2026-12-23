@@ -2,14 +2,14 @@
 
 | field | value |
 |---|---|
-| **Status** | `in progress` |
+| **Status** | `implemented` |
 | **Author** | patricioespinozaa |
 | **Created** | 2026-12-23 |
 | **Modules** | `web`, `service`, `audio`, `analysis` |
-| **OpenSpec change** | [`live-mode`](../../openspec/changes/live-mode/proposal.md) |
-| **Views** | [User Experience](../../openspec/changes/live-mode/design.md#user-experience) |
+| **OpenSpec change** | [`live-mode`](../../openspec/changes/archive/2026-12-23-live-mode/proposal.md) |
+| **Views** | [User Experience](../../openspec/changes/archive/2026-12-23-live-mode/design.md#user-experience) |
 | **Issue** | [#12](https://github.com/patricioespinozaa/Tonematch/issues/12) |
-| **PR** | pending |
+| **PR** | [PR 33](https://github.com/patricioespinozaa/Tonematch/pull/33) |
 | **Related** | F0001, F0007, F0008, F0013 |
 
 ## Summary
@@ -32,17 +32,30 @@ changes and compare again, and that loop is what people skip.
 
 ## Specification
 
-- **Scope:** [`proposal.md`](../../openspec/changes/live-mode/proposal.md)
-- **Requirements and scenarios:** [`live-mode`](../../openspec/changes/live-mode/specs/live-mode/spec.md)
-- **Design and decisions:** [`design.md`](../../openspec/changes/live-mode/design.md)
-- **Tasks and tests:** [`tasks.md`](../../openspec/changes/live-mode/tasks.md)
+- **Scope:** [`proposal.md`](../../openspec/changes/archive/2026-12-23-live-mode/proposal.md)
+- **Requirements and scenarios:** [`live-mode`](../../openspec/changes/archive/2026-12-23-live-mode/specs/live-mode/spec.md)
+- **Design and decisions:** [`design.md`](../../openspec/changes/archive/2026-12-23-live-mode/design.md)
+- **Tasks and tests:** [`tasks.md`](../../openspec/changes/archive/2026-12-23-live-mode/tasks.md)
 
 ## Outcome
 
-Pending.
+**Delivered:** the "En vivo" view, which measures the noise of your gear, compares what you play and
+keeps the previous distance after each change.
+
+| metric | target | result |
+|---|---|---|
+| Files to record per attempt | 0 | 0 |
+| Seconds of guitar until the first suggestion | ≤ 10 | 8, after 2 without playing |
+| False suggestions with the same gear | 0 | 0 of 16 synthetic takes |
+
+**Differences from the plan:** the code review showed that hum cannot be told from guitar by its
+sound alone, so the view first measures two seconds without playing.
+
+**Pending:** it was tried only with a simulated input. It has to be tried with a real audio interface.
 
 ## History
 
 | date | author | change |
 |---|---|---|
 | 2026-12-23 | patricioespinozaa | created |
+| 2026-12-23 | patricioespinozaa | implemented |
