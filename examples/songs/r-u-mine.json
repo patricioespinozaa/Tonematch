@@ -1,0 +1,38 @@
+{
+  "song_version": "1.0",
+  "title": "R U Mine?",
+  "artist": "Arctic Monkeys",
+  "tuning": ["E", "A", "D", "G", "B", "E"],
+  "tempo": [{"from_measure": 1, "bpm": 97}],
+  "patches": [
+    {
+      "id": "riff",
+      "name": "R U Mine",
+      "slot": 52,
+      "role": "toda la canción",
+      "pickup": "puente",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Clean",
+        "controls": {"Gain": 2, "Bass": 7, "Middle": 4, "Treble": 6, "Reverb": 1}
+      },
+      "chain": [
+        {
+          "block": "NYC Muff",
+          "params": {"Sustain": 70, "Tone": 58, "Balance": 100, "Volume": 55}
+        },
+        {
+          "block": "ZNR",
+          "params": {"Detect": "GTRIN", "Depth": 100, "Threshold": 50, "Decay": 15}
+        },
+        {"block": "FD Spring", "params": {"Color": 0, "Lo": 60, "Hi": 70, "Mix": 12}}
+      ],
+      "tweaks": [
+        {"if": "suena embarrado", "then": "Sustain en 65 y Bass del ampli en 6"},
+        {"if": "suena áspero", "then": "Tone del NYC Muff en 50 y Treble del ampli en 5"},
+        {"if": "falta peso", "then": "ampli en Drive con Gain 3"}
+      ]
+    }
+  ],
+  "technique": ["Bajar el volumen de la guitarra a 7-8 y apagar con las manos las cuerdas que no se tocan"]
+}

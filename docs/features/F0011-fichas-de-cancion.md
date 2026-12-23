@@ -2,17 +2,17 @@
 
 | field | value |
 |---|---|
-| **Status** | `draft` |
+| **Status** | `implemented` |
 | **Type** | feature |
 | **Author** | p.bastian.2021@gmail.com |
 | **Reviewer** | self-review |
 | **Created** | 2026-12-23 |
 | **Last updated** | 2026-12-23 |
-| **Document version** | 0.2 |
-| **Module** | catalog · CLI · cross-cutting (new `songs/`) |
-| **OpenSpec change** | [`openspec/changes/add-song-sheets/`](../../openspec/changes/add-song-sheets/proposal.md) |
+| **Document version** | 1.0 |
+| **Module** | catalog · CLI · cross-cutting (`songs/`) |
+| **OpenSpec change** | [`openspec/changes/archive/2026-12-23-add-song-sheets/`](../../openspec/changes/archive/2026-12-23-add-song-sheets/proposal.md) |
 | **Issue** | [#15](https://github.com/patricioespinozaa/Tonematch/issues/15) |
-| **Branch / PR** | [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2) |
+| **Branch / PR** | `feat/F0011-song-sheets`, [PR 22](https://github.com/patricioespinozaa/Tonematch/pull/22) (proposal: [PR 2](https://github.com/patricioespinozaa/Tonematch/pull/2)) |
 | **Related** | R0002 (origin), F0002 (catalog), F0012 (practice), F0013 (reserved: the sheet as the starting point of the comparison), `docs/architecture.md` |
 
 > The requirements, design and tasks live in the OpenSpec change while it is in progress. This
@@ -61,11 +61,11 @@ are stored as name-value pairs).
 
 ## 4. Scope
 
-See [`proposal.md`](../../openspec/changes/add-song-sheets/proposal.md#what-changes).
+See [`proposal.md`](../../openspec/changes/archive/2026-12-23-add-song-sheets/proposal.md#what-changes).
 
 ## 5. Requirements
 
-See [`song-sheets`](../../openspec/changes/add-song-sheets/specs/song-sheets/spec.md) and [`song-sheet-checks`](../../openspec/changes/add-song-sheets/specs/song-sheet-checks/spec.md). Each requirement keeps its R-NN identifier.
+See [`song-sheets`](../../openspec/changes/archive/2026-12-23-add-song-sheets/specs/song-sheets/spec.md) and [`song-sheet-checks`](../../openspec/changes/archive/2026-12-23-add-song-sheets/specs/song-sheet-checks/spec.md). Each requirement keeps its R-NN identifier.
 
 ## 6. Scenarios and acceptance criteria
 
@@ -73,43 +73,62 @@ See the scenarios of each requirement in the same files as section 5.
 
 ## 7. Solution design
 
-See [Architecture](../../openspec/changes/add-song-sheets/design.md#architecture) in `design.md`.
+See [Architecture](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#architecture) in `design.md`.
 
 ## 8. Contracts and data
 
-See [Contracts and Data](../../openspec/changes/add-song-sheets/design.md#contracts-and-data) in `design.md`.
+See [Contracts and Data](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#contracts-and-data) in `design.md`.
 
 ## 9. Interface and user experience
 
-See [User Experience](../../openspec/changes/add-song-sheets/design.md#user-experience) in `design.md`.
+See [User Experience](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#user-experience) in `design.md`.
 
 ## 10. Decisions
 
-See [Decisions](../../openspec/changes/add-song-sheets/design.md#decisions) in `design.md`.
+See [Decisions](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#decisions) in `design.md`.
 
 ## 11. AI / ML and audio heuristics
 
-See [Audio and Heuristics](../../openspec/changes/add-song-sheets/design.md#audio-and-heuristics) in `design.md`.
+See [Audio and Heuristics](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#audio-and-heuristics) in `design.md`.
 
 ## 12. Security, rights and gear
 
-See [Security, Rights and Gear](../../openspec/changes/add-song-sheets/design.md#security-rights-and-gear) in `design.md`.
+See [Security, Rights and Gear](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#security-rights-and-gear) in `design.md`.
 
 ## 13. Risks, dependencies and open questions
 
-See [Risks / Trade-offs](../../openspec/changes/add-song-sheets/design.md#risks--trade-offs) in `design.md`.
+See [Risks / Trade-offs](../../openspec/changes/archive/2026-12-23-add-song-sheets/design.md#risks--trade-offs) in `design.md`.
 
 ## 14. Implementation plan
 
-See [`tasks.md`](../../openspec/changes/add-song-sheets/tasks.md). Progress is marked there.
+See [`tasks.md`](../../openspec/changes/archive/2026-12-23-add-song-sheets/tasks.md). Progress is marked there.
 
 ## 15. Tests
 
-Each task in [`tasks.md`](../../openspec/changes/add-song-sheets/tasks.md) states the test or manual check that verifies it.
+Each task in [`tasks.md`](../../openspec/changes/archive/2026-12-23-add-song-sheets/tasks.md) states the test or manual check that verifies it.
 
 ## 16. Outcome
 
-Pending.
+**Delivered:** the sheet format 1.0, the `song new | list | show | validate` commands, the rules
+L-01 to L-07 and the six example sheets in `examples/songs/`.
+
+| metric | target | result |
+|---|---|---|
+| Valid example sheets | 6/6 | 6/6, without warnings |
+| Assembly rules with a positive and a negative test | 5/5 | 6/6 (L-01 to L-05 and L-07) |
+| Time to create a new sheet | ≤ 15 min | not measured: it needs the musician |
+| New dependencies | 0 | 0 |
+
+**Differences from the plan**
+
+- The role of each block comes from the F0002 catalog, which reached `main` first. There is no
+  `songs/blocks.py`.
+- L-07 is new: it checks parameter names and values against the catalog. It found a wrong value in
+  the original notes for Loser (VinFLNGR Resonance at 15; the pedal accepts up to 10). The example
+  uses 10.
+- Where the notes gave a range, such as Sustain 30-35, the example uses a value inside it.
+
+**Pending:** measure the time to create a sheet, and the web views, which are not in the scope.
 
 ## 17. History
 
@@ -117,3 +136,4 @@ Pending.
 |---|---|---|---|
 | 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | created from R0002 |
 | 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | requirements, design and tasks move to the OpenSpec change; this document stays as the record |
+| 2026-12-23 | 1.0 | patricioespinozaa | implemented; roles and ranges come from the catalog, and L-07 is added |
