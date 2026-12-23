@@ -1,4 +1,4 @@
-"""Command line: analyze, separate, compare, calibrate, catalog, song, tab, evaluate and serve."""
+"""Command line: `tonematch` and its subcommands."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from tonematch.advise.render import render_advice, render_preview
+from tonematch.advise.request import NothingToPlan, printable
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
 from tonematch.catalog.loader import UnknownName, load_catalog
@@ -23,7 +25,9 @@ from tonematch.service import (
     export_guitar,
     list_songs,
     load_song,
+    prepare_advice,
     profile_file,
+    request_advice,
     run_comparison,
     song_start,
     validate_tab_file,
@@ -192,6 +196,29 @@ def cmd_song_validate(args: argparse.Namespace) -> int:
         texts = [render_issues(path.name, r.issues, r.song) for path, r in results]
         print("\n\n".join(texts))
     return 1 if any(result.errors for _, result in results) else 0
+
+
+def cmd_advise(args: argparse.Namespace) -> int:
+    song = None
+    if args.song:
+        result = load_song(args.song, args.dir)
+        if result.song is None:
+            name = sheet_path(args.song, args.dir).name
+            print(printable(render_issues(name, result.issues, None)), file=sys.stderr)
+            return 1
+        song = result.song
+    try:
+        request = prepare_advice(args.report, song, args.song_patch)
+    except NothingToPlan as exc:
+        print(f"{exc} No se envió nada.")
+        return 0
+    if args.dry_run:
+        print(render_preview(request))
+        return 0
+    print("Enviando los datos a la API de Claude. Puede tardar unos minutos…", file=sys.stderr)
+    advice, reply = request_advice(request)
+    print(render_advice(advice, request, reply))
+    return 0
 
 
 def _printable(text: str) -> str:
@@ -397,6 +424,17 @@ def build_parser() -> argparse.ArgumentParser:
     g.set_defaults(func=cmd_catalog)
 
     _add_song_parser(sub)
+
+    v = sub.add_parser(
+        "advise",
+        help="Pide a un LLM un plan a partir del informe (envía datos a Anthropic; tiene costo).",
+    )
+    v.add_argument("report", help="informe JSON de compare --json o descargado de la web")
+    v.add_argument("--song", help="ficha de la canción: nombre o ruta")
+    v.add_argument("--song-patch", help="patch de la ficha, si tiene varios (su id)")
+    v.add_argument("--dir", help=f"carpeta de las fichas (por defecto ${DIR_VARIABLE})")
+    v.add_argument("--dry-run", action="store_true", help="mostrar qué se enviaría, sin enviarlo")
+    v.set_defaults(func=cmd_advise)
 
     t = sub.add_parser("tab", help="Tablaturas para practicar.")
     tab_sub = t.add_subparsers(dest="tab_command", required=True)

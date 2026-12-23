@@ -9,12 +9,16 @@ import pytest
 import soundfile as sf
 from scipy.io import wavfile
 
+from tests.advise.conftest import REPORT, reply, step
+from tonematch.advise.client import Reply
 from tonematch.cli import main
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
 from tonematch.separation import cache, demucs
 from tonematch.separation.stem import Stem
+
+EXAMPLES = Path(__file__).parents[1] / "examples" / "songs"
 
 
 def test_calibrate_sweep_from_cli(tmp_path, capsys):
@@ -189,6 +193,39 @@ def test_song_warnings_do_not_change_the_exit_code(tmp_path, capsys):
     path.write_text(path.read_text(encoding="utf-8").replace("GTRIN", "EFXIN"), encoding="utf-8")
     assert main(["song", "validate", str(path)]) == 0
     assert "Ficha válida con 1 aviso." in capsys.readouterr().out
+
+
+def test_advise_without_network(tmp_path, capsys, monkeypatch):
+    path = tmp_path / "informe.json"
+    path.write_text(json.dumps(REPORT), encoding="utf-8")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    assert main(["advise", str(path), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert '"control_id": "gain"' in out
+    assert "privado.wav" not in out
+    assert main(["advise", str(path)]) == 2
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+    assert main(["advise", str(path), "--song", "falta", "--dir", str(tmp_path)]) == 1
+    assert main(["advise", str(tmp_path / "nada.json")]) == 2
+
+    path.write_text(json.dumps(REPORT | {"suggestions": []}), encoding="utf-8")
+    assert main(["advise", str(path)]) == 0
+    assert "No se envió nada" in capsys.readouterr().out
+    path.write_text("{", encoding="utf-8")
+    assert main(["advise", str(path)]) == 2
+
+
+def test_advise_with_a_simulated_reply(tmp_path, capsys, monkeypatch):
+    path = tmp_path / "informe.json"
+    path.write_text(json.dumps(REPORT), encoding="utf-8")
+    answer = Reply(reply(step(settings={"Sustain": "85"})), "modelo", 1, 2)
+    monkeypatch.setattr("tonematch.service.send", lambda request: answer)
+    song = ["--song", "r-u-mine", "--dir", str(EXAMPLES)]
+    assert main(["advise", str(path), *song]) == 0
+    captured = capsys.readouterr()
+    assert "Sustain: 70 → 85" in captured.out
+    assert "Enviando" in captured.err
 
 
 def test_song_show_can_be_saved_on_a_windows_code_page(tmp_path):

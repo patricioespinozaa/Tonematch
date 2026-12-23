@@ -36,6 +36,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0001](features/F0001-comparacion-offline.md) | Offline tone comparison with suggestions | implemented (heuristics replaced by F0009) | analysis · recommendations · CLI |
 | [F0002](features/F0002-catalogo-g1x-four.md) | Zoom G1X Four catalog and suggestions with real parameters | implemented | catalog · recommendations · CLI · web |
 | [F0003](features/F0003-separar-guitarra.md) | Separate the guitar from a song and use it as the reference | implemented | separation · CLI |
+| [F0004](features/F0004-recomendaciones-con-llm.md) | Recommendations with an LLM: a checked plan from the report, the catalog and the song sheet | implemented (not tried with a real key) | advise · CLI |
 | [F0007](features/F0007-interfaz-web-local.md) | Local web interface: upload files, report and iterations | implemented | web · CLI |
 | [F0008](features/F0008-escuchar-y-elegir-tramo.md) | Listen to both takes and choose the range on the waveform | implemented | web |
 | [F0009](features/F0009-analisis-v2.md) | Analysis v2: robust measurements, model fitting, calibration and effects | implemented | analysis · recommendations · evaluation |
@@ -50,7 +51,6 @@ The issue of each open feature is linked in its record.
 
 | reserved ID | idea | depends on | issue |
 |---|---|---|---|
-| F0004 | Recommendations with an LLM from the JSON report and the catalog | F0001, F0002 | [#10](https://github.com/patricioespinozaa/Tonematch/issues/10) |
 | F0005 | Read and write pedal patches over USB MIDI (experimental) | R0001, F0002 | [#11](https://github.com/patricioespinozaa/Tonematch/issues/11) |
 | F0006 | Live mode (comparison while playing) | F0001 | [#12](https://github.com/patricioespinozaa/Tonematch/issues/12) |
 | F0014 | Show a guitar that follows the tab, first in 2D and later as a 3D model | F0012 | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
@@ -76,6 +76,7 @@ The issue of each open feature is linked in its record.
 | [ADR-0003](adr/ADR-0003-ajuste-por-modelos-y-evaluacion.md) | Model fitting with uncertainty, validated with a known-answer evaluation | accepted |
 | [ADR-0004](adr/ADR-0004-feature-workflow.md) | One workflow for every feature, checked in CI | accepted |
 | [ADR-0005](adr/ADR-0005-guitar-separation-model.md) | Separate the guitar with Demucs, as an optional extra with a local cache | accepted |
+| [ADR-0006](adr/ADR-0006-llm-asks-only-on-demand.md) | The LLM only advises, on demand, and is checked | accepted |
 
 ## Research
 

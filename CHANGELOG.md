@@ -20,6 +20,9 @@ Changes that a user of ToneMatch can notice. The format follows
 - Song sheets: `tonematch song new`, `list`, `show` and `validate` save the setup of
   each song and warn about known assembly mistakes. Six example sheets in
   `examples/songs/` (F0011).
+- `tonematch advise` asks an LLM for a plan from a report, your patch and, if you
+  want, a song sheet. It needs your own API key and sends those data to Anthropic,
+  never audio. `--dry-run` shows them first (F0004).
 - Compare from a song sheet with `compare --song` or in the web interface, and save
   to it the changes you applied. `tonematch song apply` also saves the knobs of your
   amp. The previous sheet stays in a `.bak` file (F0013).

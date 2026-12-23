@@ -14,7 +14,7 @@ for. Each layer hands simple data (arrays, dataclasses, JSON) to the next, so th
 │ io.py     │   │ features.py      │   │ engine.py        │   │ Markdown/JSON│
 │ (F0006    │   │ compare.py       │   │ eq_model.py      │   │ (F0005: MIDI │
 │  live)    │   │                  │   │ calibration.py   │   │  pedal)      │
-│           │   │                  │   │ (F0004: LLM)     │   │              │
+│           │   │                  │   │                  │   │              │
 └───────────┘   └──────────────────┘   └────────┬─────────┘   └──────────────┘
       ▲                                         ▼
  separation/ (F0003)                      catalog/ (F0002)
@@ -51,10 +51,14 @@ there and to this table.
 | `songs/apply.py` | patch of a sheet for `compare`, and changes of a report back to the sheet (F0013) | read or write files |
 | `songs/io.py` | folder, names, reading, creation and safe writing of sheets | validate them |
 | `songs/render.py` | sheet, list, issues and saved changes as terminal text | read files |
+| `advise/request.py` | fields sent to the LLM, prompt and reply schema (F0004) | use the network |
+| `advise/client.py` | call to the Claude API; the only module that sends user data over the network | choose what is sent or check the reply |
+| `advise/check.py` | reply → `Advice`: discards what the catalog, the patch or the measurements do not support | correct a step |
+| `advise/render.py` | plan and preview as terminal text | decide |
 | `tabs/` | practice tab format (F0012): `schema.py` validates it and `files.py` reads it from disk | know about audio or the web |
 | `report.py` | format the result (strict JSON v0.5, Markdown) | compute |
-| `service.py` | use cases: compare and learn, song sheets, validate a tab; shared by CLI, web and evaluation | format or know about HTTP |
-| `cli.py` | analyze, separate, compare, calibrate, catalog, song, tab, evaluate, serve | contain analysis logic |
+| `service.py` | use cases: compare and learn, song sheets, advice, validate a tab; shared by CLI, web and evaluation | format or know about HTTP |
+| `cli.py` | analyze, separate, compare, calibrate, catalog, song, advise, tab, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`, `ref_segments`), static files | analyze; listen outside 127.0.0.1 |
 | `web/songs.py` | `GET /api/songs` and `POST /api/songs/apply`: sheets by name, never by path (F0013) | change a sheet without `service.py` |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute audio measurements; the waveform and the playback volume serve to choose and to listen, and are never a result |
@@ -70,6 +74,18 @@ profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ d
                           effects differ) → graphic EQ (residual) → effects → notes/warnings
                             └─▶ device: each suggestion → block · parameter · value (catalog + patch)
 ```
+
+## Advice flow (F0004)
+
+```
+report.json ─┐
+song sheet ──┼─▶ request: picked fields ──▶ client ──▶ Claude API
+catalog ─────┘        │ (--dry-run stops here)            │
+                      └────────▶ check ◀── JSON reply ◀───┘
+                                   └─▶ render: plan, resulting patch, discarded steps
+```
+
+Only `tonematch advise` starts it (ADR-0006).
 
 ## Data conventions
 

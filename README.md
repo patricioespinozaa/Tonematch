@@ -38,7 +38,8 @@ The interface, the CLI messages and the report are in Spanish.
    upload the new take.
 
 Everything runs on your computer: the audio never leaves it and is deleted when
-each analysis ends.
+each analysis ends. The only command that uses the internet is the optional
+[`tonematch advise`](#advice-from-an-llm-optional), and it does not send audio.
 
 ### Tell it what is in your patch
 
@@ -176,6 +177,37 @@ Presence, knob by knob, and only what exceeds two standard errors of the
 measurement is suggested. What no knob explains appears as **EQ gráfico**
 (graphic EQ). The order is always Gain → compressor → EQ → effects.
 
+## Advice from an LLM (optional)
+
+The report gives separate suggestions. `tonematch advise` asks Claude, Anthropic's
+LLM, to turn them into one ordered plan for the blocks in your pedal:
+
+```bash
+pip install -e ".[llm]"
+tonematch compare --mine my_take.wav --reference ref.wav \
+    --patch "NYC Muff: Sustain=70, Tone=58 > ZNR" --json report.json
+tonematch advise report.json --dry-run                         # see what would be sent
+tonematch advise report.json --song r-u-mine --dir examples/songs
+```
+
+It also reads the JSON that you download from the web interface. It needs to know
+your patch: write it when you compare, or use the one in a song sheet with `--song`.
+
+**What leaves your computer.** The measured differences and suggestions, your patch
+and, with `--song`, the title, artist, tuning, tempo, technique notes, and the amp and
+pedal settings of the sheet. Never the audio, the names of your files or your
+calibration. Anthropic [keeps the
+requests for 30 days](https://support.claude.com/en/articles/15425996-data-retention-practices-for-covered-models).
+
+**Key and cost.** You need your own [Claude API key](https://platform.claude.com) in
+the `ANTHROPIC_API_KEY` environment variable. Each plan is charged to that account,
+and the tokens used appear at the end. Do not write the key in a file of the
+repository.
+
+**What is checked.** ToneMatch discards the steps that name a block, parameter or
+value that your pedal does not have, or that go against what was measured, and tells
+you which ones. It cannot check the explanations: trust your ear and compare again.
+
 ## Calibration: let it learn your gear
 
 By default, 10 points of a knob are assumed to move 1.5 dB. Your gear may differ,
@@ -268,7 +300,7 @@ false positives and an error of 21 points).
 
 ## Roadmap
 
-Song separation in the web interface, recommendations with an LLM, writing to the pedal
+Song separation in the web interface, writing to the pedal
 over MIDI, live mode and evaluation with real recordings. Details in
 [`docs/README.md`](docs/README.md).
 
