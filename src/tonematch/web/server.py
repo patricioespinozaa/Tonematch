@@ -251,6 +251,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path not in ("/api/compare", "/api/songs/apply"):
             return self._json(HTTPStatus.NOT_FOUND, {"detail": "No encontrado."})
+        if not self._is_local():  # before reading the body, which can be large
+            return self._forbidden()
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -265,8 +267,6 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         if path == "/api/songs/apply":
             return self._songs(lambda: apply_payload(body, self.server.songs_folder))
-        if not self._is_local():  # the report can contain the patch of a sheet
-            return self._forbidden()
         try:
             report = compare_upload(
                 self.headers.get("Content-Type", ""),
