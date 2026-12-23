@@ -21,6 +21,10 @@
   --zone: #23272C;
   --err: #FF9C8F;
   --err-line: #7A3A33;
+  --axis: #5A6168;
+  --on-accent: #141619;
+  --mute-text: #C9B3FF;
+  --mute-line: #8468C9;
   --radius: 16px;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -303,4 +307,69 @@ main.wrap { padding-block: 40px 64px; }
 @media (max-width: 560px) {
   .fx-row { grid-template-columns: 1fr auto; }
   .fx-row__detail { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Practice (F0012): Segmented, Transport and TabMeasure from the design system */
+.play--main { background: var(--ref); color: var(--on-accent); }
+.play--main:hover { background: var(--ref-text); }
+.step { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--control-line); background: none; color: var(--text); display: grid; place-items: center; cursor: pointer; font: inherit; font-size: 20px; }
+.step:hover { border-color: var(--text); }
+.tempo { font-family: var(--mono); font-size: 28px; font-weight: 500; min-width: 116px; text-align: center; }
+.tempo small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 14px 20px; border-radius: 12px; background: var(--mine-soft); }
+.now__say { font-size: 22px; font-weight: 600; color: var(--mine-text); }
+.sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 28px 24px; }
+.measure { min-width: 0; }
+.measure__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.measure__btn { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: underline; text-decoration-color: var(--control-line); text-underline-offset: 4px; }
+.staff { position: relative; height: 168px; border-inline: 2px solid var(--axis); }
+.staff__lines { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.staff__lines i { height: 1px; background: var(--axis); }
+.staff__cursor { position: absolute; top: -6px; bottom: -6px; border-radius: 6px; background: var(--mine); opacity: .28; }
+.note { position: absolute; transform: translate(-50%, -50%); min-width: 26px; height: 26px; padding: 0 3px; border-radius: 6px; border: 1.5px solid; background: var(--panel); font-family: var(--mono); font-size: 14px; font-weight: 500; cursor: pointer; }
+.note--mute { color: var(--mute-text); border-color: var(--mute-line); }
+.note--open { color: var(--ref-text); border-color: var(--ref-line); }
+/* The side borders draw the parentheses of a tied note. */
+.note--tie { color: var(--muted); border-color: transparent var(--muted); border-radius: 9px / 50%; }
+.note.is-on { background: var(--mine); border-color: var(--mine); color: var(--on-accent); }
+.count, .pm { position: relative; height: 24px; margin-inline: 2px; }
+.count { margin-top: 18px; }
+.count span { position: absolute; transform: translateX(-50%); font-family: var(--mono); font-size: 14px; color: var(--text-2); }
+.count span.is-on { color: var(--mine); font-weight: 500; }
+.pm span { position: absolute; font-size: 11px; line-height: 20px; color: var(--mute-text); border-top: 2px dashed var(--mute-line); white-space: nowrap; }
+/* A sixteenth is about 20 px wide on a phone. */
+@media (max-width: 560px) { .note { min-width: 18px; height: 24px; padding: 0; font-size: 12px; } }
+@media (max-width: 560px) { #view-practicar .segmented button { padding: 0 10px; } }
+
+/* Practice: what the components above do not cover */
+.stack-lg.view > .stack-lg { gap: 28px; }
+.intro--flush { max-width: 680px; }
+.error-list { list-style: none; padding: 0; }
+.btn--file { position: relative; }
+.btn--file:focus-within { outline: 2px solid var(--mine); outline-offset: 2px; }
+.row-wrap--center { align-items: center; }
+.transport__group--tight { gap: 8px; }
+.transport__group--wide { gap: 20px; }
+.now { align-items: center; flex-wrap: nowrap; min-height: 62px; }
+.page-head:not(:has(> :not([hidden]))) { display: none; }
+.view.is-over .drop { border-color: var(--muted); }
+.now__text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; min-width: 0; overflow-wrap: anywhere; }
+.now__play { display: none; flex: none; }
+#practice-ready .page-head > *, .btn--file { min-width: 0; }
+#practice-ready .page-head, .segmented button { overflow-wrap: anywhere; }
+#view-practicar .segmented { max-width: 100%; }
+#practice-error-title { overflow-wrap: anywhere; }
+.note { line-height: 1; white-space: nowrap; }
+.note small { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 10px; color: var(--text); pointer-events: none; }
+.slur { position: absolute; height: 10px; margin-top: -24px; border: 1.5px solid var(--text-2); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.slur--high { margin-top: -35px; }
+.legend__mute { color: var(--mute-text); }
+.legend__open { color: var(--ref-text); }
+.legend > .legend__more { flex-wrap: wrap; gap: 4px 16px; }
+.legend > .legend__more:empty { display: none; }
+@media (max-width: 560px) {
+  /* The controls scroll away on a phone: the position stays in view, with a way to pause. */
+  .now { position: sticky; top: 8px; z-index: 1; min-height: 106px; padding: 10px 14px; border: 1px solid var(--line-2); }
+  .measure { scroll-margin-top: 126px; }
+  .now__play { display: grid; }
 }

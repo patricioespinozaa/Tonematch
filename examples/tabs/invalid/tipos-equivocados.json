@@ -1,0 +1,35 @@
+{
+  "tab_version": "2.0",
+  "title": " ",
+  "artist": 7,
+  "tuning": [
+    "E",
+    "A",
+    "D",
+    "G",
+    "H",
+    "e"
+  ],
+  "base_bpm": "90",
+  "tracks": [
+    {
+      "id": "g1",
+      "name": "A"
+    },
+    {
+      "id": "g1",
+      "name": ""
+    },
+    3
+  ],
+  "sections": [],
+  "measures": [
+    {
+      "number": 2,
+      "time": "6/8",
+      "bpm": 5,
+      "notes": {}
+    },
+    8
+  ]
+}

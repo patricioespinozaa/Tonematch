@@ -20,6 +20,7 @@
       <a href="#subir" data-tab="subir">1 · Subir</a>
       <a href="#informe" data-tab="informe">2 · Informe</a>
       <a href="#iteraciones" data-tab="iteraciones">3 · Iteraciones</a>
+      <a href="#practicar" data-tab="practicar">Practicar</a>
     </div>
   </nav>
 </header>
@@ -292,6 +293,99 @@
         </div>
         <div class="table-scroll"><table class="matrix" id="matrix"></table></div>
       </section>
+    </div>
+  </section>
+
+  <!-- PRACTICE (F0012) -->
+  <section id="view-practicar" class="view stack-lg" aria-label="Practicar" hidden>
+    <div id="practice-error" class="card card--error" role="alert" hidden>
+      <h2 class="h2" id="practice-error-title"></h2>
+      <ul class="error-list error-text" id="practice-error-list"></ul>
+      <p class="muted small" id="practice-error-help">Corrige el archivo y vuelve a elegirlo.</p>
+    </div>
+
+    <div id="practice-empty" class="stack-lg">
+      <div class="stack-sm intro--flush">
+        <h1 class="h1-sm">Practica una parte, compás por compás</h1>
+        <p class="muted lead">Abre una tab para verla con metrónomo, conteo y repetición.</p>
+      </div>
+      <label class="drop">
+        <input type="file" data-practice-file accept=".json,application/json" class="visually-hidden">
+        <span class="drop__icon--mine"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+        <span class="drop__title">Elegir una tab desde tu PC</span>
+        <span class="muted small">o arrástrala aquí · archivo .json · no sale de tu computadora</span>
+      </label>
+      <div class="row-wrap">
+        <button type="button" class="btn btn--ghost" id="practice-example">Probar con un riff de ejemplo</button>
+        <a class="btn btn--ghost" href="https://github.com/patricioespinozaa/Tonematch/blob/main/examples/tabs/README.md" target="_blank" rel="noopener">Cómo escribir una tab</a>
+      </div>
+    </div>
+
+    <div id="practice-ready" class="stack-lg" hidden>
+      <div class="page-head">
+        <div class="stack-xs">
+          <h1 class="h1-sm" id="practice-title"></h1>
+          <p class="muted"><span class="mono" id="practice-file"></span> · <span id="practice-facts"></span></p>
+        </div>
+        <label class="btn btn--ghost btn--file">
+          <input type="file" data-practice-file accept=".json,application/json" class="visually-hidden">
+          Abrir otra tab
+        </label>
+      </div>
+
+      <section class="card stack" aria-label="Reproducción">
+        <div class="transport">
+          <button type="button" class="play play--main" id="practice-play" data-practice-play aria-label="Tocar">
+            <svg data-icon="play" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+            <svg data-icon="pause" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+          </button>
+          <div class="transport__group transport__group--tight">
+            <button type="button" class="step" id="practice-slower" aria-label="Bajar 5 BPM">−</button>
+            <span class="tempo" aria-live="polite"><span id="practice-tempo"></span> <small>BPM</small></span>
+            <button type="button" class="step" id="practice-faster" aria-label="Subir 5 BPM">+</button>
+          </div>
+          <div class="transport__group transport__group--tight">
+            <button type="button" class="step" id="practice-prev-measure" aria-label="Compás anterior">«</button>
+            <button type="button" class="step" id="practice-prev-note" aria-label="Nota anterior">‹</button>
+            <button type="button" class="step" id="practice-next-note" aria-label="Nota siguiente">›</button>
+            <button type="button" class="step" id="practice-next-measure" aria-label="Compás siguiente">»</button>
+          </div>
+          <div class="transport__group transport__group--wide">
+            <label class="check"><input type="checkbox" id="practice-click">Metrónomo</label>
+            <label class="check"><input type="checkbox" id="practice-notes">Notas</label>
+          </div>
+        </div>
+        <div class="row-wrap row-wrap--center">
+          <span class="muted small">Repetir</span>
+          <div class="segmented" role="group" aria-label="Repetir" id="practice-loop"></div>
+        </div>
+      </section>
+
+      <div class="now">
+        <button type="button" class="step now__play" data-practice-play aria-label="Tocar">
+            <svg data-icon="play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+            <svg data-icon="pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+        </button>
+        <div class="now__text" id="practice-now" aria-live="polite">
+          <span class="now__say" id="practice-say"></span>
+          <span id="practice-where"></span>
+        </div>
+      </div>
+
+      <section class="card stack" aria-label="Tablatura">
+        <div class="page-head">
+          <div class="segmented" role="group" aria-label="Sección" id="practice-sections"></div>
+          <div class="segmented" role="group" aria-label="Guitarra" id="practice-tracks"></div>
+        </div>
+        <div class="sheet" id="practice-sheet"></div>
+        <div class="legend legend--top">
+          <span class="legend__mute">P.M. palm mute</span>
+          <span class="legend__open">Abierta</span>
+          <span>(0) Ligada: sigue sonando, no la toques</span>
+          <span class="legend__more" id="practice-techniques"></span>
+        </div>
+      </section>
+      <p class="muted small">Teclado: espacio toca o pausa, ← y → cambian de nota, Shift con ← o → cambia de compás.</p>
     </div>
   </section>
 </main>

@@ -24,6 +24,11 @@ Changes that a user of ToneMatch can notice. The format follows
   to it the changes you applied. `tonematch song apply` also saves the knobs of your
   amp. The previous sheet stays in a `.bak` file (F0013).
 
+- "Practicar" view in the web interface: opens a tab from your computer and plays
+  it with a metronome, a cursor, the count for each note, adjustable tempo and
+  repetition. The tab never leaves the browser (F0012).
+- `tonematch tab validate` checks a tab and says which field is wrong (F0012).
+
 ### Changed
 
 - JSON report 0.4: adds `device` and `value_db` (F0002).
