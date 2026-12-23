@@ -1,4 +1,4 @@
-"""Command line: analyze, compare, calibrate, catalog, song, advise, evaluate and serve."""
+"""Command line: analyze, separate, compare, calibrate, catalog, song, advise, evaluate, serve."""
 
 from __future__ import annotations
 
@@ -16,10 +16,12 @@ from tonematch.catalog.loader import UnknownName, load_catalog
 from tonematch.recommend.calibration import DEFAULT_PATH, Calibration
 from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_json, to_markdown
+from tonematch.separation.stem import SeparationError
 from tonematch.service import (
     Segment,
     apply_to_song,
     create_song,
+    export_guitar,
     list_songs,
     load_song,
     prepare_advice,
@@ -46,10 +48,27 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_separate(args: argparse.Namespace) -> int:
+    song = Path(args.song)
+    out = Path(args.out) if args.out else Path(f"{song.stem}-guitarra.wav")
+    print(f"Separando la guitarra de {song.name}. Puede tardar varios minutos…", file=sys.stderr)
+    export_guitar(song, out)
+    print(f"Guitarra guardada en {out}")
+    return 0
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
+    if not args.reference and (args.ref_start is not None or args.ref_end is not None):
+        raise ValueError(
+            "--ref-start y --ref-end son para --reference. Con --mix usa --mix-start y --mix-end."
+        )
+    if not args.mix and (args.mix_start is not None or args.mix_end is not None):
+        raise ValueError("--mix-start y --mix-end necesitan --mix.")
     if args.song_patch and not args.song:
         raise ValueError("--song-patch necesita --song.")
     song = song_start(args.song, args.song_patch, args.dir) if args.song else None
+    if args.mix:
+        print("Separando la guitarra. La primera vez tarda varios minutos…", file=sys.stderr)
     result = run_comparison(
         args.mine,
         args.reference,
@@ -58,8 +77,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
         calibration=_calibration(args),
         patch=args.patch,
         song=song,
+        mix_paths=args.mix,
+        mix_segment=Segment(args.mix_start, args.mix_end),
     )
-    sources = {"mine": args.mine, "reference": args.reference}
+    sources = {"mine": args.mine, "reference": args.reference + args.mix}
     print(to_markdown(result, sources))
     if args.json:
         Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
@@ -323,14 +344,22 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--mine", required=True, help="tu grabación (guitarra sola)")
     c.add_argument(
         "--reference",
-        required=True,
         nargs="+",
+        default=[],
         help="guitarra aislada del original y/o covers (se combinan con la mediana)",
+    )
+    c.add_argument(
+        "--mix",
+        nargs="+",
+        default=[],
+        help="canción completa: separa su guitarra y la usa como referencia (requiere Demucs)",
     )
     c.add_argument("--start", type=float, help="inicio en tu grabación (s)")
     c.add_argument("--end", type=float, help="fin en tu grabación (s)")
     c.add_argument("--ref-start", type=float, help="inicio en las referencias (s)")
     c.add_argument("--ref-end", type=float, help="fin en las referencias (s)")
+    c.add_argument("--mix-start", type=float, help="inicio en las canciones (s)")
+    c.add_argument("--mix-end", type=float, help="fin en las canciones (s)")
     c.add_argument(
         "--patch",
         help='bloques de tu patch en orden, p. ej. "NYC Muff: Sustain=70, Tone=58 > ZNR"',
@@ -344,6 +373,11 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--no-calibration", action="store_true", help="usar las escalas por defecto")
     _add_calibration_args(c)
     c.set_defaults(func=cmd_compare)
+
+    x = sub.add_parser("separate", help="Separa la guitarra de una canción (requiere Demucs).")
+    x.add_argument("song", help="canción completa")
+    x.add_argument("--out", help="archivo WAV o FLAC (por defecto <canción>-guitarra.wav)")
+    x.set_defaults(func=cmd_separate)
 
     k = sub.add_parser("calibrate", help="Mide cuánto mueve una perilla de tu equipo (barrido).")
     k.add_argument("--control", required=True, choices=CONTROLS)
@@ -397,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (AudioLoadError, AnalysisError, ValueError) as exc:
+    except (AudioLoadError, AnalysisError, SeparationError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 

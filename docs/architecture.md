@@ -17,7 +17,8 @@ for. Each layer hands simple data (arrays, dataclasses, JSON) to the next, so th
 │           │   │                  │   │                  │   │              │
 └───────────┘   └──────────────────┘   └────────┬─────────┘   └──────────────┘
       ▲                                         ▼
- (F0003: separation)                      catalog/ (F0002)
+ separation/ (F0003)                      catalog/ (F0002)
+ song → guitar
 ```
 
 ## Modules
@@ -28,6 +29,9 @@ there and to this table.
 | module | responsibility | must not |
 |---|---|---|
 | `audio/io.py` | read files, mono, resample, trim | analyze or decide |
+| `separation/demucs.py` | song → guitar track, with Demucs imported only when used (F0003) | be imported by other modules than `service.py`; analyze |
+| `separation/cache.py` | store each separated guitar by content and model; export it | know which model runs |
+| `separation/stem.py` | `Stem` and `SeparationError`, shared by the two above | — |
 | `analysis/frames.py` | shared windowing and spectra | — |
 | `analysis/spectrum.py` | third-octave curve (median) and its noise | know about knobs |
 | `analysis/pitch.py` | f0 per frame (YIN) | — |
@@ -48,12 +52,12 @@ there and to this table.
 | `songs/io.py` | folder, names, reading, creation and safe writing of sheets | validate them |
 | `songs/render.py` | sheet, list, issues and saved changes as terminal text | read files |
 | `advise/request.py` | fields sent to the LLM, prompt and reply schema (F0004) | use the network |
-| `advise/client.py` | call to the Claude API; the only module on the network | choose what is sent or check the reply |
+| `advise/client.py` | call to the Claude API; the only module that sends user data over the network | choose what is sent or check the reply |
 | `advise/check.py` | reply → `Advice`: discards what the catalog, the patch or the measurements do not support | correct a step |
 | `advise/render.py` | plan and preview as terminal text | decide |
 | `report.py` | format the result (strict JSON v0.5, Markdown) | compute |
 | `service.py` | the "compare" use case and learning, the song sheets and the advice, shared by CLI, web and evaluation | format or know about HTTP |
-| `cli.py` | analyze, compare, calibrate, catalog, song, advise, evaluate, serve | contain analysis logic |
+| `cli.py` | analyze, separate, compare, calibrate, catalog, song, advise, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`, `ref_segments`), static files | analyze; listen outside 127.0.0.1 |
 | `web/songs.py` | `GET /api/songs` and `POST /api/songs/apply`: sheets by name, never by path (F0013) | change a sheet without `service.py` |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute measurements (it only shows the report); the waveform and the playback volume serve to choose and to listen, and are never a result |
@@ -93,6 +97,8 @@ Only `tonematch advise` starts it (ADR-0006).
   `recommend/device.py` translates them to the real range of each parameter.
 - Strict JSON report (no NaN/Infinity) with `report_version` (0.5 today); raise it when
   the shape changes. The web interface consumes it as is.
+- Separated guitars: `~/.tonematch/separated/`, only from the command line; the web server stores
+  no audio (ADR-0005).
 - Take history: only in the browser (`localStorage`), not on the server.
 
 ## Web interface flow (F0007)
