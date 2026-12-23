@@ -136,10 +136,10 @@ Ejemplo con un riff **inventado**:
 - **Pantalla:** pestaña "Practicar" junto a Subir, Informe e Iteraciones.
   Arriba, botones de sección; después, controles de reproducción, tempo,
   sonidos y selector de pista; una barra de estado ("Estrofa 1 · compás 10 ·
-  tiempo 2 · decí "y" · 2/0 con palm mute"); debajo, la tab.
+  tiempo 2 · di «y» · 2/0 con palm mute"); debajo, la tab.
 - **Estados:** sin tab (invitación a cargar un archivo y enlace al formato) ·
   tab inválida (tarjeta con los primeros 5 errores) · lista · tocando ·
-  cuenta de entrada ("Preparate: 3") · fin.
+  cuenta de entrada ("Prepárate: 3") · fin.
 - **Colores con significado:** violeta = palm mute, naranja = abierta, gris =
   ligada. Además del color, "P.M." con línea punteada y paréntesis (R-04).
 - **Guía para transcribir:** el README de `examples/tabs/` explica cómo pasar
