@@ -49,7 +49,7 @@ un documento se descarta.
 
 | ID | título | severidad | estado |
 |---|---|---|---|
-| — | — | — | — |
+| [B0001](fixes/B0001-reverb-falsa-notas-cortas.md) | Reverb falsa en tomas secas con notas cortas | alta | corregido |
 
 ## Auditorías
 

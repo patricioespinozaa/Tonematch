@@ -20,6 +20,7 @@ ONSET_RISE_DB = 6.0
 ONSET_LAG_S = 0.02
 MIN_GAP_S = 0.08
 FLOOR_DB = 40.0  # por debajo del máximo, se ignora
+MIN_DRY_GAPS = 3  # silencios secos necesarios para afirmar que la toma no tiene reverb
 
 
 @dataclass(frozen=True)
@@ -34,11 +35,15 @@ class Dynamics:
 
     @property
     def reverb_s(self) -> float | None:
-        """RT60 estimado de la cola; 0 si hay silencios secos; None si no se puede medir."""
+        """RT60 estimado de la cola; 0 si predominan los silencios secos; None si no se puede medir.
+
+        Una reverb deja cola en casi todas las notas. Si hay al menos tantos silencios
+        secos como colas, esas colas son notas mal apagadas o ruido, no reverb.
+        """
+        if self.dry_gaps >= max(MIN_DRY_GAPS, self.late_notes):
+            return 0.0
         if self.late_decay_db_s:
             return 60.0 / self.late_decay_db_s
-        if self.dry_gaps >= 3:
-            return 0.0
         return None
 
     def to_dict(self) -> dict:

@@ -8,7 +8,7 @@
 | **Revisor** | auto-revisión |
 | **Creado** | 2026-12-23 |
 | **Última actualización** | 2026-12-23 |
-| **Versión del documento** | 0.1 |
+| **Versión del documento** | 0.2 |
 | **Módulo** | evaluación |
 | **Cambio OpenSpec** | N/A |
 | **Issue** | — |
@@ -156,6 +156,10 @@ la toma base hizo que `corto_reverb_on` sugiriera **bajar** Reverb y que
 sobra. Los dos pares de límite con delay fallaron, como se esperaba; Bass con
 12 s sí se detectó.
 
+La reverb falsa se corrigió en [B0001](../fixes/B0001-reverb-falsa-notas-cortas.md):
+con notas cortas quedan 3/8, 1/8 y 1/8, ninguna de reverb. La tabla de arriba es
+anterior a esa corrección.
+
 ## 12. Seguridad, derechos y equipo
 
 - El riff es inventado, así que no hay derechos de terceros.
@@ -166,7 +170,7 @@ sobra. Los dos pares de límite con delay fallaron, como se esperaba; Bass con
 
 | riesgo | impacto | mitigación |
 |---|---|---|
-| Reverb falsa con notas cortas (§11) | alto | `corto_base_2` la mide con audio real; la corrección va en un fix aparte |
+| Reverb falsa con notas cortas (§11) | alto | corregida en B0001 con audio sintético; `corto_base_2` la comprueba con audio real |
 | Recorte en la interfaz, que parece más Gain | alto | nivel fijado con la toma más fuerte |
 | El metrónomo se cuela en la grabación | medio | auriculares, sin los ritmos del pedal |
 | Una sola guitarra y un solo ampli simulado | medio | los resultados valen para ese equipo |
@@ -197,3 +201,4 @@ Pendiente.
 | fecha | versión | autor | cambio |
 |---|---|---|---|
 | 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | creado: protocolo, guía y ensayo sintético |
+| 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | reverb falsa corregida en B0001 |
