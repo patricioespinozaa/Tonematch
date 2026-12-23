@@ -1,0 +1,99 @@
+import json
+
+import pytest
+
+from tonematch.advise.request import (
+    EVIDENCE,
+    REPLY_SCHEMA,
+    SUPPORTED_REPORTS,
+    AdviceError,
+    build_request,
+)
+from tonematch.report import REPORT_VERSION
+from tonematch.service import validate_song
+
+
+def test_current_report_version_is_supported():
+    assert REPORT_VERSION in SUPPORTED_REPORTS
+
+
+def test_only_picked_fields_are_sent(report, song, catalog):
+    request = build_request(report, catalog, song)
+    sent = request.system + request.data
+    for private in ("privado", "secreta", "ampli de Ana", "duration_s"):
+        assert private not in sent
+    data = json.loads(request.data)
+    assert set(data) == {"report", "patch", "song"}
+    assert data["report"]["suggestions"] == report["suggestions"]
+    assert data["song"]["section"]["amp"]["controls"] == {"Gain": 3, "Bass": 5}
+
+
+def test_prompt_carries_the_whole_catalog_and_is_stable(report, song, catalog):
+    first, second = build_request(report, catalog), build_request(report, catalog, song)
+    assert first.system == second.system
+    assert all(f"\n{name} [" in first.system for name in catalog.effects)
+
+
+def test_reported_patch_wins_over_the_sheet(report, song, catalog):
+    request = build_request(report, catalog, song)
+    assert request.patch[0].values["SUSTN"] == 70
+    assert not request.patch_from_sheet
+
+
+def test_sheet_is_the_starting_point_without_a_patch(report, song, catalog):
+    report["device"]["patch"] = None
+    request = build_request(report, catalog, song)
+    assert request.patch[0].values == {"SUSTN": 40}
+    assert request.patch_from_sheet
+
+
+def test_patch_or_sheet_is_required(report, catalog):
+    report["device"]["patch"] = None
+    with pytest.raises(AdviceError, match="qué bloques tiene tu pedal"):
+        build_request(report, catalog)
+
+
+def test_sheet_with_unknown_block_is_not_a_starting_point(report, sheet, catalog):
+    report["device"]["patch"] = None
+    sheet["patches"][0]["chain"] = [{"block": "NYC Muf", "params": {}}]
+    with pytest.raises(AdviceError, match="¿Quisiste decir NYC Muff?"):
+        build_request(report, catalog, validate_song(sheet).song)
+
+
+def test_sheet_with_several_patches_needs_a_choice(report, sheet, catalog):
+    sheet["patches"].append(sheet["patches"][0] | {"id": "intro", "name": "Intro"})
+    song = validate_song(sheet).song
+    with pytest.raises(AdviceError, match="riff, intro"):
+        build_request(report, catalog, song)
+    with pytest.raises(AdviceError, match="no tiene el patch 'solo'"):
+        build_request(report, catalog, song, "solo")
+    assert build_request(report, catalog, song, "intro").section.name == "Intro"
+
+
+@pytest.mark.parametrize("bad", [[], {}, {"report_version": "0.1"}, None])
+def test_other_files_are_rejected(bad, catalog):
+    with pytest.raises(AdviceError, match="No es un informe"):
+        build_request(bad, catalog)
+
+
+@pytest.mark.parametrize("key", ["device", "suggestions", "summary"])
+def test_damaged_report_is_rejected(report, key, catalog):
+    del report[key]
+    with pytest.raises(AdviceError, match="incompleto"):
+        build_request(report, catalog)
+
+
+def test_schema_is_closed_and_covers_every_suggestion():
+    def objects(node):
+        if isinstance(node, dict):
+            if node.get("type") == "object":
+                yield node
+            for value in node.values():
+                yield from objects(value)
+
+    for node in objects(REPLY_SCHEMA):
+        assert node["additionalProperties"] is False
+        assert node["required"] == list(node["properties"])
+    from tonematch.recommend.device import PEDAL_NAME
+
+    assert {*PEDAL_NAME, "compressor", "graphic_eq", "reverb", "delay", "modulation"} < {*EVIDENCE}

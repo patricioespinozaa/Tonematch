@@ -22,5 +22,6 @@ The tool is not a project dependency: run it with
 
 | change | feature |
 |---|---|
+| [`add-llm-advice`](changes/add-llm-advice/proposal.md) | [F0004](../docs/features/F0004-recomendaciones-con-llm.md) |
 | [`add-song-sheets`](changes/add-song-sheets/proposal.md) | [F0011](../docs/features/F0011-fichas-de-cancion.md) |
 | [`add-tab-practice`](changes/add-tab-practice/proposal.md) | [F0012](../docs/features/F0012-practicador-de-tablaturas.md) |

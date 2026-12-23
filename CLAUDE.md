@@ -18,6 +18,7 @@ npx @fission-ai/openspec@2.4.2 validate --all --strict  # specs (Node 22.20 or l
 tonematch compare --mine mine.wav --reference ref.wav --json report.json
 tonematch serve             # local web interface at http://127.0.0.1:8765
 tonematch catalog "NYC Muff"  # parameters and ranges of a pedal effect
+tonematch advise report.json --dry-run  # what the LLM would receive (F0004)
 tonematch evaluate          # evaluation with known answers (every case must be correct)
 pytest -m "not slow"        # fast tests, without the full evaluation
 ```
@@ -49,13 +50,15 @@ Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
    this file, propose an ADR.
 2. **Separate layers** (see `docs/architecture.md`): `analysis/` knows nothing about
    amplifier controls; `recommend/` does not read files or call the network;
+   only `advise/client.py` does, and only for `tonematch advise` (ADR-0006);
    `cli.py` and `web/server.py` only orchestrate, both through `service.py`. The web
    interface (`web/static/`) does not compute measurements: it only shows the report.
    `tests/test_architecture.py` checks the imports between layers; a new folder is
    declared there.
 3. **Measure with DSP, not with an LLM** (ADR-0002). Calibration stores only numbers
-   (`~/.tonematch/calibration.json`), never audio. If an LLM is used, it receives the
-   JSON report and the catalog, never the audio.
+   (`~/.tonematch/calibration.json`), never audio. The LLM receives only the
+   fields listed in `advise/request.py`, never the audio, and `advise/check.py` checks
+   its reply (ADR-0006).
 4. **Sign convention:** differences are `reference − mine`.
 5. **Copyrighted audio stays out of the repo.** Tests use synthetic signals from
    `tests/conftest.py`. `samples/` is in `.gitignore`.

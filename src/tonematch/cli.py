@@ -1,4 +1,4 @@
-"""Command line: analyze, compare, calibrate, catalog, song, evaluate and serve."""
+"""Command line: analyze, compare, calibrate, catalog, song, advise, evaluate and serve."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from tonematch.advise.render import render_advice, render_preview
 from tonematch.analysis.features import AnalysisError
 from tonematch.audio.io import AudioLoadError
 from tonematch.catalog.loader import UnknownName, load_catalog
@@ -18,7 +19,9 @@ from tonematch.service import (
     create_song,
     list_songs,
     load_song,
+    prepare_advice,
     profile_file,
+    request_advice,
     run_comparison,
 )
 from tonematch.songs.io import DEFAULT_DIR, DIR_VARIABLE, sheet_path, songs_dir
@@ -157,6 +160,28 @@ def cmd_song_validate(args: argparse.Namespace) -> int:
     return 1 if any(result.errors for _, result in results) else 0
 
 
+def cmd_advise(args: argparse.Namespace) -> int:
+    song = None
+    if args.song:
+        result = load_song(args.song, args.dir)
+        if result.song is None:
+            name = sheet_path(args.song, args.dir).name
+            print(render_issues(name, result.issues, None), file=sys.stderr)
+            return 1
+        song = result.song
+    request = prepare_advice(args.report, song, args.song_patch)
+    if args.dry_run:
+        print(render_preview(request))
+        return 0
+    if not request.suggestions:
+        print("El informe no sugiere cambios: no hay nada que planear y no se envió nada.")
+        return 0
+    print("Enviando el informe, tu patch y la ficha a la API de Claude…", file=sys.stderr)
+    advice, reply = request_advice(request)
+    print(render_advice(advice, request, reply))
+    return 0
+
+
 def cmd_evaluate(args: argparse.Namespace) -> int:
     from tonematch.evaluation.run import main as run_eval
 
@@ -273,6 +298,17 @@ def build_parser() -> argparse.ArgumentParser:
     g.set_defaults(func=cmd_catalog)
 
     _add_song_parser(sub)
+
+    v = sub.add_parser(
+        "advise",
+        help="Pide a un LLM un plan a partir del informe (envía datos a Anthropic; tiene costo).",
+    )
+    v.add_argument("report", help="informe JSON de compare --json o descargado de la web")
+    v.add_argument("--song", help="ficha de la canción: nombre o ruta")
+    v.add_argument("--song-patch", help="patch de la ficha, si tiene varios (su id)")
+    v.add_argument("--dir", help=f"carpeta de las fichas (por defecto ${DIR_VARIABLE})")
+    v.add_argument("--dry-run", action="store_true", help="mostrar qué se enviaría, sin enviarlo")
+    v.set_defaults(func=cmd_advise)
 
     e = sub.add_parser("evaluate", help="Ejecuta la evaluación con respuesta conocida.")
     e.add_argument("--json", help="guardar resultados en JSON")

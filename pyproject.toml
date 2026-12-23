@@ -16,7 +16,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "anthropic>=2.25,<3"]
+# Advice from an LLM (F0004, ADR-0006). Only `tonematch advise` uses it.
+llm = ["anthropic>=2.25,<3"]
 # Separate the guitar from a full mix (F0003). Heavy: downloads models.
 separate = ["demucs>=4.0"]
 # Write to the pedal over USB MIDI (F0005, experimental).

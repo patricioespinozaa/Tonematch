@@ -1,13 +1,17 @@
-"""Use cases shared by the CLI, the web interface and the evaluation: compare and song sheets."""
+"""Use cases shared by the CLI, the web interface and the evaluation: compare, song sheets and advice."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from tonematch.advise.check import Advice, check_reply
+from tonematch.advise.client import Reply, send
+from tonematch.advise.request import AdviceError, AdviceRequest, build_request
 from tonematch.analysis.compare import ToneDiff, compare
 from tonematch.analysis.features import AnalysisError, ToneProfile, analyze
 from tonematch.audio.io import load_audio
@@ -170,3 +174,26 @@ def create_song(slug: str, folder: str | Path | None = None) -> Path:
 def list_songs(folder: str | Path | None = None) -> list[tuple[str, ValidationResult]]:
     """Return every sheet in the folder with its validation, by name."""
     return [(path.stem, load_song(path)) for path in sheet_files(folder)]
+
+
+def prepare_advice(
+    report_path: str | Path, song: Song | None = None, patch_id: str | None = None
+) -> AdviceRequest:
+    """Read a JSON report and build what would be sent to the LLM, without sending it.
+
+    `patch_id` chooses the patch of a sheet that has several. Raises `AdviceError`.
+    """
+    path = Path(report_path)
+    try:
+        report = json.loads(path.read_text(encoding="utf-8-sig"))
+    except OSError as exc:
+        raise AdviceError(f"No se pudo leer {path}: {exc.strerror}") from exc
+    except ValueError as exc:  # invalid JSON or not UTF-8
+        raise AdviceError(f"{path.name} no es un JSON válido.") from exc
+    return build_request(report, load_catalog(), song, patch_id)
+
+
+def request_advice(request: AdviceRequest) -> tuple[Advice, Reply]:
+    """Send the request to the LLM and check its plan. Uses the network and costs money."""
+    reply = send(request)
+    return check_reply(reply.data, request, load_catalog()), reply

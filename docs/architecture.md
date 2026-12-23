@@ -14,7 +14,7 @@ for. Each layer hands simple data (arrays, dataclasses, JSON) to the next, so th
 │ io.py     │   │ features.py      │   │ engine.py        │   │ Markdown/JSON│
 │ (F0006    │   │ compare.py       │   │ eq_model.py      │   │ (F0005: MIDI │
 │  live)    │   │                  │   │ calibration.py   │   │  pedal)      │
-│           │   │                  │   │ (F0004: LLM)     │   │              │
+│           │   │                  │   │                  │   │              │
 └───────────┘   └──────────────────┘   └────────┬─────────┘   └──────────────┘
       ▲                                         ▼
  (F0003: separation)                      catalog/ (F0002)
@@ -46,9 +46,13 @@ there and to this table.
 | `songs/lint.py` | assembly rules of a sheet, with the roles and ranges of `catalog/` | reject a sheet |
 | `songs/io.py` | folder, names, reading and creation of sheets | validate them |
 | `songs/render.py` | sheet, list and issues as terminal text | read files |
+| `advise/request.py` | fields sent to the LLM, prompt and reply schema (F0004) | use the network |
+| `advise/client.py` | call to the Claude API; the only module on the network | choose what is sent or check the reply |
+| `advise/check.py` | reply → `Advice`: discards what the catalog, the patch or the measurements do not support | correct a step |
+| `advise/render.py` | plan and preview as terminal text | decide |
 | `report.py` | format the result (strict JSON v0.4, Markdown) | compute |
-| `service.py` | the "compare" use case and learning, and the song sheets, shared by CLI, web and evaluation | format or know about HTTP |
-| `cli.py` | analyze, compare, calibrate, catalog, song, evaluate, serve | contain analysis logic |
+| `service.py` | the "compare" use case and learning, the song sheets and the advice, shared by CLI, web and evaluation | format or know about HTTP |
+| `cli.py` | analyze, compare, calibrate, catalog, song, advise, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`), static files | analyze; listen outside 127.0.0.1 |
 | `web/static/` | interface (HTML/CSS/JS without a build) | compute measurements (it only shows the report) |
 
@@ -61,6 +65,18 @@ profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ d
                           effects differ) → graphic EQ (residual) → effects → notes/warnings
                             └─▶ device: each suggestion → block · parameter · value (catalog + patch)
 ```
+
+## Advice flow (F0004)
+
+```
+report.json ─┐
+song sheet ──┼─▶ request: picked fields ──▶ client ──▶ Claude API
+catalog ─────┘        │ (--dry-run stops here)            │
+                      └────────▶ check ◀── JSON reply ◀───┘
+                                   └─▶ render: plan, resulting patch, discarded steps
+```
+
+Only `tonematch advise` starts it (ADR-0006).
 
 ## Data conventions
 
