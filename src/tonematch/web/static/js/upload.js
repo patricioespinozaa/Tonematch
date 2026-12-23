@@ -1,5 +1,5 @@
 /* View 1, "Subir": choose the files and ask the server for the comparison. */
-import { $, el, svg, ICON_FILE, ICON_X } from "./dom.js";
+import { $, el, svg, wireDrop, ICON_FILE, ICON_X } from "./dom.js";
 import { fileSize } from "./format.js";
 import { initListen, rangeOf, renderListen } from "./listen.js";
 import { learnPayload, saveTake } from "./history.js";
@@ -54,17 +54,6 @@ function renderUpload() {
     !hasMine && !state.refs.length ? "Falta elegir tu grabación y una referencia" :
     !hasMine ? "Falta elegir tu grabación" : "Falta al menos una referencia";
   renderListen();
-}
-
-function wireDrop(zone, onFiles) {
-  ["dragenter", "dragover"].forEach((t) => zone.addEventListener(t, (e) => {
-    e.preventDefault(); zone.classList.add("is-over");
-  }));
-  ["dragleave", "drop"].forEach((t) => zone.addEventListener(t, () => zone.classList.remove("is-over")));
-  zone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    onFiles(Array.from(e.dataTransfer.files || []));
-  });
 }
 
 function showError(msg) {
