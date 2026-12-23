@@ -7,8 +7,8 @@
 | **Autor** | p.bastian.2021@gmail.com |
 | **Revisor** | auto-revisión |
 | **Creado** | 2026-10-31 |
-| **Última actualización** | 2026-10-31 |
-| **Versión del documento** | 1.0 |
+| **Última actualización** | 2026-12-23 |
+| **Versión del documento** | 1.1 |
 | **Módulo** | análisis · recomendaciones · calibración · evaluación · web · CLI |
 | **Cambio OpenSpec** | N/A |
 | **Issue** | — |
@@ -240,6 +240,9 @@ llega una `LearnInput` (desde la web) y la CLI permite `calibrate`.
 | refs_disagree | ✗ | ✓ | subir Middle 35 |
 | **Total** | **3/17, 14 FP, 21,0 pts** | **17/17, 0 FP, 3,3 pts** | |
 
+- **2026-12-23 ([B0001](../fixes/B0001-reverb-falsa-notas-cortas.md)):** una toma es seca si tiene
+  al menos 3 silencios secos (`MIN_DRY_GAPS`) y al menos tantos como colas. Se
+  agrega el caso `same_tone_staccato`. Resultado: 18/18, 0 FP, 3,3 pts.
 - **Calibración de la incertidumbre:** 15 pares de tomas del mismo patch
   (riff, acordes, staccato): RMS de z = 0,97, |z| > 2 en 4,7 % de las bandas
   (esperado 4,6 %). Distribución nula de Δχ² (24 pares): mediana 0,75,
@@ -326,3 +329,4 @@ llega una `LearnInput` (desde la web) y la CLI permite `calibrate`.
 |---|---|---|---|
 | 2026-10-31 | 0.1 | p.bastian.2021@gmail.com | creado a partir de la propuesta de mejoras |
 | 2026-10-31 | 1.0 | p.bastian.2021@gmail.com | implementado; evaluación 17/17, 68 tests |
+| 2026-12-23 | 1.1 | p.bastian.2021@gmail.com | B0001: reverb falsa con notas cortas; caso `same_tone_staccato`, evaluación 18/18 |

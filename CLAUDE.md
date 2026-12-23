@@ -64,6 +64,9 @@ pytest -m "not slow"        # tests rápidos, sin la evaluación completa
 ## Al terminar una tarea
 
 - `pytest` y `ruff` en verde.
+- En cada pull request, `.github/workflows/ci.yml` ejecuta `pytest`, `ruff` y
+  `tonematch evaluate`. Si cambia un comando de este archivo, cambiarlo también
+  ahí.
 - Si tocaste `web/static/`, probar el flujo en el navegador a 1280 px y a
   390 px de ancho.
 - Actualizar la sección 14 ("real") y 17 (historial) de la feature.

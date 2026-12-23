@@ -8,7 +8,7 @@
 | **Revisor** | auto-revisión |
 | **Creado** | 2026-12-23 |
 | **Última actualización** | 2026-12-23 |
-| **Versión del documento** | 1.0 |
+| **Versión del documento** | 1.1 |
 | **Módulo** | catálogo · recomendaciones · CLI · web |
 | **Cambio OpenSpec** | N/A |
 | **Issue** | — |
@@ -42,7 +42,7 @@ parámetro, valor actual y valor nuevo, siempre dentro del rango del pedal.
 |---|---|---|---|
 | Efectos de la lista oficial en el catálogo | 0 | 147/147 | `test_catalog_is_complete` |
 | Sugerencias con destino en el pedal o motivo de por qué no | 0 % | 100 % | `test_every_control_gets_a_target` |
-| Casos correctos de `tonematch evaluate` | 17/17 | 17/17, 0 falsos positivos | `tonematch evaluate` |
+| Casos correctos de `tonematch evaluate` | 18/18 | 18/18, 0 falsos positivos | `tonematch evaluate` |
 
 ## 3. Usuarios
 
@@ -213,7 +213,7 @@ muestra en la misma tarjeta de error.
 
 El motor no cambia. Heurística nueva: paso de prueba del 20 % del recorrido para
 Decay, Mix y compresor (`TRIAL_STEP` en `recommend/device.py`), porque no hay
-equivalencia publicada. `tonematch evaluate` debe seguir en 17/17.
+equivalencia publicada. `tonematch evaluate` debe seguir en 18/18.
 
 ## 12. Seguridad, derechos y equipo
 
@@ -282,11 +282,10 @@ tiempo de cada una.
 - **Qué se entregó:** el catálogo con los 147 efectos de la lista oficial, y
   sugerencias que dicen bloque, parámetro y valor nuevo cuando indicas tu
   patch. Sin patch, nombran el parámetro real sin inventar valores.
-- **Evaluación:** 17/17 casos, 0 falsos positivos y 3,3 puntos de error medio en
+- **Evaluación:** 18/18 casos, 0 falsos positivos y 3,3 puntos de error medio en
   EQ, igual que antes: el motor no cambió qué sugiere.
 - **Diferencias con el plan:** se agregó `value_db` a la sugerencia de EQ
-  gráfico, que solo llevaba los dB dentro del texto. De paso, `service.py` deja
-  de crear `Segment()` en los argumentos por defecto (aviso B008 de ruff, previo).
+  gráfico, que solo llevaba los dB dentro del texto.
 - **Deuda técnica:** los cuatro datos sin confirmar de §13; el catálogo no se ha
   contrastado efecto por efecto con el pedal.
 - **Docs actualizados:** `README.md`, `CLAUDE.md`, `docs/README.md`,
@@ -298,3 +297,4 @@ tiempo de cada una.
 |---|---|---|---|
 | 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | creado |
 | 2026-12-23 | 1.0 | p.bastian.2021@gmail.com | implementada; evaluación 17/17 |
+| 2026-12-23 | 1.1 | p.bastian.2021@gmail.com | integrada con `main` (B0001); evaluación 18/18 |

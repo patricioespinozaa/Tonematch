@@ -33,6 +33,7 @@ un documento se descarta.
 | [F0002](features/F0002-catalogo-g1x-four.md) | Catálogo del Zoom G1X Four y sugerencias con parámetros reales | implementada | catálogo · recomendaciones · CLI · web |
 | [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
 | [F0009](features/F0009-analisis-v2.md) | Análisis v2: medidas robustas, ajuste por modelos, calibración y efectos | implementada | análisis · recomendaciones · evaluación |
+| [F0010](features/F0010-grabaciones-reales.md) | Evaluación con grabaciones reales ([guía de grabación](features/F0010-guia-de-grabacion.md)) | en curso: faltan las grabaciones | evaluación |
 
 ### Hoja de ruta (aún sin documento)
 
@@ -43,13 +44,12 @@ un documento se descarta.
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
 | F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
 | F0008 | Reproducción A/B y selección del fragmento sobre la forma de onda | F0007 |
-| F0010 | Evaluación con grabaciones reales (pares con cambios conocidos en el pedal) | F0009 |
 
 ## Fixes
 
 | ID | título | severidad | estado |
 |---|---|---|---|
-| — | — | — | — |
+| [B0001](fixes/B0001-reverb-falsa-notas-cortas.md) | Reverb falsa en tomas secas con notas cortas | alta | corregido |
 
 ## Auditorías
 

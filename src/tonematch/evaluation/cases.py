@@ -227,6 +227,14 @@ CASES: list[Case] = [
         pattern="chords",
     ),
     Case(
+        "same_tone_staccato",
+        "Mismo patch seco con notas cortas (tomas de 30 s): no debe sugerir nada",
+        BASE,
+        (BASE,),
+        pattern="staccato",
+        seconds=30,
+    ),
+    Case(
         "refs_disagree",
         "Dos referencias coinciden en +6 dB de medios y discrepan en agudos",
         BASE,

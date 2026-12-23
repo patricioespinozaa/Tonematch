@@ -5,16 +5,17 @@
 El análisis no sabe de dónde viene el audio ni a qué equipo van las
 sugerencias. Cada capa entrega datos simples (arrays, dataclasses, JSON) a la
 siguiente, para poder cambiar la entrada (archivo → en vivo), el equipo
-(G1X Four → otra pedalera) o el decisor (reglas → LLM) sin tocar el resto.
+(G1X Four → otra pedalera) o el decisor (ajuste por modelos → LLM) sin tocar el resto.
 
 ```
  entrada            medición              decisión               salida
 ┌───────────┐   ┌──────────────────┐   ┌──────────────────┐   ┌──────────────┐
 │ audio/    │──▶│ analysis/        │──▶│ recommend/       │──▶│ report.py    │
-│ io.py     │   │ features.py      │   │ rules.py         │   │ Markdown/JSON│
-│ (F0006 en │   │ compare.py       │   │ (F0004: LLM)     │   │ (F0005:      │
-│  vivo)    │   │                  │   │        │         │   │  pedal MIDI) │
-└───────────┘   └──────────────────┘   └────────┼─────────┘   └──────────────┘
+│ io.py     │   │ features.py      │   │ engine.py        │   │ Markdown/JSON│
+│ (F0006 en │   │ compare.py       │   │ eq_model.py      │   │ (F0005:      │
+│  vivo)    │   │                  │   │ calibration.py   │   │  pedal MIDI) │
+│           │   │                  │   │ (F0004: LLM)     │   │              │
+└───────────┘   └──────────────────┘   └────────┬─────────┘   └──────────────┘
       ▲                                         ▼
  (F0003: separación)                      catalog/ (F0002)
 ```

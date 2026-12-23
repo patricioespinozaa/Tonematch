@@ -23,7 +23,7 @@ class Segment:
     end_s: float | None = None
 
 
-WHOLE_FILE = Segment()
+FULL_SEGMENT = Segment()  # sin recorte: el archivo completo
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ class ComparisonResult:
         return self.references[0]
 
 
-def profile_file(path: str | Path, segment: Segment = WHOLE_FILE) -> ToneProfile:
+def profile_file(path: str | Path, segment: Segment = FULL_SEGMENT) -> ToneProfile:
     audio = load_audio(path, start_s=segment.start_s, end_s=segment.end_s)
     try:
         return analyze(audio.samples, audio.sample_rate)
@@ -108,8 +108,8 @@ def run_comparison(
     mine_path: str | Path,
     reference_paths: list[str | Path],
     *,
-    mine_segment: Segment = WHOLE_FILE,
-    reference_segment: Segment = WHOLE_FILE,
+    mine_segment: Segment = FULL_SEGMENT,
+    reference_segment: Segment = FULL_SEGMENT,
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
     patch: str | None = None,
