@@ -33,6 +33,7 @@ un documento se descarta.
 | [F0001](features/F0001-comparacion-offline.md) | Comparación offline de tono con sugerencias | implementada (heurística reemplazada por F0009) | análisis · recomendaciones · CLI |
 | [F0007](features/F0007-interfaz-web-local.md) | Interfaz web local: subir archivos, informe e iteraciones | implementada | web · CLI |
 | [F0009](features/F0009-analisis-v2.md) | Análisis v2: medidas robustas, ajuste por modelos, calibración y efectos | implementada | análisis · recomendaciones · evaluación |
+| [F0010](features/F0010-grabaciones-reales.md) | Evaluación con grabaciones reales ([guía de grabación](features/F0010-guia-de-grabacion.md)) | en curso: faltan las grabaciones | evaluación |
 | [F0011](features/F0011-fichas-de-cancion.md) | Fichas de canción: guardar, validar y repetir la configuración de una canción | borrador | catálogo · CLI · songs |
 | [F0012](features/F0012-practicador-de-tablaturas.md) | Practicador de tablaturas: ver la tab, contar el ritmo y repetir partes con metrónomo | borrador | web · CLI · tabs |
 
@@ -40,20 +41,19 @@ un documento se descarta.
 
 | ID reservado | idea | depende de |
 |---|---|---|
-| F0002 | Catálogo del G1X Four en JSON y mapeo de controles genéricos a parámetros reales (bloques y parámetros relevados en R0002 §4.3) | F0001 |
+| F0002 | Catálogo del G1X Four en JSON y mapeo de controles genéricos a parámetros reales | F0001 |
 | F0003 | Separar la guitarra de una mezcla con Demucs, con caché | F0001 |
 | F0004 | Recomendaciones con LLM a partir del informe JSON y el catálogo | F0001, F0002 |
 | F0005 | Leer y escribir patches del pedal por USB MIDI (experimental) | R0001, F0002 |
 | F0006 | Modo en vivo (comparación mientras se toca) | F0001 |
 | F0008 | Reproducción A/B y selección del fragmento sobre la forma de onda | F0007 |
-| F0010 | Evaluación con grabaciones reales (pares con cambios conocidos en el pedal) | F0009 |
 | F0013 | Usar la ficha de canción como punto de partida de `compare` y guardar en ella lo marcado como "Aplicado" | F0011, F0002 |
 
 ## Fixes
 
 | ID | título | severidad | estado |
 |---|---|---|---|
-| — | — | — | — |
+| [B0001](fixes/B0001-reverb-falsa-notas-cortas.md) | Reverb falsa en tomas secas con notas cortas | alta | corregido |
 
 ## Auditorías
 

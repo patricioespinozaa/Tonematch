@@ -1,6 +1,6 @@
 import pytest
 
-from tonematch.analysis.dynamics import analyze_dynamics
+from tonematch.analysis.dynamics import Dynamics, analyze_dynamics
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import performance
 
@@ -13,6 +13,20 @@ def test_dry_staccato_is_recognized_as_dry():
     d = _dyn(Amp(drive_db=6))
     assert d.reverb_s == 0.0
     assert d.dry_gaps >= 3
+
+
+@pytest.mark.parametrize(
+    ("late_notes", "dry_gaps", "expected"),
+    [
+        (3, 31, 0.0),  # pocas colas sueltas en una toma seca
+        (4, 4, 0.0),  # empate: no hay evidencia de reverb
+        (12, 1, 2.0),  # casi todas las notas dejan cola
+        (3, 2, 2.0),  # muy pocos silencios secos para afirmar que es seca
+    ],
+)
+def test_reverb_needs_more_tails_than_dry_gaps(late_notes, dry_gaps, expected):
+    d = Dynamics(7.0, 20.0, 28.0, 30.0, 50, late_notes, dry_gaps)
+    assert d.reverb_s == expected
 
 
 def test_reverb_tail_estimates_rt60():
