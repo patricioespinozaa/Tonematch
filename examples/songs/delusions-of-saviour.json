@@ -1,0 +1,69 @@
+{
+  "song_version": "1.0",
+  "title": "Delusions of Saviour",
+  "artist": "Slayer",
+  "tuning": ["D#", "G#", "C#", "F#", "A#", "D#"],
+  "tempo": [
+    {"from_measure": 1, "bpm": 85},
+    {"from_measure": 36, "bpm": 68},
+    {"from_measure": 37, "bpm": 50}
+  ],
+  "patches": [
+    {
+      "id": "b-ms800",
+      "name": "Saviour",
+      "slot": 54,
+      "role": "opción recomendada, con simulador de ampli",
+      "pickup": "puente",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Clean",
+        "controls": {"Gain": 2, "Bass": 5, "Middle": 5, "Treble": 5, "Reverb": 0}
+      },
+      "chain": [
+        {"block": "TS Drive", "params": {"Gain": 10, "Boost": "OFF", "Tone": 55, "Volume": 70}},
+        {
+          "block": "MS 800",
+          "params": {
+            "Input": "HI",
+            "Gain": 62,
+            "Bass": 55,
+            "Middle": 60,
+            "Treble": 60,
+            "Presence": 55,
+            "Volume": 60
+          }
+        },
+        {
+          "block": "ZNR",
+          "params": {"Detect": "GTRIN", "Depth": 100, "Threshold": 50, "Decay": 15}
+        }
+      ],
+      "tweaks": [
+        {"if": "suena embarrado", "then": "Bass del MS 800 en 45 y Gain en 55"},
+        {"if": "suena áspero", "then": "Presence en 45 y Treble en 55"}
+      ]
+    },
+    {
+      "id": "a-hg-thrttl",
+      "name": "Saviour A",
+      "role": "alternativa, sin simulador de ampli",
+      "pickup": "puente",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Drive",
+        "controls": {"Gain": 6, "Bass": 5, "Middle": 6, "Treble": 6, "Reverb": 0}
+      },
+      "chain": [
+        {"block": "TS Drive", "params": {"Gain": 10, "Boost": "OFF", "Tone": 55, "Volume": 70}},
+        {"block": "HG THRTTL", "params": {"Gain": 62, "Tone": 58, "MdCut": 38, "Volume": 54}},
+        {
+          "block": "ZNR",
+          "params": {"Detect": "GTRIN", "Depth": 100, "Threshold": 50, "Decay": 15}
+        }
+      ],
+      "tweaks": [{"if": "suena cavado", "then": "MdCut en 30"}]
+    }
+  ],
+  "technique": ["Palm mute en los power chords; levantar la palma en los acordes del final del compás"]
+}

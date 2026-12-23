@@ -1,0 +1,30 @@
+{
+  "song_version": "1.0",
+  "title": "Master of Puppets",
+  "artist": "Metallica",
+  "tuning": ["E", "A", "D", "G", "B", "E"],
+  "patches": [
+    {
+      "id": "principal",
+      "name": "Puppets",
+      "slot": 53,
+      "role": "toda la canción",
+      "pickup": "puente",
+      "amp": {
+        "model": "Freeman GA-20RT",
+        "channel": "Drive",
+        "controls": {"Gain": 7, "Bass": 7, "Middle": 2, "Treble": 7, "Reverb": 0}
+      },
+      "chain": [
+        {"block": "Comp", "params": {"Sense": 6, "Attack": "SLOW", "Tone": 6, "Volume": 57}},
+        {"block": "HG THRTTL", "params": {"Gain": 62, "Tone": 56, "MdCut": 67, "Volume": 54}},
+        {
+          "block": "ZNR",
+          "params": {"Detect": "GTRIN", "Depth": 100, "Threshold": 52, "Decay": 17}
+        }
+      ],
+      "tweaks": [{"if": "los medios suenan demasiado cavados", "then": "MdCut del HG THRTTL más bajo"}]
+    }
+  ],
+  "technique": ["Palm mute cerca del puente y púa siempre hacia abajo"]
+}

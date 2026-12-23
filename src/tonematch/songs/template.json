@@ -1,0 +1,28 @@
+{
+  "song_version": "1.0",
+  "title": "Título de la canción",
+  "artist": "Artista",
+  "tuning": ["E", "A", "D", "G", "B", "E"],
+  "tempo": [{ "from_measure": 1, "bpm": 120 }],
+  "patches": [
+    {
+      "id": "principal",
+      "name": "Nombre del patch",
+      "slot": 50,
+      "role": "toda la canción",
+      "pickup": "puente",
+      "amp": {
+        "model": "Tu ampli",
+        "channel": "Clean",
+        "controls": { "Gain": 3, "Bass": 5, "Middle": 5, "Treble": 5, "Reverb": 1 }
+      },
+      "chain": [
+        { "block": "TS Drive", "params": { "Gain": 40, "Boost": "OFF", "Tone": 50, "Volume": 60 } },
+        { "block": "ZNR", "params": { "Detect": "GTRIN", "Depth": 100, "Threshold": 50, "Decay": 15 } }
+      ],
+      "tweaks": [{ "if": "suena embarrado", "then": "Bass del ampli en 4" }]
+    }
+  ],
+  "technique": ["Lo que ayuda a tocarla"],
+  "status": { "patch_saved": false, "tested_with_recording": false }
+}

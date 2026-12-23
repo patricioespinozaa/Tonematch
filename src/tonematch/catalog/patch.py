@@ -30,7 +30,8 @@ class PatchBlock:
         return {"block": self.effect.name, "params": dict(self.values)}
 
 
-def _value(effect: Effect, param: Param, text: str) -> Value:
+def read_value(effect: Effect, param: Param, text: str) -> Value:
+    """Return the value of `param` written in `text`. Raises `PatchError` if it is not valid."""
     text = text.strip()
     where = f"{effect.name} · {param.display}"
     if not text:
@@ -74,7 +75,7 @@ def parse_patch(text: str, catalog: Catalog) -> list[PatchBlock]:
                 param = catalog.find_param(effect, key)
                 if param.id in values:
                     raise PatchError(f"{effect.name}: {param.display} está repetido.")
-                values[param.id] = _value(effect, param, raw)
+                values[param.id] = read_value(effect, param, raw)
         except UnknownName as exc:
             raise PatchError(str(exc)) from exc
         blocks.append(PatchBlock(effect, values))
