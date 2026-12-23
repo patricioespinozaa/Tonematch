@@ -1,4 +1,4 @@
-/* tonematch — interfaz web local (F0007). Sin dependencias ni build. */
+/* tonematch — local web interface (F0007). No dependencies or build. */
 "use strict";
 
 const BANDS = [
@@ -15,7 +15,7 @@ const MAX_TAKES_SHOWN = 6;
 const state = { mine: null, refs: [], report: null, applied: new Set(), takeId: null };
 const $ = (sel) => document.querySelector(sel);
 
-/* ---------- utilidades ---------- */
+/* ---------- helpers ---------- */
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -57,7 +57,7 @@ function fileSize(bytes) {
 
 function stem(name) { return name.replace(/\.[^.]+$/, ""); }
 
-/* ---------- navegación ---------- */
+/* ---------- navigation ---------- */
 
 function route() {
   const tab = (location.hash || "#subir").slice(1);
@@ -71,7 +71,7 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-/* ---------- 1 · subir ---------- */
+/* ---------- 1 · upload ---------- */
 
 const AUDIO_RE = /\.(wav|flac|ogg|mp3)$/i;
 
@@ -154,7 +154,7 @@ function setProgress(on) {
     $("#progress-fill").style.width = `${Math.min(15 + i * 25, 90)}%`;
   };
   paint();
-  // El análisis es una sola petición: avanzamos los pasos de forma orientativa.
+  // The analysis is a single request: the steps advance only as a guide.
   progressTimer = setInterval(() => { if (i < steps.length - 1) { i++; paint(); } }, 700);
 }
 
@@ -170,7 +170,7 @@ async function onSubmit(e) {
     if (v) form.append(key, v);
   }
   const patch = $("#in-patch").value.trim();
-  try { localStorage.setItem(PATCH_KEY, patch); } catch { /* sin almacenamiento: solo no se recuerda */ }
+  try { localStorage.setItem(PATCH_KEY, patch); } catch { /* no storage: it is just not remembered */ }
   if (patch) form.append("patch", patch);
   const learn = learnPayload(state.refs.map((f) => f.name));
   if (learn) form.append("learn", learn);
@@ -193,7 +193,7 @@ async function onSubmit(e) {
   }
 }
 
-/* ---------- 2 · informe ---------- */
+/* ---------- 2 · report ---------- */
 
 const CONTROL_ORDER = { gain: 0, compressor: 1, bass: 2, middle: 3, treble: 4, presence: 5 };
 const EQ_IDS = new Set(["bass", "middle", "treble", "presence"]);
@@ -277,7 +277,7 @@ function renderSuggestions(list) {
   }));
 }
 
-/* Curva en tercios de octava: diferencia ± incertidumbre y lo que explican las perillas. */
+/* Third-octave curve: difference ± uncertainty and what the knobs explain. */
 function renderCurve(c) {
   const NS = "http://www.w3.org/2000/svg";
   const W = 800, H = 280, L = 44, R = 12, T = 14, B = 34;
@@ -354,7 +354,7 @@ function renderDiverging(bandDb, thresholds, fallback) {
 }
 
 function renderProfile(mine, ref) {
-  const FLOOR = -30; // dB: lo que esté más abajo se dibuja como mínimo
+  const FLOOR = -30; // dB: anything lower is drawn as the minimum
   const h = (v) => `${(clamp01((v - FLOOR) / -FLOOR) * 100).toFixed(1)}%`;
   $("#profile").replaceChildren(
     el("div", { class: "cols cols--plot" }, ...BANDS.map((b) =>
@@ -377,8 +377,8 @@ function meter({ name, mine, ref, text, tone, ends }) {
 }
 
 function renderMeters(r) {
-  // Escalas orientativas (F0009 §9).
-  const clip = (crest) => crest == null ? null : 1 - (crest - 3) / 17;           // cresta 20 → 3 dB
+  // Indicative scales (F0009 §9).
+  const clip = (crest) => crest == null ? null : 1 - (crest - 3) / 17;           // crest 20 → 3 dB
   const bright = (c) => Math.log10(c / 200) / Math.log10(4000 / 200);            // 200 Hz … 4 kHz
   const sustain = (d) => d == null ? null : 1 - Math.log10(Math.max(d, 1)) / Math.log10(80); // 80 → 1 dB/s
   const drive = r.character?.drive?.verdict || "similar";
@@ -435,7 +435,7 @@ function downloadReport() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/* ---------- 3 · iteraciones (historial en este navegador) ---------- */
+/* ---------- 3 · iterations (history in this browser) ---------- */
 
 function refKeyFromNames(names) { return [...names].sort().join("|"); }
 function refKey(report) { return refKeyFromNames(report.sources.reference); }
@@ -444,7 +444,7 @@ function loadHistory() {
   try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; }
 }
 function storeHistory(h) {
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(-200))); } catch { /* sin almacenamiento: solo memoria */ }
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(-200))); } catch { /* no storage: memory only */ }
 }
 
 function saveTake(report) {
@@ -470,7 +470,7 @@ function saveTake(report) {
   return id;
 }
 
-/* Puntos genéricos que equivalen al cambio hecho en el pedal; null si no sirven para calibrar. */
+/* Generic points that equal the change made on the pedal; null if they cannot be used to calibrate. */
 function learnPoints(s) {
   if (s.device) return s.device.learn_points;
   return s.knob_delta ? (s.action === "subir" ? 1 : -1) * s.knob_delta : null;
@@ -485,14 +485,14 @@ function persistApplied() {
   storeHistory(h);
 }
 
-/* Datos para aprender la calibración: la última toma con estas referencias y lo que marcaste como aplicado. */
+/* Data to learn the calibration: the last take with these references and what was marked as applied. */
 function learnPayload(refNames) {
   const key = refKeyFromNames(refNames);
   const takes = loadHistory().filter((t) => t.refKey === key && t.mine_curve);
   const last = takes[takes.length - 1];
   if (!last || !last.applied || !last.applied.length) return null;
   const moves = last.applied.map((i) => last.moves[i]).filter(Boolean);
-  const points = (m) => m.learn_points !== undefined ? m.learn_points : learnPoints(m); // tomas anteriores a la 0.4
+  const points = (m) => m.learn_points !== undefined ? m.learn_points : learnPoints(m); // takes from before 0.4
   const eq = moves.filter((m) => EQ_IDS.has(m.control_id) && points(m));
   if (!eq.length) return null;
   return JSON.stringify({
@@ -522,7 +522,7 @@ function renderIterations() {
   const shown = takes.slice(offset);
   const labels = shown.map((_, i) => `Toma ${offset + i + 1}`);
 
-  // Gráfico de barras con línea objetivo (mitad de la primera toma).
+  // Bar chart with a target line (half of the first take).
   const dist = (t) => t.distance_db ?? t.mean_abs_db;
   const first = dist(takes[0]);
   const target = first / 2;
@@ -570,7 +570,7 @@ function renderIterations() {
       })))));
 }
 
-/* ---------- arranque ---------- */
+/* ---------- startup ---------- */
 
 function init() {
   $("#in-mine").addEventListener("change", (e) => { setMine(e.target.files[0]); e.target.value = ""; });
@@ -579,7 +579,7 @@ function init() {
   wireDrop($("#drop-mine"), (files) => setMine(files[0]));
   wireDrop($("#drop-ref"), addRefs);
   $("#form").addEventListener("submit", onSubmit);
-  try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* sin almacenamiento */ }
+  try { $("#in-patch").value = localStorage.getItem(PATCH_KEY) || ""; } catch { /* no storage */ }
   $("#btn-download").addEventListener("click", downloadReport);
   $("#btn-clear-history").addEventListener("click", () => {
     if (confirm("¿Borrar todas las tomas guardadas en este navegador?")) { storeHistory([]); renderIterations(); }

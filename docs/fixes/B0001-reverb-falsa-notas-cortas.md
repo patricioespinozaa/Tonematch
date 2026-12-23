@@ -1,85 +1,82 @@
-# B0001 — Reverb falsa en tomas secas con notas cortas
+# B0001 — False reverb in dry takes with short notes
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `corregido` |
-| **Severidad** | alta: sugerencias equivocadas |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Detectado** | 2026-12-23, al ensayar con audio sintético la prueba con grabaciones reales (F0010) |
-| **Corregido** | 2026-12-23 |
-| **Módulo** | análisis |
-| **Feature afectada** | F0009 |
+| **Status** | `fixed` |
+| **Severity** | high: wrong suggestions |
+| **Author** | p.bastian.2021@gmail.com |
+| **Detected** | 2026-12-23, while rehearsing the real-recordings test (F0010) with synthetic audio |
+| **Fixed** | 2026-12-23 |
+| **Module** | analysis |
+| **Affected feature** | F0009 |
 | **Issue / PR** | — |
 
-## 1. Síntoma
+## 1. Symptom
 
-Dos tomas secas del mismo patch, con notas cortas y separadas, reciben una
-sugerencia de reverb. Por ejemplo: `bajar reverb (decay ≈ 0,0 s)`.
+Two dry takes of the same patch, with short, separate notes, get a reverb suggestion. For
+example: `bajar reverb (decay ≈ 0,0 s)` (lower reverb).
 
-## 2. Cómo reproducirlo
+## 2. How to reproduce it
 
-`tonematch evaluate`, con el caso `same_tone_staccato` agregado en este fix y
-sin la corrección.
+`tonematch evaluate`, with the `same_tone_staccato` case added in this fix and without the
+correction.
 
-- **Esperado:** ninguna sugerencia.
-- **Obtenido:** `bajar reverb (decay ≈ 0,0 s)`.
-- **Entorno:** Linux, señal sintética de 30 s.
+- **Expected:** no suggestion.
+- **Actual:** `bajar reverb (decay ≈ 0,0 s)`.
+- **Environment:** Linux, 30 s synthetic signal.
 
-## 3. Causa raíz
+## 3. Root cause
 
-`Dynamics.reverb_s` daba prioridad a la cola medida: bastaban 3 notas con cola
-para calcular un RT60, aunque la misma toma tuviera 30 silencios secos. Esas
-pocas colas aparecen por azar, y cuanto más larga es la toma, más fácil es
-juntar 3. La evaluación no lo veía porque no tenía un caso de notas cortas sin
-cambios.
+`Dynamics.reverb_s` gave priority to the measured tail: 3 notes with a tail were enough to
+compute an RT60, even if the same take had 30 dry gaps. Those few tails appear by chance,
+and the longer the take, the easier it is to collect 3. The evaluation did not see it
+because it had no case of short notes without changes.
 
-## 4. Solución
+## 4. Solution
 
-La toma se considera seca si tiene al menos 3 silencios secos y al menos tantos
-silencios como colas. La regla se apoya en 8 tomas sintéticas nuevas por
-condición, de 12 y 30 s:
+A take is considered dry if it has at least 3 dry gaps and at least as many gaps as tails.
+The rule is based on 8 new synthetic takes per condition, of 12 and 30 s:
 
-| condición | colas | silencios secos |
+| condition | tails | dry gaps |
 |---|---|---|
-| seca (gain bajo y medio) | 0–5 | 9–42 |
-| seca, muy saturada | 1–5 | 3–21 |
-| seca, con compresor | 0 | 20–50 |
-| delay de 375 ms | 1–14 | 1 |
-| reverb de 0,4 a 3 s | 12–43 | 0 |
+| dry (low and medium gain) | 0–5 | 9–42 |
+| dry, very saturated | 1–5 | 3–21 |
+| dry, with compressor | 0 | 20–50 |
+| 375 ms delay | 1–14 | 1 |
+| 0.4 to 3 s reverb | 12–43 | 0 |
 
-**Descartado:** subir el mínimo de 3 colas. El número de colas por azar crece
-con la duración, así que un mínimo fijo solo mueve el problema.
+**Discarded:** raising the minimum of 3 tails. The number of chance tails grows with the
+length, so a fixed minimum only moves the problem.
 
-**Resultado:** pares del mismo patch con notas cortas que reciben alguna
-sugerencia, 8 por celda:
+**Result:** pairs of the same patch with short notes that get any suggestion, 8 per cell:
 
 | | 12 s | 20 s | 30 s |
 |---|---|---|---|
-| antes | 4/8 | 6/8 | 7/8 |
-| después | 3/8 | 1/8 | 1/8 |
+| before | 4/8 | 6/8 | 7/8 |
+| after | 3/8 | 1/8 | 1/8 |
 
-Ninguna de las que quedan es de reverb: a 12 s son dos de delay y una de Bass;
-a 20 y 30 s, una de Bass. No se tratan aquí.
+None of the remaining ones is about reverb: at 12 s there are two for delay and one for
+Bass; at 20 and 30 s, one for Bass. They are not addressed here.
 
-`tonematch evaluate`: 18/18, 0 falsos positivos y 3,3 puntos de error medio en
-EQ. Antes: 17/17, 0 y 3,3.
+`tonematch evaluate`: 18/18, 0 false positives and a mean EQ error of 3.3 points. Before:
+17/17, 0 and 3.3.
 
-## 5. Test de regresión
+## 5. Regression test
 
-| test | archivo | falla antes del fix | pasa después |
+| test | file | fails before the fix | passes after |
 |---|---|---|---|
-| caso `same_tone_staccato` (`test_all_cases_pass`) | `src/tonematch/evaluation/cases.py` | sí | sí |
-| `test_reverb_needs_more_tails_than_dry_gaps` | `tests/analysis/test_dynamics.py` | sí | sí |
+| case `same_tone_staccato` (`test_all_cases_pass`) | `src/tonematch/evaluation/cases.py` | yes | yes |
+| `test_reverb_needs_more_tails_than_dry_gaps` | `tests/analysis/test_dynamics.py` | yes | yes |
 
-## 6. Impacto
+## 6. Impact
 
-- Conviene repetir las comparaciones de tomas con notas cortas que hayan
-  sugerido cambiar la reverb.
-- El formato del informe no cambia.
-- F0009 §11 y `README.md` tienen el resultado nuevo de la evaluación.
+- Comparisons of takes with short notes that suggested changing the reverb should be
+  repeated.
+- The report format does not change.
+- F0009 §11 and `README.md` have the new evaluation result.
 
-## 7. Historial
+## 7. History
 
-| fecha | autor | cambio |
+| date | author | change |
 |---|---|---|
-| 2026-12-23 | p.bastian.2021@gmail.com | creado y corregido |
+| 2026-12-23 | p.bastian.2021@gmail.com | created and fixed |

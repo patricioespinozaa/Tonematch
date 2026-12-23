@@ -1,60 +1,56 @@
 # Proposal
 
-Registro de la feature: [F0011](../../../docs/features/F0011-fichas-de-cancion.md).
+Feature record: [F0011](../../../docs/features/F0011-fichas-de-cancion.md).
 
 ## Why
 
-La configuración de cada canción vive en capturas, notas y conversaciones: el
-ampli no guarda presets y el patch del pedal no dice de dónde salió cada valor.
-Al pasar a otra canción se repiten los mismos errores (R0002: dos parámetros
-sugeridos al revés, ruido por apilar ganancia, gate mal ubicado).
+The setup of each song lives in screenshots, notes and conversations: the amp does not store
+presets and the pedal patch does not say where each value came from. Moving to another song
+repeats the same mistakes (R0002: two parameters suggested backwards, noise from stacking gain,
+misplaced gate).
 
 ## What Changes
 
-- Formato de ficha en JSON con `song_version` (ver `design.md`).
-- Módulo `songs/`: modelo, lectura y escritura, validación de forma y reglas
-  de armado (avisos).
-- Comandos `tonematch song new | list | show | validate`.
-- Plantilla de ficha y seis fichas de ejemplo en `examples/songs/`, a partir
-  de R0002.
-- Sección en `README.md` con el flujo para agregar una canción.
+- JSON sheet format with `song_version` (see `design.md`).
+- `songs/` module: model, reading and writing, shape validation and assembly rules (warnings).
+- `tonematch song new | list | show | validate` commands.
+- Sheet template and six example sheets in `examples/songs/`, based on R0002.
+- Section in `README.md` with the steps to add a song.
 
-**Fuera de alcance**
+**Out of scope**
 
-- Escribir el patch al pedal (F0005, con respaldo y dry-run por regla 9).
-- Leer o importar archivos de ToneLib (regla 9: no se usan formatos
-  propietarios).
-- Traducir automáticamente el equipo original a bloques del pedal: la ficha
-  registra la decisión, no la toma.
-- Guardar audio, letras o tablaturas dentro de la ficha (regla 5). La tab va
-  aparte y fuera del repo (F0012).
-- Vista de fichas en la interfaz web.
+- Writing the patch to the pedal (F0005, with backup and dry run by rule 9).
+- Reading or importing ToneLib files (rule 9: proprietary formats are not used).
+- Automatically translating the original gear to pedal blocks: the sheet records the decision, it
+  does not make it.
+- Storing audio, lyrics or tablature inside the sheet (rule 5). The tab goes separately and
+  outside the repo (F0012).
+- A view for sheets in the web interface.
 
-**Después**
+**Later**
 
-- Vista de fichas en `tonematch serve`, junto al informe.
-- Usar la ficha como punto de partida de `compare` y volcar a la ficha lo
-  marcado como "Aplicado" (F0013, reservado).
-- Validar rangos reales de cada parámetro con el catálogo, cuando F0002 esté
-  completo. Hasta entonces solo se validan nombres de bloque conocidos.
-- Exportar la ficha a Markdown o PDF para imprimir.
+- A view for sheets in `tonematch serve`, next to the report.
+- Using the sheet as the starting point of `compare` and saving to it what is marked as "Aplicado"
+  (F0013, reserved).
+- Validating the real ranges of each parameter with the catalog, when F0002 is complete. Until
+  then only known block names are validated.
+- Exporting the sheet to Markdown or PDF for printing.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `song-sheets`: formato de la ficha de canción y comandos para crearla,
-  listarla, mostrarla y validarla.
-- `song-sheet-checks`: avisos de armado (L-01 a L-06) sobre la cadena y el ampli.
+- `song-sheets`: song sheet format and commands to create, list, show and validate it.
+- `song-sheet-checks`: assembly warnings (L-01 to L-06) about the chain and the amp.
 
 ### Modified Capabilities
 
-Ninguna.
+None.
 
 ## Impact
 
-- **Código nuevo:** `src/tonematch/songs/`, `examples/songs/`, `tests/songs/`.
-- **Código modificado:** `cli.py` (grupo `song`) y `service.py`.
-- **Documentación:** `README.md` y `docs/architecture.md`.
-- **Dependencias:** ninguna nueva. No cambia el informe JSON ni toca
-  `analysis/` o `recommend/`.
+- **New code:** `src/tonematch/songs/`, `examples/songs/`, `tests/songs/`.
+- **Modified code:** `cli.py` (`song` group) and `service.py`.
+- **Documentation:** `README.md` and `docs/architecture.md`.
+- **Dependencies:** none new. It does not change the JSON report or touch `analysis/` or
+  `recommend/`.

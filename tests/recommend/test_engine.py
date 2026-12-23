@@ -1,4 +1,4 @@
-"""Reglas del motor sobre diferencias construidas a mano (sin audio)."""
+"""Engine rules on hand-built differences (without audio)."""
 
 from dataclasses import replace
 
@@ -73,7 +73,7 @@ def test_eq_suggestion_with_points_and_reason():
 
 def test_residual_becomes_graphic_eq():
     curve = np.zeros(N)
-    curve[11] = 5.0  # 1,25 kHz, que ninguna perilla explica sola
+    curve[11] = 5.0  # 1.25 kHz, which no knob explains on its own
     rec = recommend(_diff(curve))
     g = [s for s in rec.suggestions if s.control_id == "graphic_eq"]
     assert g and g[0].action == "subir" and "1,2 kHz" in g[0].value
@@ -98,7 +98,7 @@ def test_effects():
     assert got["modulation"].control == "Trémolo"
     assert any(
         "Ajusta primero el efecto" in w for w in rec.warnings
-    )  # la EQ se marca como menos fiable
+    )  # the EQ is marked as less reliable
 
 
 def test_unmeasurable_effects_are_explained():

@@ -1,13 +1,13 @@
-"""Huellas de efectos temporales: repeticiones (delay) y modulación periódica.
+"""Traces of time-based effects: repeats (delay) and periodic modulation.
 
-- Delay: autocorrelación de la fuerza de ataque. El ritmo del riff aparece en
-  las dos grabaciones y se cancela al comparar; un pico que solo tiene la
-  referencia son repeticiones.
-- Modulación: solo dentro de notas sostenidas (≥ 0,6 s), quitando el ataque y
-  la caída natural con un polinomio. Se mide la amplitud de la mejor senoide
-  en cada velocidad: del volumen total en dB (trémolo) y de la afinación de
-  los parciales más fuertes en cents (chorus y vibrato desafinan la señal
-  procesada con la LFO; un flanger o phaser también desplaza los picos).
+- Delay: autocorrelation of the onset strength. The rhythm of the riff appears in both
+  recordings and cancels out when comparing; a peak that only the reference has means
+  repeats.
+- Modulation: only inside sustained notes (≥ 0.6 s), removing the attack and the natural
+  decay with a polynomial. It measures the amplitude of the best sinusoid at each rate: of
+  the total volume in dB (tremolo) and of the tuning of the strongest partials in cents
+  (chorus and vibrato detune the processed signal with the LFO; a flanger or phaser also
+  shifts the peaks).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ SKIP_ATTACK_S = 0.12
 
 
 def onset_autocorrelation(env_db: np.ndarray, dt: float) -> np.ndarray:
-    """Autocorrelación normalizada de la fuerza de ataque en los retardos de delay."""
+    """Normalized autocorrelation of the onset strength at the delay times."""
     step = max(round(DELAY_STEP_S / dt), 1)
     lag = max(int(0.01 / dt), 1)
     flux = np.zeros_like(env_db)
@@ -42,13 +42,13 @@ def onset_autocorrelation(env_db: np.ndarray, dt: float) -> np.ndarray:
 
 
 def _sinusoid_amplitudes(series: np.ndarray, rate: float) -> np.ndarray:
-    """Amplitud (unidades de la serie) de la senoide que mejor ajusta cada velocidad."""
+    """Amplitude (in units of the series) of the best-fitting sinusoid at each rate."""
     t = np.arange(len(series)) / rate
     x = np.polyval(np.polyfit(t, series, 2), t)
     resid = series - x
     amps = np.zeros(len(MOD_RATES_HZ))
     for i, f in enumerate(MOD_RATES_HZ):
-        if f * t[-1] < 1.0:  # al menos un ciclo completo
+        if f * t[-1] < 1.0:  # at least one full cycle
             continue
         basis = np.stack([np.sin(2 * np.pi * f * t), np.cos(2 * np.pi * f * t)], axis=1)
         coef, *_ = np.linalg.lstsq(basis, resid, rcond=None)
@@ -66,10 +66,10 @@ def _segments(onset_s: np.ndarray, total_s: float) -> list[tuple[float, float]]:
 
 
 def _peak_tracks(power: np.ndarray, freqs: np.ndarray, n_peaks: int = 3) -> np.ndarray:
-    """Frecuencia (cents) de los `n_peaks` parciales más fuertes entre 150 y 1500 Hz, por trama."""
+    """Frequency (cents) of the `n_peaks` strongest partials between 150 and 1500 Hz, per frame."""
     band = np.flatnonzero((freqs >= 150) & (freqs <= 1500))
     mean = power[:, band].mean(axis=0)
-    # Picos locales del espectro medio de la nota, separados al menos 4 bins.
+    # Local peaks of the note's mean spectrum, at least 4 bins apart.
     cand = [i for i in range(1, len(band) - 1) if mean[i] >= mean[i - 1] and mean[i] >= mean[i + 1]]
     cand.sort(key=lambda i: mean[i], reverse=True)
     picked: list[int] = []
@@ -93,9 +93,9 @@ def _peak_tracks(power: np.ndarray, freqs: np.ndarray, n_peaks: int = 3) -> np.n
 
 
 def _single_note(power: np.ndarray, freqs: np.ndarray, min_corr: float = 0.85) -> bool:
-    """True si el espectro (150 Hz–2 kHz, en dB) no cambia de forma entre tramas consecutivas.
+    """True if the spectrum (150 Hz–2 kHz, in dB) keeps its shape between consecutive frames.
 
-    Un cambio de nota sin ataque detectado (legato, distorsión) baja la correlación.
+    A note change without a detected onset (legato, distortion) lowers the correlation.
     """
     band = (freqs >= 150) & (freqs <= 2000)
     x = 10 * np.log10(power[:, band] + 1e-20)
@@ -113,7 +113,7 @@ def modulation_depths(
     active: np.ndarray,
     onset_s: np.ndarray,
 ) -> tuple[list[float], list[float], int]:
-    """(profundidad de volumen en dB, de afinación en cents) por velocidad, y nº de notas usadas."""
+    """(volume depth in dB, tuning depth in cents) per rate, and number of notes used."""
     total = len(env_db) * dt
     amp_acc, pitch_acc, n = np.zeros(len(MOD_RATES_HZ)), np.zeros(len(MOD_RATES_HZ)), 0
     for a, b in _segments(onset_s, total):
@@ -124,8 +124,8 @@ def modulation_depths(
         if not _single_note(power[i0:i1], freqs):
             continue
         tracks = _peak_tracks(power[i0:i1], freqs)
-        # Un parcial que se mueve más de 120 cents no es modulación: hay otra nota
-        # dentro del tramo (ataque no detectado). Si no queda ninguno, se descarta.
+        # A partial that moves more than 120 cents is not modulation: there is another note
+        # inside the stretch (undetected onset). If none is left, it is discarded.
         tracks = [t for t in tracks if np.ptp(t) <= 120]
         if not tracks:
             continue

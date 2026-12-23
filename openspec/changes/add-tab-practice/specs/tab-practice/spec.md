@@ -2,138 +2,138 @@
 
 ## Purpose
 
-Permite aprender una parte de guitarra compás por compás, con cursor, conteo y metrónomo, al tempo que cada músico pueda tocar.
+Lets a musician learn a guitar part measure by measure, with a cursor, a count and a metronome, at the tempo they can play.
 
 ## ADDED Requirements
 
-### Requirement: La tab no sale del navegador
+### Requirement: The tab does not leave the browser
 
-R-03. La vista DEBE (MUST) cargar la tab con un selector o arrastrando el archivo, leerla en el navegador y no enviarla al servidor.
+R-03. The view MUST load the tab with a picker or by dragging the file, read it in the browser and not send it to the server.
 
-#### Scenario: Carga local
+#### Scenario: Local load
 
-- **GIVEN** la vista Practicar abierta
-- **WHEN** cargo `mi-tab.json`
-- **THEN** la tab se dibuja y ninguna petición lleva su contenido
+- **GIVEN** the Practicar view open
+- **WHEN** I load `mi-tab.json`
+- **THEN** the tab is drawn and no request carries its content
 
-#### Scenario: Archivo que no es JSON
+#### Scenario: File that is not JSON
 
-- **WHEN** cargo un archivo que no es JSON
-- **THEN** aparece "No se pudo leer mi-tab.json: no es un JSON válido."
-- **AND** la vista sigue usable
+- **WHEN** I load a file that is not JSON
+- **THEN** "No se pudo leer mi-tab.json: no es un JSON válido." appears
+- **AND** the view is still usable
 
-### Requirement: Técnicas distinguibles sin color
+### Requirement: Techniques distinguishable without color
 
-R-04. La vista DEBE (MUST) dibujar la tab con su afinación y distinguir palm mute, nota abierta y ligada por color y también por una marca.
+R-04. The view MUST draw the tab with its tuning and tell palm mute, open note and tie apart by color and also by a mark.
 
-#### Scenario: Nota ligada
+#### Scenario: Tied note
 
-- **GIVEN** una nota con `tie`
-- **WHEN** se dibuja y se reproduce
-- **THEN** aparece entre paréntesis y no suena
+- **GIVEN** a note with `tie`
+- **WHEN** it is drawn and played
+- **THEN** it appears in parentheses and does not sound
 
 #### Scenario: Palm mute
 
-- **GIVEN** notas con `mute`
-- **WHEN** se dibujan
-- **THEN** llevan "P.M." con línea punteada además del color
+- **GIVEN** notes with `mute`
+- **WHEN** they are drawn
+- **THEN** they carry "P.M." with a dashed line in addition to the color
 
-### Requirement: Cursor sincronizado
+### Requirement: Synchronized cursor
 
-R-05. Al reproducir, el cursor DEBE (MUST) avanzar por semicorchea junto con el metrónomo y el tono de cada nota.
+R-05. During playback, the cursor MUST advance by sixteenth note together with the metronome and the tone of each note.
 
-#### Scenario: Compás 2/4 con otro tempo
+#### Scenario: 2/4 measure at another tempo
 
-- **GIVEN** un compás 2/4 a 68 BPM en una tab de base 85 y el control en 60
-- **WHEN** llega ese compás
-- **THEN** dura 2 tiempos a 48 BPM y el cursor no se desfasa
+- **GIVEN** a 2/4 measure at 68 BPM in a tab with base 85 and the control at 60
+- **WHEN** that measure arrives
+- **THEN** it lasts 2 beats at 48 BPM and the cursor does not drift
 
-### Requirement: Conteo debajo de cada nota
+### Requirement: Count under each note
 
-R-06. Debajo de cada nota DEBE (MUST) mostrarse su sílaba de conteo ("1", "e", "y", "a") y resaltarse al sonar.
+R-06. Under each note its count syllable ("1", "e", "y", "a") MUST be shown and highlighted when it sounds.
 
-#### Scenario: Galope
+#### Scenario: Gallop
 
-- **GIVEN** notas en los casilleros 0, 2 y 3
-- **WHEN** se dibujan
-- **THEN** el conteo dice "1", "y", "a"
+- **GIVEN** notes in slots 0, 2 and 3
+- **WHEN** they are drawn
+- **THEN** the count says "1", "y", "a"
 
-### Requirement: Repetición
+### Requirement: Looping
 
-R-07. La vista DEBE (MUST) poder repetir el compás, la sección o toda la canción, y también tocar sin repetir.
+R-07. The view MUST be able to repeat the measure, the section or the whole song, and also play without repeating.
 
-#### Scenario: Repetir el compás
+#### Scenario: Repeat the measure
 
-- **GIVEN** "Repetir el compás" activo y el cursor en el compás 10
-- **WHEN** termina el compás
-- **THEN** vuelve a su inicio sin otra cuenta de entrada
+- **GIVEN** "Repetir el compás" active and the cursor in measure 10
+- **WHEN** the measure ends
+- **THEN** it returns to its start without another count-in
 
-### Requirement: Navegación
+### Requirement: Navigation
 
-R-08. La vista DEBE (MUST) permitir ir al compás o a la nota anterior y siguiente, y empezar desde un clic en una nota o compás, también mientras suena.
+R-08. The view MUST allow going to the previous and next measure or note, and starting from a click on a note or measure, also while playing.
 
-#### Scenario: Clic durante la reproducción
+#### Scenario: Click during playback
 
-- **GIVEN** la reproducción en el compás 9
-- **WHEN** hago clic en una nota del compás 12
-- **THEN** la reproducción sigue desde esa nota
+- **GIVEN** playback in measure 9
+- **WHEN** I click a note in measure 12
+- **THEN** playback continues from that note
 
-### Requirement: Tempo regulable
+### Requirement: Adjustable tempo
 
-R-09. El tempo DEBE (MUST) regularse de 40 a 200 BPM, y los cambios de tempo de la tab aplicarse en proporción.
+R-09. The tempo MUST be adjustable from 40 to 200 BPM, and the tempo changes in the tab applied in proportion.
 
-#### Scenario: Límite inferior
+#### Scenario: Lower limit
 
-- **GIVEN** el tempo en 40
-- **WHEN** intento bajarlo
-- **THEN** sigue en 40
+- **GIVEN** the tempo at 40
+- **WHEN** I try to lower it
+- **THEN** it stays at 40
 
-### Requirement: Sonidos por separado
+### Requirement: Separate sounds
 
-R-10. El click y el tono de las notas DEBEN (MUST) poder apagarse por separado; la cuenta de entrada siempre suena.
+R-10. The click and the note tone MUST be possible to turn off separately; the count-in always sounds.
 
-#### Scenario: Solo el ritmo del riff
+#### Scenario: Only the rhythm of the riff
 
-- **GIVEN** el click apagado y el tono encendido
-- **WHEN** toco
-- **THEN** suenan los 4 clicks de entrada y después solo las notas
+- **GIVEN** the click off and the tone on
+- **WHEN** I play
+- **THEN** the 4 count-in clicks sound and then only the notes
 
-### Requirement: Selector de pista
+### Requirement: Track selector
 
-R-11. Si una sección tiene varias pistas, la vista DEBE (MUST) ofrecer un selector de pista.
+R-11. If a section has several tracks, the view MUST offer a track selector.
 
-#### Scenario: Intro con dos guitarras
+#### Scenario: Intro with two guitars
 
-- **GIVEN** una sección con dos pistas
-- **WHEN** elijo la segunda
-- **THEN** se dibuja y suena la segunda pista
+- **GIVEN** a section with two tracks
+- **WHEN** I choose the second
+- **THEN** the second track is drawn and sounds
 
-### Requirement: Atajos de teclado
+### Requirement: Keyboard shortcuts
 
-R-12. La vista DEBE (MUST) responder a espacio (tocar o pausar), flechas (nota) y Shift con flechas (compás).
+R-12. The view MUST respond to space (play or pause), arrows (note) and Shift with arrows (measure).
 
-#### Scenario: Pausa con espacio
+#### Scenario: Pause with space
 
-- **GIVEN** la tab sonando y el foco fuera de un campo
-- **WHEN** presiono espacio
-- **THEN** se pausa
+- **GIVEN** the tab playing and the focus outside a field
+- **WHEN** I press space
+- **THEN** it pauses
 
-### Requirement: Archivo tratado como no confiable
+### Requirement: File treated as untrusted
 
-R-13. Los textos de la tab DEBEN (MUST) mostrarse como texto, nunca como HTML, y la vista funcionar sin red.
+R-13. The texts in the tab MUST be shown as text, never as HTML, and the view work without a network.
 
-#### Scenario: Título con HTML
+#### Scenario: Title with HTML
 
-- **GIVEN** una tab con el título `<img src=x onerror=alert(1)>`
-- **WHEN** la cargo
-- **THEN** el título se ve como texto y no se ejecuta nada
+- **GIVEN** a tab with the title `<img src=x onerror=alert(1)>`
+- **WHEN** I load it
+- **THEN** the title shows as text and nothing is executed
 
-### Requirement: Uso en pantalla chica
+### Requirement: Use on a small screen
 
-R-14. La vista DEBE (MUST) poder usarse a 390 px de ancho sin scroll horizontal, con controles de al menos 44 px y contraste AA.
+R-14. The view MUST be usable at 390 px wide without horizontal scrolling, with controls of at least 44 px and AA contrast.
 
-#### Scenario: Teléfono
+#### Scenario: Phone
 
-- **GIVEN** una pantalla de 390 px
-- **WHEN** abro una tab
-- **THEN** veo un compás por fila y todos los controles de reproducción
+- **GIVEN** a 390 px screen
+- **WHEN** I open a tab
+- **THEN** I see one measure per row and all the playback controls

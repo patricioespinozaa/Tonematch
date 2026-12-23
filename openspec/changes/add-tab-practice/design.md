@@ -2,75 +2,72 @@
 
 ## Context
 
-El motivo está en `proposal.md` y los requisitos en `specs/`. La interfaz de F0007
-es HTML, CSS y JS sin build, servida por una lista blanca desde `127.0.0.1`.
+The motivation is in `proposal.md` and the requirements in `specs/`. The F0007 interface is HTML,
+CSS and JS without a build, served from an allowlist on `127.0.0.1`.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Sonido y cursor sin desfase, con el reloj de Web Audio.
-- Las mismas reglas de validación en Python y en el navegador.
+- Sound and cursor without drift, with the Web Audio clock.
+- The same validation rules in Python and in the browser.
 
 **Non-Goals:**
 
-- Evaluar lo que toca el músico o usar la grabación original.
-- Endpoints nuevos: la tab nunca llega al servidor.
+- Evaluating what the musician plays or using the original recording.
+- New endpoints: the tab never reaches the server.
 
 ## Architecture
 
 ```
-navegador
+browser
   index.html  #practicar
-  practice.js ── FileReader ──▶ parseTab() ──▶ validateTab() (mismas reglas que Python)
+  practice.js ── FileReader ──▶ parseTab() ──▶ validateTab() (same rules as Python)
         │                                         │
-        │                              errores → tarjeta de error
+        │                              errors → error card
         ▼
-  buildTimeline(): lista de semicorcheas {measure, slot, seconds}
+  buildTimeline(): list of sixteenth notes {measure, slot, seconds}
         │
-        ├─ renderSection(): SVG de la sección visible
-        └─ scheduler (Web Audio): agenda clicks y tonos ~120 ms adelante cada 25 ms;
-           requestAnimationFrame lee la cola y mueve el cursor según AudioContext.currentTime
+        ├─ renderSection(): SVG of the visible section
+        └─ scheduler (Web Audio): schedules clicks and tones ~120 ms ahead every 25 ms;
+           requestAnimationFrame reads the queue and moves the cursor by AudioContext.currentTime
 
 python
-  tabs/schema.py  validate_tab(dict) → errores con ruta
+  tabs/schema.py  validate_tab(dict) → errors with a path
   cli.py tab validate ── service.validate_tab()
 ```
 
-- **Línea de tiempo:** cada compás tiene `len` semicorcheas (16 en 4/4, 8 en
-  2/4, 12 en 3/4). El tiempo de cada una es `60 / (control × bpm_compás /
-  base_bpm) / 4`.
-- **Reloj:** el sonido se agenda con `AudioContext.currentTime`, no con
-  `setTimeout`, para que no se desfase. El dibujo solo lee qué evento ya sonó.
-- **Una sección a la vez:** se dibuja la sección actual. En "toda la canción",
-  la vista cambia sola al pasar de sección.
-- **Servidor:** solo sirve `practice.js`, agregado a `STATIC_FILES`. No hay
-  endpoint nuevo.
-- **Validación doble:** Python (`tabs/schema.py`, con tests) y JS (en el
-  navegador, para dar errores sin servidor). Las dos siguen la tabla de "Formatos de datos".
-  Un test de Python compara los mensajes con una lista compartida en
-  `examples/tabs/invalid/`.
+- **Timeline:** each measure has `len` sixteenth notes (16 in 4/4, 8 in 2/4, 12 in 3/4). The time of
+  each one is `60 / (control × measure_bpm / base_bpm) / 4`.
+- **Clock:** sound is scheduled with `AudioContext.currentTime`, not with `setTimeout`, so it does not
+  drift. The drawing only reads which event has already sounded.
+- **One section at a time:** the current section is drawn. In "whole song", the view changes by itself
+  when moving to the next section.
+- **Server:** it only serves `practice.js`, added to `STATIC_FILES`. There is no new endpoint.
+- **Double validation:** Python (`tabs/schema.py`, with tests) and JS (in the browser, to give errors
+  without a server). Both follow the table in "Data formats". A Python test compares the messages with
+  a shared list in `examples/tabs/invalid/`.
 
 ## Contracts and Data
 
-### Interfaz
+### Interface
 
-| comando o función | entrada | salida | errores | consumidor |
+| command or function | input | output | errors | consumer |
 |---|---|---|---|---|
-| `tonematch tab validate <ruta>… [--json]` | archivos de tab | errores por campo | 1: hay errores | músico, CI |
-| `service.validate_tab(data) -> list[Error]` | dict | errores | — | CLI |
-| Vista `#practicar` | archivo elegido en el navegador | dibujo y reproducción | tarjeta de error | músico |
+| `tonematch tab validate <path>… [--json]` | tab files | errors per field | 1: there are errors | musician, CI |
+| `service.validate_tab(data) -> list[Error]` | dict | errors | — | CLI |
+| `#practicar` view | file chosen in the browser | drawing and playback | error card | musician |
 
-Sin cambios en el informe JSON ni en `POST /api/compare`.
+No changes to the JSON report or to `POST /api/compare`.
 
-### Formatos de datos
+### Data formats
 
-| estructura | cambio | versión | compatibilidad |
+| structure | change | version | compatibility |
 |---|---|---|---|
-| Tab de práctica | nueva | `tab_version` "1.0" | — |
-| `STATIC_FILES` del servidor | se agrega `practice.js` | — | — |
+| Practice tab | new | `tab_version` "1.0" | — |
+| The server's `STATIC_FILES` | adds `practice.js` | — | — |
 
-Ejemplo con un riff **inventado**:
+Example with a **made-up** riff:
 
 ```json
 {
@@ -103,92 +100,88 @@ Ejemplo con un riff **inventado**:
 }
 ```
 
-| campo | tipo | obligatorio | notas |
+| field | type | required | notes |
 |---|---|---|---|
-| `tuning` | 6 textos | sí | de la 6ª a la 1ª (igual que F0011) |
-| `base_bpm` | número | sí | tempo de referencia de la tab |
-| `tracks[]` | `{id, name}` | sí | al menos una pista |
-| `sections[]` | `{name, from, to, tracks?}` | no | sin secciones, toda la tab es una; `tracks` ordena el selector (la primera es la de inicio) |
-| `measures[].number` | entero | sí | correlativos desde 1 |
-| `measures[].time` | `4/4` · `3/4` · `2/4` | no | por defecto 4/4 |
-| `measures[].bpm` | número | no | por defecto, el del compás anterior |
-| `notes[].track` | id de pista | sí | |
-| `notes[].slot` | entero | sí | semicorchea dentro del compás: 0 a 4·tiempos−1 |
-| `notes[].frets` | lista `[cuerda, traste]` | sí | cuerda 1 = la más fina, 6 = la más gruesa; traste como texto (`"13"`, `"x"`) |
-| `notes[].mute` | booleano | no | palm mute |
-| `notes[].tie` | booleano | no | sigue sonando: se dibuja entre paréntesis y no suena |
-| `notes[].grace` | texto | no | nota de adorno antes de la principal |
+| `tuning` | 6 texts | yes | from the 6th to the 1st (same as F0011) |
+| `base_bpm` | number | yes | reference tempo of the tab |
+| `tracks[]` | `{id, name}` | yes | at least one track |
+| `sections[]` | `{name, from, to, tracks?}` | no | without sections, the whole tab is one; `tracks` orders the selector (the first is the initial one) |
+| `measures[].number` | integer | yes | consecutive from 1 |
+| `measures[].time` | `4/4` · `3/4` · `2/4` | no | 4/4 by default |
+| `measures[].bpm` | number | no | by default, that of the previous measure |
+| `notes[].track` | track id | yes | |
+| `notes[].slot` | integer | yes | sixteenth note within the measure: 0 to 4·beats−1 |
+| `notes[].frets` | list `[string, fret]` | yes | string 1 = the thinnest, 6 = the thickest; fret as text (`"13"`, `"x"`) |
+| `notes[].mute` | boolean | no | palm mute |
+| `notes[].tie` | boolean | no | keeps ringing: drawn in parentheses and does not sound |
+| `notes[].grace` | text | no | grace note before the main one |
 | `notes[].slide` | `in` · `out_down` · `out_up` | no | `13↘` = `out_down` |
-| `notes[].legato_next` | booleano | no | arco hacia la nota siguiente |
-| `notes[].vibrato` | booleano | no | |
-| `notes[].hint` | texto | no | qué hacer, para la barra de estado |
+| `notes[].legato_next` | boolean | no | slur to the next note |
+| `notes[].vibrato` | boolean | no | |
+| `notes[].hint` | text | no | what to do, for the status bar |
 
-### Entradas y salidas
+### Inputs and outputs
 
-| entrada o salida | ubicación | formato | volumen |
+| input or output | location | format | volume |
 |---|---|---|---|
-| Tab del usuario | su PC (por ejemplo `~/.tonematch/tabs/`), leída por el navegador | JSON | < 100 KB |
-| Tabs de ejemplo | `examples/tabs/` (sintéticas) | JSON | 2 válidas y varias inválidas |
-| Preferencias (tempo, casillas) | `localStorage` (`tonematch.practice.v1`) | JSON | < 1 KB |
+| User's tab | their computer (for example `~/.tonematch/tabs/`), read by the browser | JSON | < 100 KB |
+| Example tabs | `examples/tabs/` (synthetic) | JSON | 2 valid and several invalid |
+| Preferences (tempo, checkboxes) | `localStorage` (`tonematch.practice.v1`) | JSON | < 1 KB |
 
 ## User Experience
 
-- **Pantalla:** pestaña "Practicar" junto a Subir, Informe e Iteraciones.
-  Arriba, botones de sección; después, controles de reproducción, tempo,
-  sonidos y selector de pista; una barra de estado ("Estrofa 1 · compás 10 ·
-  tiempo 2 · di «y» · 2/0 con palm mute"); debajo, la tab.
-- **Estados:** sin tab (invitación a cargar un archivo y enlace al formato) ·
-  tab inválida (tarjeta con los primeros 5 errores) · lista · tocando ·
-  cuenta de entrada ("Prepárate: 3") · fin.
-- **Colores con significado:** violeta = palm mute, naranja = abierta, gris =
-  ligada. Además del color, "P.M." con línea punteada y paréntesis (R-04).
-- **Guía para transcribir:** el README de `examples/tabs/` explica cómo pasar
-  una tab de Songsterr a este formato a mano: un tiempo = casilleros 0-3,
-  4-7, 8-11 y 12-15; dos barras = semicorcheas; galope = casilleros 0, 2 y 3;
-  P. M. = `mute`; números chicos = `grace`; `♩ = N` = `bpm`.
+- **Screen:** "Practicar" tab next to Subir, Informe and Iteraciones. At the top, section buttons; then
+  playback controls, tempo, sounds and track selector; a status bar ("Estrofa 1 · compás 10 · tiempo 2 ·
+  di «y» · 2/0 con palm mute"); below, the tab.
+- **States:** no tab (invitation to load a file and a link to the format) · invalid tab (card with the
+  first 5 errors) · ready · playing · count-in ("Prepárate: 3") · end.
+- **Colors with meaning:** violet = palm mute, orange = open, gray = tied. In addition to the color,
+  "P.M." with a dashed line and parentheses (R-04).
+- **Transcription guide:** the README in `examples/tabs/` explains how to move a tab from Songsterr to
+  this format by hand: one beat = slots 0-3, 4-7, 8-11 and 12-15; two beams = sixteenth notes; gallop =
+  slots 0, 2 and 3; P. M. = `mute`; small numbers = `grace`; `♩ = N` = `bpm`.
 
 ## Decisions
 
-| # | decisión | alternativa descartada | por qué | quién / cuándo |
+| # | decision | discarded alternative | why | who / when |
 |---|---|---|---|---|
-| 1 | La tab se lee en el navegador y no se sube | endpoint de carga | privacidad y derechos: la transcripción no pasa por el servidor | autor, 2026-12-23 |
-| 2 | Formato propio en JSON | Guitar Pro o MusicXML | sin dependencias, fácil de escribir a mano y validar; importar queda en backlog | autor, 2026-12-23 |
-| 3 | Rejilla de semicorcheas | duraciones libres (tresillos, fusas) | cubre los casos de R0002; los tresillos se agregan en otra versión del formato | autor, 2026-12-23 |
-| 4 | Web Audio con osciladores, sin muestras | sonido de guitarra sampleado | sin archivos de audio en el repo y sin red | autor, 2026-12-23 |
-| 5 | La vista nueva vive en `web/static/` | aplicación aparte | reutiliza `tonematch serve`; la regla 2 sigue: la web no calcula medidas de audio | autor, 2026-12-23 |
-| 6 | SVG generado en JS | canvas | escala bien en móvil y permite clic por nota | autor, 2026-12-23 |
-| 7 | Sin tresillos en la versión 1.0 | incluirlos ya | ninguna canción de R0002 los necesita | autor, 2026-12-23 |
-| 8 | No se guarda la última posición | guardarla por tab | `localStorage` guarda solo preferencias; se puede sumar sin cambiar el formato | autor, 2026-12-23 |
-| 9 | Un compás por fila a 390 px y dos en pantallas anchas | siempre dos | las notas quedarían demasiado juntas para tocarlas | autor, 2026-12-23 |
+| 1 | The tab is read in the browser and not uploaded | upload endpoint | privacy and rights: the transcription does not go through the server | author, 2026-12-23 |
+| 2 | Own JSON format | Guitar Pro or MusicXML | no dependencies, easy to write by hand and validate; importing stays in the backlog | author, 2026-12-23 |
+| 3 | Sixteenth-note grid | free durations (triplets, thirty-second notes) | covers the R0002 cases; triplets are added in another version of the format | author, 2026-12-23 |
+| 4 | Web Audio with oscillators, no samples | sampled guitar sound | no audio files in the repo and no network | author, 2026-12-23 |
+| 5 | The new view lives in `web/static/` | separate application | reuses `tonematch serve`; rule 2 still holds: the web does not compute audio measurements | author, 2026-12-23 |
+| 6 | SVG generated in JS | canvas | scales well on mobile and allows a click per note | author, 2026-12-23 |
+| 7 | No triplets in version 1.0 | include them now | no R0002 song needs them | author, 2026-12-23 |
+| 8 | The last position is not saved | save it per tab | `localStorage` stores only preferences; it can be added without changing the format | author, 2026-12-23 |
+| 9 | One measure per row at 390 px and two on wide screens | always two | the notes would be too close together to tap | author, 2026-12-23 |
 
-`CLAUDE.md` regla 2 dice que la interfaz "solo muestra el informe". El
-practicador no calcula medidas de audio, pero agrega una responsabilidad
-nueva a `web/static/`: se actualizan esa regla y `docs/architecture.md` en el
-mismo PR. No hace falta un ADR porque no cambia el principio de capas.
+`CLAUDE.md` rule 2 says that the interface "only shows the report". The practice view does not compute
+audio measurements, but it adds a new responsibility to `web/static/`: that rule and
+`docs/architecture.md` are updated in the same PR. An ADR is not needed because the layering principle
+does not change.
 
 ## Audio and Heuristics
 
-N/A: no hay análisis de audio ni modelos. El metrónomo es un oscilador.
+N/A: there is no audio analysis or models. The metronome is an oscillator.
 
 ## Security, Rights and Gear
 
-- **Derechos de autor:** las transcripciones de canciones reales no se suben
-  al repositorio (R-15). Los ejemplos y tests usan riffs inventados.
-- **Servicios externos:** ninguno. La tab no sale del navegador.
-- **Entrada no confiable:** el archivo de tab se trata como no confiable:
-  textos con `textContent`, tamaño máximo de 1 MB y validación antes de
-  dibujar.
+- **Copyright:** transcriptions of real songs are not uploaded to the repository (R-15). Examples and
+  tests use made-up riffs.
+- **External services:** none. The tab does not leave the browser.
+- **Untrusted input:** the tab file is treated as untrusted: texts with `textContent`, maximum size of
+  1 MB and validation before drawing.
 - **Pedal:** N/A.
 
 ## Risks / Trade-offs
 
-| riesgo | impacto | mitigación |
+| risk | impact | mitigation |
 |---|---|---|
-| Transcribir a mano es lento | medio | guía de transcripción; importar desde Guitar Pro en backlog |
-| Errores de ritmo al transcribir | medio | el reproductor deja escucharlos; el validador revisa casilleros fuera del compás |
-| Los navegadores bloquean el audio hasta un gesto | bajo | el contexto de audio se crea al pulsar "Tocar" |
-| Desfase en móviles lentos | bajo | el sonido se agenda con el reloj de audio; el dibujo puede atrasarse sin afectar el ritmo |
-| Divergencia entre el validador de Python y el de JS | medio | casos inválidos compartidos en `examples/tabs/invalid/` |
+| Transcribing by hand is slow | medium | transcription guide; importing from Guitar Pro in the backlog |
+| Rhythm mistakes when transcribing | medium | the player lets you hear them; the validator checks slots outside the measure |
+| Browsers block audio until a gesture | low | the audio context is created when pressing "Tocar" |
+| Drift on slow phones | low | sound is scheduled with the audio clock; the drawing can lag without affecting the rhythm |
+| Divergence between the Python and JS validators | medium | shared invalid cases in `examples/tabs/invalid/` |
 
-**Dependencias:** F0007 (servidor y vistas). No depende de F0011, pero la
-ficha podrá enlazar su tab.
+**Dependencies:** F0007 (server and views). It does not depend on F0011, but the sheet will be able to
+link its tab.

@@ -1,4 +1,4 @@
-# Comprobaciones que CLAUDE.md exige antes de integrar un cambio.
+# Checks that CLAUDE.md requires before merging a change.
 name: CI
 
 on:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
-      # Si una comprobación falla, las demás terminan igual e informan su resultado.
+      # If one check fails, the others still finish and report their result.
       fail-fast: false
       matrix:
         include:

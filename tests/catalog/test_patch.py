@@ -18,7 +18,7 @@ def test_reads_blocks_in_order_with_values():
 
 def test_accepts_pedal_and_tonelib_names_in_any_case():
     assert parse("nyc muff: sustn=70, VOLUME=55") == [("NYC Muff", {"SUSTN": 70, "VOL": 55})]
-    # MS 1959 no se vio en ToneLib, pero la abreviatura es la misma.
+    # MS 1959 was not seen in ToneLib, but the abbreviation is the same.
     assert parse("ms 1959: middle=40, input1=off") == [("MS 1959", {"MID": 40, "Input1": "OFF"})]
 
 

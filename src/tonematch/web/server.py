@@ -1,7 +1,7 @@
-"""Servidor web local de tonematch (F0007).
+"""Local web server for tonematch (F0007).
 
-Solo biblioteca estándar: sirve la interfaz estática y expone `POST /api/compare`.
-Escucha únicamente en 127.0.0.1: es una herramienta personal, no un servicio público.
+Standard library only: serves the static interface and exposes `POST /api/compare`. It
+listens only on 127.0.0.1: it is a personal tool, not a public service.
 """
 
 from __future__ import annotations
@@ -30,13 +30,13 @@ from tonematch.service import LearnInput, Segment, run_comparison
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
-MAX_UPLOAD_BYTES = 200 * 1024 * 1024  # 200 MB en total por comparación
+MAX_UPLOAD_BYTES = 200 * 1024 * 1024  # 200 MB in total per comparison
 ALLOWED_SUFFIXES = {".wav", ".flac", ".ogg", ".mp3"}
 STATIC_FILES = {"/": "index.html", "/app.js": "app.js", "/app.css": "app.css"}
 
 
 class BadRequest(Exception):
-    """Error del usuario: se devuelve como 400 con `detail`."""
+    """User error: returned as a 400 with `detail`."""
 
 
 def _static(name: str) -> bytes:
@@ -74,7 +74,7 @@ def _segment(fields: dict[str, str], start_key: str, end_key: str) -> Segment:
 def parse_multipart(
     content_type: str, body: bytes
 ) -> tuple[dict[str, str], list[tuple[str, str, bytes]]]:
-    """Devuelve (campos de texto, [(campo, nombre_archivo, datos)])."""
+    """Return (text fields, [(field, file_name, data)])."""
     if not content_type.startswith("multipart/form-data"):
         raise BadRequest("Se esperaba multipart/form-data.")
     message = BytesParser(policy=HTTP).parsebytes(
@@ -98,7 +98,7 @@ def parse_multipart(
 
 
 def parse_learn(raw: str | None, n_bands: int = 20) -> LearnInput | None:
-    """Toma anterior y perillas movidas, enviadas por la vista Iteraciones (opcional)."""
+    """Previous take and moved knobs, sent by the Iteraciones view (optional)."""
     if not raw:
         return None
     try:
@@ -165,7 +165,7 @@ def compare_upload(
 class Handler(BaseHTTPRequestHandler):
     server_version = f"tonematch/{__version__}"
 
-    def log_message(self, fmt: str, *args) -> None:  # silencioso salvo errores
+    def log_message(self, fmt: str, *args) -> None:  # silent except for errors
         if args and str(args[1]).startswith(("4", "5")):
             super().log_message(fmt, *args)
 
@@ -217,10 +217,10 @@ class Handler(BaseHTTPRequestHandler):
                 getattr(self.server, "profile", "default"),
             )
         except (BadRequest, AudioLoadError, AnalysisError, PatchError) as exc:
-            # Quitar el prefijo interno de los archivos temporales del mensaje.
+            # Remove the internal prefix of the temporary files from the message.
             detail = re.sub(r"\b(mine|ref\d+)__", "", str(exc))
             return self._json(HTTPStatus.BAD_REQUEST, {"detail": detail})
-        except Exception as exc:  # noqa: BLE001  # pragma: no cover - último recurso
+        except Exception as exc:  # noqa: BLE001  # pragma: no cover - last resort
             self.log_error("Error inesperado: %r", exc)
             return self._json(
                 HTTPStatus.INTERNAL_SERVER_ERROR,

@@ -1,8 +1,8 @@
-"""Diferencia entre mi perfil y el de las referencias, con su incertidumbre (v2, F0009).
+"""Difference between my profile and the references', with its uncertainty (v2, F0009).
 
-Convención: todas las diferencias son `referencia − mía` (positivo = a mí me falta).
-Con varias referencias se usa la mediana y su dispersión se suma a la incertidumbre:
-si los covers no coinciden en algo, no se sugiere cambiarlo.
+Convention: every difference is `reference − mine` (positive = I am missing it). With
+several references the median is used and their spread is added to the uncertainty: if the
+covers do not agree on something, no change is suggested for it.
 """
 
 from __future__ import annotations
@@ -23,34 +23,34 @@ MIN_VOICED_FOR_REGISTER = 0.3
 
 @dataclass(frozen=True)
 class ToneDiff:
-    # Compatibles con v0.2 (las usa la interfaz).
+    # Compatible with v0.2 (the interface uses them).
     band_db: dict[str, float]
     centroid_ratio: float
     flatness_ratio: float
     crest_db: float
-    # v2: curva en tercios de octava.
-    curve_db: list[float] = field(default_factory=list)  # referencia − mía, renormalizada
-    curve_sigma_db: list[float] = field(default_factory=list)  # incertidumbre por banda
-    curve_weight: list[float] = field(default_factory=list)  # peso final (frecuencia × registro)
+    # v2: third-octave curve.
+    curve_db: list[float] = field(default_factory=list)  # reference − mine, renormalized
+    curve_sigma_db: list[float] = field(default_factory=list)  # uncertainty per band
+    curve_weight: list[float] = field(default_factory=list)  # final weight (frequency × register)
     mine_curve_db: list[float] = field(default_factory=list)
     reference_curve_db: list[float] = field(default_factory=list)
     reference_spread_db: list[float] = field(default_factory=list)
     band_sigma_db: dict[str, float] = field(default_factory=dict)
-    # Carácter.
+    # Character.
     inharmonic_db: float | None = None
     richness_db: float | None = None
     f0_mine_hz: float | None = None
     level_range_db: float | None = None
-    sustain_ratio: float | None = None  # caída ref / caída mía (<1: la referencia sostiene más)
+    sustain_ratio: float | None = None  # ref decay / my decay (<1: the reference sustains more)
     attack_ms: float | None = None
-    # Efectos.
+    # Effects.
     reverb_mine_s: float | None = None
     reverb_ref_s: float | None = None
     delay_ms: float | None = None
-    delay_strength: float = 0.0  # autocorrelación ref − mía en ese retardo
+    delay_strength: float = 0.0  # ref − mine autocorrelation at that delay time
     delay_ref_level: float = 0.0
     tremolo_hz: float | None = None
-    tremolo_db: float = 0.0  # profundidad ref − mía
+    tremolo_db: float = 0.0  # ref − mine depth
     pitch_mod_hz: float | None = None
     pitch_mod_cents: float = 0.0
     modulation_measured: bool = False
@@ -61,7 +61,7 @@ class ToneDiff:
         return asdict(self)
 
     def distance_db(self) -> float:
-        """Distancia de tono: RMS ponderado de la curva de diferencias."""
+        """Tone distance: weighted RMS of the difference curve."""
         d, w = np.array(self.curve_db), np.array(self.curve_weight)
         if not len(d):
             return float(np.mean(np.abs(list(self.band_db.values()))))
@@ -74,7 +74,7 @@ def _median(values: list[float | None]) -> float | None:
 
 
 def _register_weights(mine: ToneProfile, refs: list[ToneProfile]) -> tuple[np.ndarray, list[str]]:
-    """Baja el peso de las bandas por debajo de las notas más graves tocadas."""
+    """Lower the weight of the bands below the lowest notes played."""
     weights = np.ones(len(spectrum.CENTERS_HZ))
     warnings: list[str] = []
     profiles = [mine, *refs]
@@ -82,7 +82,7 @@ def _register_weights(mine: ToneProfile, refs: list[ToneProfile]) -> tuple[np.nd
         return weights, warnings
     lows = [p.f0_low_hz for p in profiles]
     gap = 12 * abs(np.log2(max(lows) / min(lows)))
-    factor = 0.8  # mismo registro: solo lo claramente por debajo de la nota más grave
+    factor = 0.8  # same register: only what is clearly below the lowest note
     if gap > REGISTER_MISMATCH_SEMITONES:
         factor = 2.0
         warnings.append(
@@ -101,7 +101,7 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
     if not refs:
         raise ValueError("Se necesita al menos una referencia.")
 
-    # --- curva espectral ---
+    # --- spectral curve ---
     ref_curves = np.array([r.curve_db for r in refs])
     ref_curve = np.median(ref_curves, axis=0)
     spread = ref_curves.std(axis=0, ddof=1) if len(refs) > 1 else np.zeros(ref_curves.shape[1])
@@ -111,7 +111,7 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
     sigma = np.sqrt(np.array(mine.curve_noise_db) ** 2 + ref_noise**2 + spread**2)
 
     reg_w, warnings = _register_weights(mine, refs)
-    if warnings:  # registros distintos: la comparación es menos fiable en todo el espectro
+    if warnings:  # different registers: the comparison is less reliable across the spectrum
         sigma = sigma * REGISTER_SIGMA_FACTOR
     weight = spectrum.FREQ_WEIGHT * reg_w
     diff = ref_curve - np.array(mine.curve_db)
@@ -122,7 +122,7 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
             "Las referencias difieren bastante entre sí: solo se sugiere lo que tienen en común."
         )
 
-    # --- bandas amplias (interfaz) ---
+    # --- broad bands (interface) ---
     names = list(mine.band_levels_db)
     band_ref = {n: float(np.median([r.band_levels_db[n] for r in refs])) for n in names}
     band_diff = {n: round(band_ref[n] - mine.band_levels_db[n], 2) for n in names}
@@ -135,7 +135,7 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
             else 1.0
         )
 
-    # --- carácter ---
+    # --- character ---
     def ref_med(attr):
         return _median([getattr(r, attr) for r in refs])
 
@@ -150,7 +150,7 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
     sus_ref, sus_mine = dyn_med("sustain_decay_db_s"), md.sustain_decay_db_s if md else None
     atk_ref, atk_mine = dyn_med("attack_ms"), md.attack_ms if md else None
 
-    # --- efectos ---
+    # --- effects ---
     reverb_ref = _median([r.dynamics.reverb_s if r.dynamics else None for r in refs])
     reverb_mine = md.reverb_s if md else None
 

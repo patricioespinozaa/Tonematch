@@ -1,4 +1,4 @@
-"""Línea de comandos: analyze, compare, calibrate, catalog, evaluate y serve."""
+"""Command line: analyze, compare, calibrate, catalog, evaluate and serve."""
 
 from __future__ import annotations
 

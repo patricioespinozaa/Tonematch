@@ -1,204 +1,197 @@
-# F0010 — Evaluación con grabaciones reales
+# F0010 — Evaluation with real recordings
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `en curso`: protocolo listo, faltan las grabaciones |
-| **Tipo** | investigación |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Revisor** | auto-revisión |
-| **Creado** | 2026-12-23 |
-| **Última actualización** | 2026-12-23 |
-| **Versión del documento** | 0.2 |
-| **Módulo** | evaluación |
-| **Cambio OpenSpec** | N/A |
+| **Status** | `in progress`: protocol ready, the recordings are missing |
+| **Type** | research |
+| **Author** | p.bastian.2021@gmail.com |
+| **Reviewer** | self-review |
+| **Created** | 2026-12-23 |
+| **Last updated** | 2026-12-23 |
+| **Document version** | 0.2 |
+| **Module** | evaluation |
+| **OpenSpec change** | N/A |
 | **Issue** | [#14](https://github.com/patricioespinozaa/Tonematch/issues/14) |
-| **Rama / PR** | `claude/project-thread-gz11ar` |
-| **Relacionado** | F0009 §13 (riesgo que motiva esto), F0001 §11 (tabla por canción), ADR-0003, [guía de grabación](F0010-guia-de-grabacion.md), [lista de tomas](F0010-tomas.csv) |
+| **Branch / PR** | `claude/project-thread-gz11ar` |
+| **Related** | F0009 §13 (the risk that motivates this), F0001 §11 (table per song), ADR-0003, [recording guide](F0010-guia-de-grabacion.md), [take list](F0010-tomas.csv) |
 
-## 0. Resumen
+## 0. Summary
 
-Se graban pares de tomas con el Zoom G1X Four en los que se sabe qué perilla o
-efecto cambió, y se comprueba si tonematch lo descubre. Hasta ahora todo se
-validó con audio sintético.
+Pairs of takes are recorded with the Zoom G1X Four where we know which knob or effect changed,
+and we check whether tonematch finds it. So far everything was validated with synthetic audio.
 
-## 1. Contexto y problema
+## 1. Context and problem
 
-- **Problema:** no se sabe si las sugerencias aciertan con una guitarra y un
-  pedal reales. F0009 §13 lo marca como riesgo alto.
-- **Estado actual:** 17/17 casos en `tonematch evaluate`, con una semilla fija
-  por toma. La tabla de F0001 §11 sigue vacía.
-- **Evidencia:** el ensayo sintético de §11.
+- **Problem:** we do not know whether the suggestions are right with a real guitar and pedal.
+  F0009 §13 marks it as a high risk.
+- **Current state:** 17/17 cases in `tonematch evaluate`, with one fixed seed per take. The
+  table in F0001 §11 is still empty.
+- **Evidence:** the synthetic rehearsal in §11.
 
-## 2. Objetivo y métricas de éxito
+## 2. Goal and success metrics
 
-Al terminar, se sabe qué cambios reales detecta tonematch, cuáles no y cuántas
-sugerencias sobran.
+When it is done, we know which real changes tonematch detects, which it does not, and how many
+suggestions are superfluous.
 
-| métrica | valor actual | objetivo | cómo se mide |
+| metric | current value | target | how it is measured |
 |---|---|---|---|
-| Pares puntuados correctos | sin medir | ≥ 70 % (el de F0001 §2) | §11 |
-| Sugerencias en pares sin cambios (3 pares) | sin medir | 0 | §11 |
-| Límites conocidos que se repiten con audio real | sin medir | se informa, sin objetivo | §11 |
+| Scored pairs that are correct | not measured | ≥ 70% (the one in F0001 §2) | §11 |
+| Suggestions in pairs without changes (3 pairs) | not measured | 0 | §11 |
+| Known limits that also happen with real audio | not measured | reported, no target | §11 |
 
-## 3. Usuarios
+## 3. Users
 
-| usuario | qué necesita | qué cambia para él |
+| user | what they need | what changes for them |
 |---|---|---|
-| Músico | saber cuánto confiar en las sugerencias | resultados con su propio equipo |
-| Contribuidor | casos reales que orienten las mejoras | una tabla de aciertos y fallos |
+| Musician | to know how far to trust the suggestions | results with their own gear |
+| Contributor | real cases to guide improvements | a table of hits and misses |
 
-Depende del equipo: G1X Four, una guitarra y una interfaz de audio.
+Depends on the gear: G1X Four, a guitar and an audio interface.
 
-## 4. Alcance
+## 4. Scope
 
-### 4.1 Incluido
+### 4.1 Included
 
-- Guía de grabación y lista de 18 tomas.
-- Comparación de los pares y registro de aciertos y fallos en §11.
+- Recording guide and list of 18 takes.
+- Comparison of the pairs and a record of hits and misses in §11.
 
-### 4.2 Fuera de alcance
+### 4.2 Out of scope
 
-- Cambiar `analysis/` o `recommend/` a partir de los resultados: cada
-  corrección va en su propio documento.
-- Subir las grabaciones al repositorio.
+- Changing `analysis/` or `recommend/` based on the results: each correction goes in its own
+  document.
+- Uploading the recordings to the repository.
 
-### 4.3 Después (backlog)
+### 4.3 Later (backlog)
 
-- La tabla por canción de F0001 §11 (5 canciones, 3 iteraciones). Necesita
-  guitarras de referencia aisladas y conviene hacerla cuando se conozcan los
-  fallos de esta prueba.
-- Un comando que ejecute la lista de tomas, si la prueba se repite.
+- The table per song in F0001 §11 (5 songs, 3 iterations). It needs isolated reference guitars
+  and is best done once the failures of this test are known.
+- A command that runs the take list, if the test is repeated.
 
-## 5. Requisitos
+## 5. Requirements
 
-| ID | requisito | tipo | prioridad |
+| ID | requirement | type | priority |
 |---|---|---|---|
-| R-01 | Cada par DEBE diferir en un solo cambio conocido, salvo el par de límite delay + reverb. | funcional | Must |
-| R-02 | Cada patrón DEBE incluir dos tomas del patch base, para medir falsos positivos. | funcional | Must |
-| R-03 | Los tres límites documentados en F0009 DEBEN probarse e informarse aparte. | funcional | Must |
-| R-04 | Las grabaciones NO DEBEN entrar al repositorio. | no funcional | Must |
+| R-01 | Each pair MUST differ in a single known change, except the delay + reverb limit pair. | functional | Must |
+| R-02 | Each pattern MUST include two takes of the base patch, to measure false positives. | functional | Must |
+| R-03 | The three limits documented in F0009 MUST be tested and reported separately. | functional | Must |
+| R-04 | The recordings MUST NOT enter the repository. | non-functional | Must |
 
-## 6. Escenarios y criterios de aceptación
+## 6. Scenarios and acceptance criteria
 
 ```
-R-01 · DADO riff_base_1 y riff_middle_90     CUANDO se comparan  ENTONCES sugiere subir Middle
-R-02 · DADO riff_base_1 y riff_base_2        CUANDO se comparan  ENTONCES no sugiere nada
-R-03 · DADO riff_base_1 y riff_bass_10, 12 s CUANDO se comparan  ENTONCES el resultado se informa como límite
-R-04 · DADO las grabaciones en samples/      CUANDO se hace git status ENTONCES no aparecen
+R-01 · GIVEN riff_base_1 and riff_middle_90     WHEN compared    THEN it suggests raising Middle
+R-02 · GIVEN riff_base_1 and riff_base_2        WHEN compared    THEN it suggests nothing
+R-03 · GIVEN riff_base_1 and riff_bass_10, 12 s WHEN compared    THEN the result is reported as a limit
+R-04 · GIVEN the recordings in samples/         WHEN git status runs THEN they do not appear
 ```
 
-## 7. Diseño de la solución
+## 7. Solution design
 
-- "Mía" es siempre `<patrón>_base_1` y la referencia es la toma con el cambio.
-  Así lo esperado coincide con el cambio hecho.
-- Se usa `tonematch compare --json --no-calibration`: las escalas por defecto,
-  sin aprendizaje entre pares.
-- **Acierto:** aparece el control esperado, en la dirección esperada y sin
-  sugerencias prohibidas. Se toleran los mismos extras que el caso equivalente
-  de `evaluation/cases.py`.
-- El tamaño en puntos se anota pero no puntúa: no se sabe cuántos dB mueve cada
-  perilla del MS 800. Tampoco puntúan los segundos de reverb ni los Hz de la
-  modulación, porque el pedal no los muestra en esas unidades. El tiempo del
-  delay sí se compara (375 ms).
+- "Mine" is always `<pattern>_base_1` and the reference is the take with the change. That way
+  the expected result matches the change made.
+- `tonematch compare --json --no-calibration` is used: the default scales, without learning
+  between pairs.
+- **Hit:** the expected control appears, in the expected direction and without forbidden
+  suggestions. The same extras are tolerated as in the equivalent case of
+  `evaluation/cases.py`.
+- The size in points is noted but not scored: we do not know how many dB each MS 800 knob
+  moves. Reverb seconds and modulation Hz are not scored either, because the pedal does not show
+  them in those units. Delay time is compared (375 ms).
 
-## 8. Contratos y datos
+## 8. Contracts and data
 
-Sin cambios en la CLI ni en el informe. La lista de tomas es un CSV con
-`archivo`, `patron`, `control`, `valor_base`, `valor_toma`, `esperado`,
-`limite_conocido` y `notas`. `esperado` queda vacío en las tomas `base_1`, que
-son el punto de partida de los demás pares.
+No changes to the CLI or the report. The take list is a CSV with `archivo` (file), `patron`
+(pattern), `control`, `valor_base` (base value), `valor_toma` (take value), `esperado`
+(expected), `limite_conocido` (known limit) and `notas` (notes). `esperado` is empty in the
+`base_1` takes, which are the starting point of the other pairs.
 
-## 9. Interfaz y experiencia de uso
+## 9. Interface and user experience
 
-N/A: no hay cambios visibles en el programa.
+N/A: there are no visible changes in the program.
 
-## 10. Decisiones
+## 10. Decisions
 
-| # | decisión | alternativa descartada | por qué | quién / cuándo |
+| # | decision | discarded alternative | why | who / when |
 |---|---|---|---|---|
-| 1 | Tomas de al menos 30 s | 12 s, como la evaluación | un cambio de Bass no siempre se detecta con 12 s | autor, 2026-12-23 |
-| 2 | Cambios de 40 puntos (50 en Gain) | cambios pequeños | con la escala por defecto equivalen a 6 dB, el tamaño de los casos sintéticos | autor, 2026-12-23 |
-| 3 | Tocar cada toma de nuevo | reprocesar una misma interpretación | la variación entre tomas es parte de lo que se quiere medir | autor, 2026-12-23 |
-| 4 | Repetir el patch base al final de cada bloque | solo una toma base | mide falsos positivos y detecta si algo se movió en la sesión | autor, 2026-12-23 |
+| 1 | Takes of at least 30 s | 12 s, like the evaluation | a Bass change is not always detected with 12 s | author, 2026-12-23 |
+| 2 | Changes of 40 points (50 in Gain) | small changes | with the default scale they equal 6 dB, the size of the synthetic cases | author, 2026-12-23 |
+| 3 | Play each take again | reprocess a single performance | the variation between takes is part of what we want to measure | author, 2026-12-23 |
+| 4 | Repeat the base patch at the end of each block | a single base take | measures false positives and detects whether something moved during the session | author, 2026-12-23 |
 
-## 11. IA / ML y heurísticas de audio
+## 11. AI / ML and audio heuristics
 
-### Resultados con audio real
+### Results with real audio
 
-Pendiente: no hay grabaciones todavía.
+Pending: there are no recordings yet.
 
-| par (contra `base_1`) | esperado | sugerido | ¿acierto? |
+| pair (against `base_1`) | expected | suggested | hit? |
 |---|---|---|---|
 | — | — | — | — |
 
-### Ensayo sintético del protocolo (2026-12-23)
+### Synthetic rehearsal of the protocol (2026-12-23)
 
-Pares del **mismo** patch con semillas nuevas, 8 por celda. Lo correcto es que
-no se sugiera nada.
+Pairs of the **same** patch with new seeds, 8 per cell. The correct result is no suggestion.
 
-| patrón | 12 s | 20 s | 30 s |
+| pattern | 12 s | 20 s | 30 s |
 |---|---|---|---|
-| riff | 0/8 con sugerencias | 0/8 | 0/8 |
-| notas cortas | 4/8 | 6/8 | 7/8 |
-| notas largas | 0/8 | 0/8 | 0/8 |
+| riff | 0/8 with suggestions | 0/8 | 0/8 |
+| short notes | 4/8 | 6/8 | 7/8 |
+| long notes | 0/8 | 0/8 | 0/8 |
 
-Con notas cortas de 20 y 30 s, casi todas las sugerencias falsas son de reverb.
-`analyze_dynamics` calcula la cola con solo 3 notas que la tengan, aunque haya
-30 silencios secos en la misma toma. Cuanto más larga es la toma, más fácil es
-juntar esas 3. `tonematch evaluate` no lo muestra porque usa una sola semilla y
-no tiene un caso de notas cortas sin cambios.
+With short notes of 20 and 30 s, almost all the false suggestions are about reverb.
+`analyze_dynamics` computes the tail with only 3 notes that have one, even if the same take has
+30 dry gaps. The longer the take, the easier it is to collect those 3. `tonematch evaluate` does
+not show it because it uses a single seed and has no case of short notes without changes.
 
-También se pasaron por `tonematch compare` 18 WAV sintéticos de 30 s con los
-nombres de la lista. Los 6 pares de `riff`, los 3 de notas largas y
-`corto_base_2` dieron lo esperado. En las notas cortas con cambios, la reverb falsa de
-la toma base hizo que `corto_reverb_on` sugiriera **bajar** Reverb y que
-`corto_comp_on` y `corto_delay_375` agregaran una sugerencia de reverb que
-sobra. Los dos pares de límite con delay fallaron, como se esperaba; Bass con
-12 s sí se detectó.
+18 synthetic 30 s WAV files with the names in the list were also run through
+`tonematch compare`. The 6 `riff` pairs, the 3 long-note pairs and `corto_base_2` gave the
+expected result. In the short notes with changes, the false reverb of the base take made
+`corto_reverb_on` suggest **lowering** Reverb, and made `corto_comp_on` and `corto_delay_375` add
+a superfluous reverb suggestion. The two limit pairs with delay failed, as expected; Bass with
+12 s was detected.
 
-La reverb falsa se corrigió en [B0001](../fixes/B0001-reverb-falsa-notas-cortas.md):
-con notas cortas quedan 3/8, 1/8 y 1/8, ninguna de reverb. La tabla de arriba es
-anterior a esa corrección.
+The false reverb was fixed in [B0001](../fixes/B0001-reverb-falsa-notas-cortas.md): with short
+notes 3/8, 1/8 and 1/8 remain, none about reverb. The table above predates that fix.
 
-## 12. Seguridad, derechos y equipo
+## 12. Security, rights and gear
 
-- El riff es inventado, así que no hay derechos de terceros.
-- Las grabaciones viven en `samples/` o en los archivos del proyecto.
-- No se escribe al pedal por software.
+- The riff is made up, so there are no third-party rights.
+- The recordings live in `samples/` or in the project files.
+- Nothing is written to the pedal by software.
 
-## 13. Riesgos, dependencias y preguntas abiertas
+## 13. Risks, dependencies and open questions
 
-| riesgo | impacto | mitigación |
+| risk | impact | mitigation |
 |---|---|---|
-| Reverb falsa con notas cortas (§11) | alto | corregida en B0001 con audio sintético; `corto_base_2` la comprueba con audio real |
-| Recorte en la interfaz, que parece más Gain | alto | nivel fijado con la toma más fuerte |
-| El metrónomo se cuela en la grabación | medio | auriculares, sin los ritmos del pedal |
-| Una sola guitarra y un solo ampli simulado | medio | los resultados valen para ese equipo |
+| False reverb with short notes (§11) | high | fixed in B0001 with synthetic audio; `corto_base_2` checks it with real audio |
+| Clipping in the interface, which looks like more Gain | high | level set with the loudest take |
+| The metronome leaks into the recording | medium | headphones, without the pedal's rhythms |
+| A single guitar and a single simulated amp | medium | the results are valid for that gear |
 
-**Dependencias:** las grabaciones, que hace el músico.
+**Dependencies:** the recordings, made by the musician.
 
-## 14. Plan de implementación
+## 14. Implementation plan
 
-| # | tarea | requisito(s) | estimación | real |
+| # | task | requirement(s) | estimate | actual |
 |---|---|---|---|---|
-| 1 | Guía, lista de tomas y ensayo sintético | R-01 a R-03 | 0,5 d | hecho |
-| 2 | Grabar las 18 tomas | R-01, R-02 | 0,5 d | |
-| 3 | Comparar los pares y completar §11 | R-03 | 0,5 d | |
+| 1 | Guide, take list and synthetic rehearsal | R-01 to R-03 | 0.5 d | done |
+| 2 | Record the 18 takes | R-01, R-02 | 0.5 d | |
+| 3 | Compare the pairs and complete §11 | R-03 | 0.5 d | |
 
 ## 15. Tests
 
-| escenario | test | tipo | archivo |
+| scenario | test | type | file |
 |---|---|---|---|
-| R-01, R-02, R-03 | tabla de §11 | evaluación | este documento |
-| R-04 | `git status` con WAV en `samples/` | manual | — |
+| R-01, R-02, R-03 | table in §11 | evaluation | this document |
+| R-04 | `git status` with WAV files in `samples/` | manual | — |
 
-## 16. Resultado
+## 16. Outcome
 
-Pendiente.
+Pending.
 
-## 17. Historial
+## 17. History
 
-| fecha | versión | autor | cambio |
+| date | version | author | change |
 |---|---|---|---|
-| 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | creado: protocolo, guía y ensayo sintético |
-| 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | reverb falsa corregida en B0001 |
+| 2026-12-23 | 0.1 | p.bastian.2021@gmail.com | created: protocol, guide and synthetic rehearsal |
+| 2026-12-23 | 0.2 | p.bastian.2021@gmail.com | false reverb fixed in B0001 |

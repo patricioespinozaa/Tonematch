@@ -1,7 +1,7 @@
-"""Guitarra sintética para evaluar con respuesta conocida (sin audio con derechos).
+"""Synthetic guitar to evaluate with known answers (without copyrighted audio).
 
-Cuerdas pulsadas con Karplus-Strong (lfilter), tocadas como riff, acordes,
-staccato o notas sostenidas. Todo es determinista dada la semilla.
+Strings plucked with Karplus-Strong (lfilter), played as a riff, chords, staccato or
+sustained notes. Everything is deterministic given the seed.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ def pluck(
     t60: float | None = None,
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Una cuerda pulsada. `brightness` (0-1) filtra la excitación; `t60` = segundos hasta -60 dB."""
+    """One plucked string. `brightness` (0-1) filters the excitation; `t60` = seconds to -60 dB."""
     n = int(seconds * sr)
     period = max(round(sr / f0), 2)
     if t60 is None:
@@ -51,9 +51,9 @@ def _place(out: np.ndarray, sig: np.ndarray, start: int, mute_after: int | None,
     out[start:stop] += sig[: stop - start]
 
 
-# Riff en mi menor pentatónica (MIDI), cómodo para guitarra.
+# Riff in E minor pentatonic (MIDI), comfortable for guitar.
 RIFF = [40, 43, 45, 47, 50, 47, 45, 43, 52, 50, 47, 45]
-CHORDS = [40, 45, 43, 38]  # raíces de power chords: E, A, G, D
+CHORDS = [40, 45, 43, 38]  # power chord roots: E, A, G, D
 
 
 def performance(
@@ -65,7 +65,7 @@ def performance(
     brightness: float = 0.6,
     sr: int = SR,
 ) -> np.ndarray:
-    """Una "toma" de guitarra limpia. Distintas semillas = distintas tomas del mismo músico."""
+    """A clean guitar "take". Different seeds = different takes by the same musician."""
     rng = np.random.default_rng(seed)
     out = np.zeros(int(seconds * sr) + sr)
     t = 0.05

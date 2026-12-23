@@ -1,40 +1,39 @@
-# Plantilla de ADR — tonematch
+# ADR template — tonematch
 
-Un ADR (Architecture Decision Record) registra una decisión que afecta a todo
-el proyecto o cambia una regla de `CLAUDE.md`. Las decisiones locales de una
-feature van en la sección 10 de su documento.
+An ADR (Architecture Decision Record) records a decision that affects the whole project
+or changes a rule in `CLAUDE.md`. Decisions local to a feature go in the `design.md` of
+its OpenSpec change.
 
-**Cómo usarla:** copiar a `docs/adr/ADR-NNNN-titulo-corto.md` y agregar la
-fila al índice en `docs/README.md`. Un ADR aceptado no se reescribe: si la
-decisión cambia, se crea uno nuevo y el anterior pasa a "reemplazado por".
+**How to use it:** copy to `docs/adr/ADR-NNNN-short-title.md` and add the row to the index
+in `docs/README.md`. An accepted ADR is not rewritten: if the decision changes, create a
+new one and mark the old one as "replaced by".
 
 ---
 
-# ADR-NNNN — Título de la decisión
+# ADR-NNNN — Decision title
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `propuesto` · `aceptado` · `rechazado` · `reemplazado por ADR-NNNN` |
-| **Fecha** | AAAA-MM-DD |
-| **Autor** | nombre (email) |
-| **Origen** | FNNNN, BNNNN, ANNNN o conversación |
+| **Status** | `proposed` · `accepted` · `rejected` · `replaced by ADR-NNNN` |
+| **Date** | YYYY-MM-DD |
+| **Author** | GitHub user |
+| **Origin** | FNNNN, BNNNN, ANNNN or conversation |
 
-## Contexto
+## Context
 
-Qué situación obliga a decidir, con los datos relevantes.
+What situation forces a decision, with the relevant facts.
 
-## Decisión
+## Decision
 
-Lo que se decide, en forma afirmativa ("Usamos…", "No hacemos…").
+What is decided, stated affirmatively ("We use…", "We do not…").
 
-## Alternativas consideradas
+## Alternatives considered
 
-| alternativa | a favor | en contra |
+| alternative | for | against |
 |---|---|---|
 
-## Consecuencias
+## Consequences
 
-- **Positivas:** …
-- **Negativas / costos:** …
-- **Qué hay que actualizar:** `CLAUDE.md`, `docs/architecture.md`, features
-  afectadas.
+- **Positive:** …
+- **Negative / costs:** …
+- **What to update:** `CLAUDE.md`, `docs/architecture.md`, affected features.

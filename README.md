@@ -1,67 +1,71 @@
 # tonematch
 
-Compara el sonido de tu guitarra con el de una canción y te dice qué perillas
-mover en tu pedalera para acercarte. Pensado para la **Zoom G1X Four**, pero el
-análisis sirve para cualquier equipo.
+Compares the sound of your guitar with the guitar in a song and tells you which
+knobs to move on your pedal to get closer. It is built for the **Zoom G1X
+Four**, but the analysis works for any gear.
 
-> Estado: v0.3, experimental. Validado con una evaluación de respuesta conocida
-> (18/18 casos, sin falsos positivos; ver
-> [F0009](docs/features/F0009-analisis-v2.md)). Falta validarlo con grabaciones reales.
+> Status: v0.3, experimental. Validated with an evaluation with known answers
+> (18/18 cases, no false positives; see
+> [F0009](docs/features/F0009-analisis-v2.md)). It still has to be validated with
+> real recordings.
 
-## Cómo funciona
+The interface, the CLI messages and the report are in Spanish.
 
-1. **Consigue la referencia:** la guitarra aislada de la canción (con
-   [Moises](https://moises.ai) o [Demucs](https://github.com/adefossez/demucs))
-   o un cover donde la guitarra se escuche sola.
-2. **Grábate** tocando el mismo fragmento con tu patch actual.
-3. **Compara** desde el navegador:
+## How it works
+
+1. **Get the reference:** the isolated guitar of the song (with
+   [Moises](https://moises.ai) or [Demucs](https://github.com/adefossez/demucs))
+   or a cover where the guitar plays alone.
+2. **Record yourself** playing the same passage with your current patch.
+3. **Compare** from the browser:
 
    ```bash
    tonematch serve
    ```
 
-   Se abre `http://127.0.0.1:8765` con tres vistas:
+   It opens `http://127.0.0.1:8765` with three views:
 
-   - **Subir:** elige tu grabación y una o más referencias desde tu PC (o
-     arrástralas) y, si quieres, el fragmento a comparar.
-   - **Informe:** qué perillas mover y en qué orden, la diferencia por banda,
-     tu perfil de frecuencias frente al de la referencia y cómo se comparan
-     saturación, brillo y dinámica. Puedes descargar el informe en JSON.
-   - **Iteraciones:** cómo baja la diferencia toma a toma con las mismas
-     referencias (se guarda en tu navegador).
+   - **Subir** (upload): choose your recording and one or more references from
+     your computer (or drag them in) and, if you want, the range to compare.
+   - **Informe** (report): which knobs to move and in what order, the difference
+     per band, your frequency profile next to the reference's, and how
+     saturation, brightness and dynamics compare. You can download the report as
+     JSON.
+   - **Iteraciones** (iterations): how the difference shrinks take after take with
+     the same references (stored in your browser).
 
-4. **Aplica** uno o dos cambios en ToneLib-Zoom o en el pedal, vuelve a grabar
-   y sube la nueva toma.
+4. **Apply** one or two changes in ToneLib-Zoom or on the pedal, record again and
+   upload the new take.
 
-Todo corre en tu computadora: los audios no salen de ella y se borran al
-terminar cada análisis.
+Everything runs on your computer: the audio never leaves it and is deleted when
+each analysis ends.
 
-### Dile qué hay en tu patch
+### Tell it what is in your patch
 
-Escribe los bloques en orden, con los valores que conozcas, en **Tu patch**
-(en la web) o con `--patch`:
+Write the blocks in order, with the values you know, in **Tu patch** (on the web)
+or with `--patch`:
 
 ```bash
-tonematch compare --mine mi_toma.wav --reference ref.wav \
+tonematch compare --mine my_take.wav --reference ref.wav \
     --patch "NYC Muff: Sustain=70, Tone=58 > ZNR > FD Spring: Mix=12"
 ```
 
-Cada cambio indica entonces el bloque, el parámetro y el valor nuevo, por
-ejemplo `NYC Muff · Sustain: 70 → 90`. Sirven los nombres del pedal (SUSTN) y
-los de ToneLib (Sustain). Para ver los parámetros y rangos de un efecto:
+Each change then names the block, the parameter and the new value, for example
+`NYC Muff · Sustain: 70 → 90`. Both the pedal's names (SUSTN) and ToneLib's
+(Sustain) work. To see the parameters and ranges of an effect:
 `tonematch catalog "NYC Muff"`.
 
-Zoom no publica a cuántos segundos equivale Decay ni a cuántos Hz equivale
-Rate, así que ahí se propone un paso de prueba o se deja al oído.
+Zoom does not publish how many seconds Decay stands for or how many Hz Rate
+stands for, so for those it suggests a trial step or leaves it to your ear.
 
-### Desde la terminal
+### From the terminal
 
 ```bash
-tonematch compare --mine mi_toma.wav --reference original_guitarra.wav cover1.wav \
-    --start 12 --end 40 --ref-start 61 --ref-end 89 --json informe.json
+tonematch compare --mine my_take.wav --reference original_guitar.wav cover1.wav \
+    --start 12 --end 40 --ref-start 61 --ref-end 89 --json report.json
 ```
 
-Ejemplo de salida:
+Sample output:
 
 ```
 ## Cambios sugeridos
@@ -74,12 +78,15 @@ Ejemplo de salida:
    ~1,9 s y la tuya es seca.
 ```
 
-## Instalación
+It suggests raising Gain first, then Middle, and adding reverb, each with its
+confidence and the measurement behind it.
 
-Requiere Python 3.10 o superior.
+## Installation
+
+Requires Python 3.10 or later.
 
 ```bash
-git clone <url-del-repo> tonematch
+git clone <repo-url> tonematch
 cd tonematch
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
@@ -87,103 +94,101 @@ pytest
 tonematch serve
 ```
 
-En Windows, si `tonematch` no se reconoce, usa `python -m tonematch.cli serve`.
-Si el puerto 8765 está ocupado: `tonematch serve --port 8766`.
+On Windows, if `tonematch` is not recognized, use
+`python -m tonematch.cli serve`. If port 8765 is taken:
+`tonematch serve --port 8766`.
 
-## Consejos para grabar
+## Recording tips
 
-- **Graba por línea**, no con el micrófono del celular frente al parlante: la
-  sala y el parlante cambian mucho el resultado. Salida de auriculares del
-  pedal → entrada de una interfaz de audio, o la salida USB de audio si tu
-  configuración la permite.
-- **Usa fragmentos de 20 a 60 s.** Con menos de ~15 s las diferencias entre
-  tomas en los graves son del mismo orden que un cambio de Bass.
-- **Toca el mismo pasaje y en la misma octava** que la referencia. Si no, verás
-  un aviso y la ecualización se vuelve mucho más prudente.
-- **Incluye alguna pausa y alguna nota larga** si quieres que se midan reverb,
-  delay y modulación (en un riff ligado no se pueden separar del ritmo).
-- **Varias referencias** (original + covers) se combinan con la mediana: lo que
-  tienen en común pesa; en lo que discrepan no se sugiere nada.
+- **Record direct**, not with your phone's microphone in front of the speaker: the
+  room and the speaker change the result a lot. Use the pedal's headphone output
+  into an audio interface, or the USB audio output if your setup allows it.
+- **Use passages of 20 to 60 s.** Below ~15 s, the differences between takes in the
+  low end are as large as a Bass change.
+- **Play the same passage in the same octave** as the reference. Otherwise you will
+  see a warning and the EQ suggestions become much more cautious.
+- **Include a pause and a long note** if you want reverb, delay and modulation to be
+  measured (in a legato riff they cannot be told apart from the rhythm).
+- **Several references** (original + covers) are combined with the median: what they
+  share counts; where they disagree, nothing is suggested.
 
-## Qué mide y cómo decide
+## What it measures and how it decides
 
-| medida | cómo | para qué |
+| measurement | how | used for |
 |---|---|---|
-| Curva espectral | 20 tercios de octava, mediana por trama, con su incertidumbre | ecualización |
-| Saturación | recorte de picos (factor de cresta) confirmado por el sustain o la inarmonicidad | Gain |
-| Dinámica | ataque, sustain y rango de nivel por nota | compresor |
-| Reverb | caída de la cola entre notas (RT60 estimado) | reverb |
-| Delay | repeticiones en la autocorrelación de los ataques | delay |
-| Modulación | oscilación de volumen o de afinación dentro de notas largas | trémolo, chorus |
+| Spectral curve | 20 third-octave bands, median per frame, with its uncertainty | EQ |
+| Saturation | peak clipping (crest factor), confirmed by sustain or inharmonicity | Gain |
+| Dynamics | attack, sustain and level range per note | compressor |
+| Reverb | decay of the tail between notes (estimated RT60) | reverb |
+| Delay | repeats in the autocorrelation of the onsets | delay |
+| Modulation | volume or pitch oscillation inside long notes | tremolo, chorus |
 
-La ecualización se decide **ajustando** la curva con modelos de Bass, Middle,
-Treble y Presence, perilla por perilla, y solo se sugiere lo que supera dos
-errores típicos de la medida. Lo que ninguna perilla explica aparece como
-**EQ gráfico**. El orden es siempre: Gain → compresor → EQ → efectos.
+EQ is decided by **fitting** the curve with models of Bass, Middle, Treble and
+Presence, knob by knob, and only what exceeds two standard errors of the
+measurement is suggested. What no knob explains appears as **EQ gráfico**
+(graphic EQ). The order is always Gain → compressor → EQ → effects.
 
-## Calibración: que aprenda de tu equipo
+## Calibration: let it learn your gear
 
-Por defecto se asume que 10 puntos de una perilla mueven 1,5 dB. Tu equipo
-puede ser distinto, y hay dos formas de medirlo:
+By default, 10 points of a knob are assumed to move 1.5 dB. Your gear may differ,
+and there are two ways to measure it:
 
-- **Automática:** en el informe, marca **Aplicado** en las perillas que
-  muevas. Al subir la toma siguiente con las mismas referencias, tonematch
-  mide cuánto cambió realmente el sonido y ajusta la escala.
-- **Barrido:** graba el mismo riff con una perilla en varias posiciones:
+- **Automatic:** in the report, tick **Aplicado** (applied) on the knobs you move.
+  When you upload the next take with the same references, tonematch measures how
+  much the sound really changed and adjusts the scale.
+- **Sweep:** record the same riff with one knob in several positions:
 
   ```bash
   tonematch calibrate --control middle --take mid30.wav=30 --take mid50.wav=50 \
       --take mid70.wav=70 --profile "MS 800"
   ```
 
-Se guarda en `~/.tonematch/calibration.json` (solo números, nunca audio).
-Usa `--profile` para tener una calibración por amplificador.
+It is stored in `~/.tonematch/calibration.json` (numbers only, never audio). Use
+`--profile` to keep one calibration per amplifier.
 
-## Evaluación
+## Evaluation
 
 ```bash
 tonematch evaluate
 ```
 
-Genera tomas sintéticas con cambios conocidos (EQ, saturación, compresor,
-reverb, delay, trémolo, chorus, otra toma, otra octava, referencias en
-desacuerdo) y comprueba qué sugiere el algoritmo. Resultado actual: 18/18
-casos, 0 falsos positivos y 3,3 puntos de error medio en EQ (la versión 0.2
-obtenía 3/17, con 14 falsos positivos y 21 puntos de error).
+It generates synthetic takes with known changes (EQ, saturation, compressor,
+reverb, delay, tremolo, chorus, another take, another octave, references that
+disagree) and checks what the algorithm suggests. Current result: 18/18 cases, 0
+false positives and a mean EQ error of 3.3 points (version 0.2 got 3/17, with 14
+false positives and an error of 21 points).
 
-## Limitaciones
+## Limitations
 
-- No clona un sonido: la mezcla, el doblado de guitarras y la masterización
-  del disco no se reproducen con un pedal. El objetivo es acercarse.
-- Tu guitarra y tus pastillas importan tanto como el patch.
-- Validado con audio sintético; falta validarlo con grabaciones reales.
-- Un limitador de mastering en la referencia puede parecer "más saturación".
-- Limitaciones conocidas (medidas en la evaluación): un cambio de Bass de
-  6 dB no se detecta con tomas de 12 s (sí con 24 s); el delay no se detecta
-  con notas ligadas ni junto con una reverb larga.
-- Las formas de las perillas son genéricas, no las de cada ampli del pedal; la
-  calibración corrige la escala, no la forma.
+- It does not clone a sound: the mix, doubled guitars and mastering of the record
+  cannot be reproduced with a pedal. The goal is to get closer.
+- Your guitar and pickups matter as much as the patch.
+- Validated with synthetic audio; validation with real recordings is pending.
+- A mastering limiter in the reference can look like "more saturation".
+- Known limitations (measured in the evaluation): a 6 dB Bass change is not
+  detected with 12 s takes (it is with 24 s); delay is not detected with legato
+  notes or together with a long reverb.
+- The knob shapes are generic, not those of each amp in the pedal; calibration
+  corrects the scale, not the shape.
 
-## Hoja de ruta
+## Roadmap
 
-Separación automática con Demucs, recomendaciones con
-LLM, escritura al pedal por MIDI, modo en vivo y evaluación con grabaciones
-reales. Detalle en
+Automatic separation with Demucs, recommendations with an LLM, writing to the pedal
+over MIDI, live mode and evaluation with real recordings. Details in
 [`docs/README.md`](docs/README.md).
 
-## Contribuir
+## Contributing
 
-Lee [`docs/workflow.md`](docs/workflow.md) (pasos de cada feature),
-[`CLAUDE.md`](CLAUDE.md) (reglas del proyecto) y
-[`docs/README.md`](docs/README.md) (cómo documentar features, fixes,
-auditorías y decisiones). Nunca subas audio con derechos de autor al
-repositorio.
+Read [`docs/workflow.md`](docs/workflow.md) (the steps of each feature),
+[`CLAUDE.md`](CLAUDE.md) (project rules) and [`docs/README.md`](docs/README.md) (how
+to document features, fixes, audits and decisions). Never upload copyrighted audio
+to the repository.
 
-## Aviso
+## Notice
 
-No está afiliado a Zoom Corporation ni a ToneLib. "Zoom", "G1X Four" y
-"ToneLib" son marcas de sus respectivos dueños.
+Not affiliated with Zoom Corporation or ToneLib. "Zoom", "G1X Four" and "ToneLib"
+are trademarks of their respective owners.
 
-## Licencia
+## License
 
-MIT. Ver [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

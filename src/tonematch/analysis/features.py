@@ -1,8 +1,8 @@
-"""Perfil tonal de una pista de guitarra (v2, F0009).
+"""Tone profile of a guitar track (v2, F0009).
 
-Reúne todas las medidas: curva espectral en tercios de octava con su ruido,
-altura, medidas armónicas, dinámica por nota y huellas de efectos. Todo es
-relativo (no depende del volumen de la grabación).
+Gathers all the measurements: third-octave spectral curve with its noise, pitch, harmonic
+measurements, dynamics per note and traces of effects. Everything is relative (it does not
+depend on the volume of the recording).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from tonematch.analysis.frames import (
 from tonematch.analysis.harmonics import harmonic_measures
 from tonematch.analysis.pitch import yin
 
-# Bandas amplias (compatibles con v0.1/0.2; las usa la interfaz).
+# Broad bands (compatible with v0.1/0.2; the interface uses them).
 BANDS: dict[str, tuple[float, float]] = {
     "low": (80.0, 250.0),
     "low_mid": (250.0, 800.0),
@@ -37,7 +37,7 @@ ANALYSIS_RANGE = (80.0, 10000.0)
 
 
 class AnalysisError(Exception):
-    """La señal no permite un análisis fiable (silencio, demasiado corta…)."""
+    """The signal does not allow a reliable analysis (silence, too short…)."""
 
 
 @dataclass(frozen=True)
@@ -49,10 +49,10 @@ class ToneProfile:
     spectral_flatness: float
     crest_factor_db: float
     # v2
-    curve_db: list[float] = field(default_factory=list)  # tercios de octava, normalizada
-    curve_noise_db: list[float] = field(default_factory=list)  # incertidumbre por banda
+    curve_db: list[float] = field(default_factory=list)  # third-octave bands, normalized
+    curve_noise_db: list[float] = field(default_factory=list)  # uncertainty per band
     f0_median_hz: float | None = None
-    f0_low_hz: float | None = None  # percentil 10: notas graves tocadas
+    f0_low_hz: float | None = None  # 10th percentile: low notes played
     voiced_ratio: float = 0.0
     harmonic_richness_db: float | None = None
     inharmonic_db: float | None = None

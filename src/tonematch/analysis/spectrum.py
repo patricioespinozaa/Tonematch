@@ -1,11 +1,11 @@
-"""Curva espectral en tercios de octava, robusta a picos y con estimación de ruido.
+"""Third-octave spectral curve, robust to peaks and with a noise estimate.
 
-- Filtros triangulares solapados en escala logarítmica (como un banco de tercios
-  de octava suave): una envolvente que no depende de qué notas exactas suenan.
-- Mediana en dB por banda sobre las tramas activas: las notas fuertes y los
-  restos de otros instrumentos no dominan el promedio.
-- Ruido de medida por banda: dispersión entre bloques de tiempo de la misma
-  grabación. Alimenta el umbral adaptativo (F0009 §7).
+- Overlapping triangular filters on a logarithmic scale (like a smooth third-octave bank):
+  an envelope that does not depend on which exact notes sound.
+- Median in dB per band over the active frames: loud notes and remains of other instruments
+  do not dominate the average.
+- Measurement noise per band: spread between time blocks of the same recording. It feeds
+  the adaptive threshold (F0009 §7).
 """
 
 from __future__ import annotations
@@ -38,13 +38,13 @@ CENTERS_HZ = np.array(
     dtype=float,
 )
 
-# Peso de cada banda en comparaciones y ajustes: menos en los extremos, donde
-# el registro tocado, los artefactos de separación y la compresión MP3 pesan más.
+# Weight of each band in comparisons and fits: lower at the ends, where the register
+# played, separation artifacts and MP3 compression matter more.
 FREQ_WEIGHT = np.interp(
     np.log2(CENTERS_HZ), np.log2([100, 160, 4000, 6300, 8000]), [0.5, 1.0, 1.0, 0.5, 0.3]
 )
 
-MIN_NOISE_DB = 0.5  # piso del ruido de medida por banda
+MIN_NOISE_DB = 0.5  # floor of the measurement noise per band
 N_BLOCKS = 4
 
 
@@ -64,10 +64,10 @@ def filterbank(freqs: np.ndarray) -> np.ndarray:
 
 
 def band_db(power: np.ndarray, bank: np.ndarray) -> np.ndarray:
-    """dB por banda y por trama: (tramas, bandas).
+    """dB per band and per frame: (frames, bands).
 
-    El piso es relativo a cada trama (−120 dB): una banda vacía no rompe la
-    invariancia al volumen.
+    The floor is relative to each frame (−120 dB): an empty band does not break the volume
+    invariance.
     """
     bands = power @ bank.T
     floor = np.maximum(bands.max(axis=1, keepdims=True), 1e-30) * 1e-12
@@ -75,21 +75,21 @@ def band_db(power: np.ndarray, bank: np.ndarray) -> np.ndarray:
 
 
 def normalize(curve: np.ndarray) -> np.ndarray:
-    """Resta la media ponderada: la curva describe forma, no volumen."""
+    """Subtract the weighted mean: the curve describes shape, not volume."""
     return curve - np.average(curve, weights=FREQ_WEIGHT)
 
 
 def spectral_curve(frames_db: np.ndarray, notes: int = 0) -> tuple[np.ndarray, np.ndarray]:
-    """Curva (mediana normalizada) y ruido de medida por banda.
+    """Curve (normalized median) and measurement noise per band.
 
-    El ruido es el mayor de dos estimadores: dispersión entre bloques de tiempo
-    y dispersión entre tramas dividida por la raíz del número efectivo de notas
-    (las tramas de una misma nota no son independientes).
+    The noise is the larger of two estimators: spread between time blocks, and spread between
+    frames divided by the square root of the effective number of notes (frames of the same note
+    are not independent).
     """
     curve = normalize(np.median(frames_db, axis=0))
     normed = frames_db - np.average(frames_db, axis=1, weights=FREQ_WEIGHT)[:, None]
     n_eff = float(np.clip(notes, 3, max(len(frames_db) / 3, 3)))
-    # 0,5: calibrado con tomas distintas del mismo patch (evaluación, caso same_tone_*).
+    # 0.5: calibrated with different takes of the same patch (evaluation, same_tone_* cases).
     frame_noise = 0.5 * normed.std(axis=0) / np.sqrt(n_eff)
     blocks = [b for b in np.array_split(frames_db, N_BLOCKS) if len(b) >= 5]
     if len(blocks) >= 3:

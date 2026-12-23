@@ -1,8 +1,8 @@
 # samples/
 
-Coloca aquí tus grabaciones y las pistas de referencia para probar localmente.
-Todo el contenido de esta carpeta (salvo este archivo) está ignorado por git:
-las pistas de canciones tienen derechos de autor y no se suben al repositorio.
+Put your recordings and reference tracks here to try things locally. Everything in this
+folder (except this file) is ignored by git: song tracks are copyrighted and are not
+uploaded to the repository.
 
-Sugerencia de nombres: `cancion__mia__v1.wav`, `cancion__ref__original.wav`,
-`cancion__ref__cover1.wav`.
+Suggested names: `song__mine__v1.wav`, `song__ref__original.wav`,
+`song__ref__cover1.wav`.

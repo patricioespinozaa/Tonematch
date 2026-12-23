@@ -1,98 +1,94 @@
 # CLAUDE.md
 
-Guía para asistentes de IA (y personas) que trabajan en este repositorio.
+Guide for AI assistants (and people) who work in this repository.
 
-## Qué es
+## What it is
 
-`tonematch` compara una grabación de guitarra con la guitarra de una canción
-(original o covers) y sugiere cómo ajustar la pedalera (hoy, Zoom G1X Four)
-para acercarse a ese sonido. Ver `README.md` y `docs/architecture.md`.
+`tonematch` compares a guitar recording with the guitar in a song (original or
+covers) and suggests how to adjust the pedal (today, the Zoom G1X Four) to get
+closer to that sound. See `README.md` and `docs/architecture.md`.
 
-## Comandos
+## Commands
 
 ```bash
-pip install -e ".[dev]"     # instalar en modo desarrollo
-pytest                      # tests (deben pasar antes de cada commit)
+pip install -e ".[dev]"     # install in development mode
+pytest                      # tests (must pass before each commit)
 ruff check . && ruff format --check .
-npx @fission-ai/openspec@2.4.2 validate --all --strict  # specs (Node 22.20 o superior)
-tonematch compare --mine mi.wav --reference ref.wav --json informe.json
-tonematch serve             # interfaz web local en http://127.0.0.1:8765
-tonematch catalog "NYC Muff"  # parámetros y rangos de un efecto del pedal
-tonematch evaluate          # evaluación con respuesta conocida (debe dar todos los casos correctos)
-pytest -m "not slow"        # tests rápidos, sin la evaluación completa
+npx @fission-ai/openspec@2.4.2 validate --all --strict  # specs (Node 22.20 or later)
+tonematch compare --mine mine.wav --reference ref.wav --json report.json
+tonematch serve             # local web interface at http://127.0.0.1:8765
+tonematch catalog "NYC Muff"  # parameters and ranges of a pedal effect
+tonematch evaluate          # evaluation with known answers (every case must be correct)
+pytest -m "not slow"        # fast tests, without the full evaluation
 ```
 
-## Flujo de cada feature
+## Workflow for each feature
 
-Seguir siempre [`docs/workflow.md`](docs/workflow.md) (ADR-0004), en este orden:
+Always follow [`docs/workflow.md`](docs/workflow.md) (ADR-0004), in this order:
 
-1. **Abrir el issue y proponer:** issue en GitHub, rama
-   `feat/FNNNN-nombre-corto`, cambio de OpenSpec en `openspec/changes/<nombre>/`
-   y su ficha en `docs/features/`.
-2. **Diseñar las vistas**, si las hay, con el
-   [design system de ToneMatch](https://claude.ai/artifact/VDBscmUhAPWeb3vp9DUFCn).
-3. **Implementar** en la capa que corresponde, con tests y documentación en inglés.
-4. **Verificar:** `ruff`, `pytest`, `tonematch evaluate` y `openspec validate`.
-5. **Abrir la PR como borrador** con la plantilla completa y un título como
+1. **Open the issue and propose:** GitHub issue, branch `feat/FNNNN-short-name`,
+   OpenSpec change in `openspec/changes/<name>/` and its record in
+   `docs/features/`.
+2. **Design the views**, if any, with the
+   [ToneMatch design system](https://claude.ai/artifact/VDBscmUhAPWeb3vp9DUFCn).
+3. **Implement** in the layer that owns the responsibility, with tests and
+   documentation in English.
+4. **Verify:** `ruff`, `pytest`, `tonematch evaluate` and `openspec validate`.
+5. **Open the PR as a draft** with the template filled in and a title such as
    `feat(F0011): add song sheets`.
-6. **Revisar** con `/code-review high <número de PR>`, resolver los hallazgos y
-   anotar el resultado en la PR.
-7. **Cerrar:** archivar el cambio y marcar la PR como lista. La fusiona el dueño
-   del repositorio.
+6. **Review** with `/code-review high <PR number>`, resolve the findings and record
+   the outcome in the PR.
+7. **Close:** archive the change and mark the PR as ready. The repository owner
+   merges it.
 
-## Reglas del proyecto
+## Project rules
 
-1. **Documentar antes de implementar.** Toda feature nueva empieza con un
-   cambio de OpenSpec y su ficha `docs/features/FNNNN-*.md`, que se agrega al
-   índice `docs/README.md`. Los fixes no triviales usan `docs/fixes/`. Si un
-   cambio contradice este archivo, se propone un ADR.
-2. **Capas separadas** (ver `docs/architecture.md`): `analysis/` no conoce
-   controles de amplificador; `recommend/` no lee archivos ni llama a la red;
-   `cli.py` y `web/server.py` solo orquestan, ambos a través de `service.py`.
-   La interfaz web (`web/static/`) no calcula medidas: solo muestra el informe.
-   `tests/test_architecture.py` comprueba las importaciones entre capas; una
-   carpeta nueva se declara ahí.
-3. **Medir con DSP, no con un LLM** (ADR-0002). La calibración guarda solo
-   números (`~/.tonematch/calibration.json`), nunca audio. Si se usa un LLM, recibe el
-   informe JSON y el catálogo, nunca el audio.
-4. **Convención de signos:** las diferencias son `referencia − mía`.
-5. **Audio con derechos de autor fuera del repo.** Los tests usan señales
-   sintéticas de `tests/conftest.py`. `samples/` está en `.gitignore`.
-6. **Tests en la ruta espejo:** `src/tonematch/x/y.py` → `tests/x/test_y.py`.
-   Cada requisito `R-NN` de una feature tiene su test o una prueba manual
-   documentada.
-7. **Evaluación antes que intuición** (ADR-0003). Cualquier cambio en
-   `analysis/` o `recommend/` se valida con `tonematch evaluate`: no puede
-   bajar el número de casos correctos ni agregar falsos positivos. Las
-   constantes viven al inicio de cada módulo; si cambian, se registra el
-   resultado en la sección 11 de F0009. Un caso que no se puede resolver sin
-   falsos positivos se marca como `known_limit`, no se fuerza con umbrales.
-8. **Informe JSON versionado y estricto:** si cambia su forma, subir
-   `REPORT_VERSION` en `report.py`. Nada de NaN/Infinity (el navegador no los
-   acepta): `report._finite` los convierte en null.
-9. **Pedal:** ningún código escribe al dispositivo sin respaldo previo y modo
-   `--dry-run` por defecto (aplica desde F0005). No usar formatos propietarios
-   de ToneLib; leer el estado del pedal por MIDI.
-10. **Secretos** (claves de API) solo en variables de entorno, nunca en el
-    repo.
-11. **Web local:** el servidor escucha solo en `127.0.0.1`, no guarda audios
-    y sirve estáticos por lista blanca. Sin dependencias nuevas ni build de
-    frontend salvo ADR. Nombres de archivo en la UI siempre con
-    `textContent`.
-12. **Idioma:** documentación, docstrings y comentarios nuevos en inglés, igual
-    que los identificadores. Lo que ve el usuario (CLI, informe y web) va en
-    español. Lo ya escrito en español no se traduce de paso en otra PR.
+1. **Document before implementing.** Every new feature starts with an OpenSpec
+   change and its record `docs/features/FNNNN-*.md`, which is added to the index
+   `docs/README.md`. Non-trivial fixes use `docs/fixes/`. If a change contradicts
+   this file, propose an ADR.
+2. **Separate layers** (see `docs/architecture.md`): `analysis/` knows nothing about
+   amplifier controls; `recommend/` does not read files or call the network;
+   `cli.py` and `web/server.py` only orchestrate, both through `service.py`. The web
+   interface (`web/static/`) does not compute measurements: it only shows the report.
+   `tests/test_architecture.py` checks the imports between layers; a new folder is
+   declared there.
+3. **Measure with DSP, not with an LLM** (ADR-0002). Calibration stores only numbers
+   (`~/.tonematch/calibration.json`), never audio. If an LLM is used, it receives the
+   JSON report and the catalog, never the audio.
+4. **Sign convention:** differences are `reference − mine`.
+5. **Copyrighted audio stays out of the repo.** Tests use synthetic signals from
+   `tests/conftest.py`. `samples/` is in `.gitignore`.
+6. **Tests in the mirrored path:** `src/tonematch/x/y.py` → `tests/x/test_y.py`. Each
+   `R-NN` requirement of a feature has a test or a documented manual check.
+7. **Evaluation before intuition** (ADR-0003). Any change in `analysis/` or
+   `recommend/` is validated with `tonematch evaluate`: it cannot lower the number of
+   correct cases or add false positives. Constants live at the top of each module; if
+   they change, the result is recorded in section 11 of F0009. A case that cannot be
+   solved without false positives is marked as `known_limit`, not forced with
+   thresholds.
+8. **Versioned, strict JSON report:** if its shape changes, raise `REPORT_VERSION` in
+   `report.py`. No NaN/Infinity (the browser rejects them): `report._finite` turns
+   them into null.
+9. **Pedal:** no code writes to the device without a previous backup and `--dry-run`
+   as the default (applies from F0005). Do not use ToneLib's proprietary formats; read
+   the pedal state over MIDI.
+10. **Secrets** (API keys) only in environment variables, never in the repo.
+11. **Local web:** the server listens only on `127.0.0.1`, does not store audio and
+    serves static files from an allowlist. No new dependencies or frontend build
+    without an ADR. File names in the UI always go through `textContent`.
+12. **Language:** documentation, docstrings, comments and code identifiers in English.
+    What the user sees (CLI, report and web) in Spanish.
 
-## Al terminar una tarea
+## When you finish a task
 
-- `pytest` y `ruff` en verde.
-- En cada pull request, `.github/workflows/ci.yml` ejecuta `pytest`, `ruff`,
-  `tonematch evaluate` y `openspec validate`, y `pr-rules.yml` comprueba la
-  rama, el título, el issue, la especificación, el design system y la revisión. Si cambia un comando de este
-  archivo, cambiarlo también ahí.
-- Si tocaste `web/static/`, probar el flujo en el navegador a 1280 px y a
-  390 px de ancho.
-- Marcar las tareas de `tasks.md` y actualizar el resultado y el historial de la
-  ficha de la feature.
-- Anotar en `CHANGELOG.md` lo que el usuario puede notar.
-- Si cambió algo de arquitectura, actualizar `docs/architecture.md`.
+- `pytest` and `ruff` pass.
+- On each pull request, `.github/workflows/ci.yml` runs `pytest`, `ruff`,
+  `tonematch evaluate` and `openspec validate`, and `pr-rules.yml` checks the branch,
+  title, issue, spec, design system and review. If a command in this file changes,
+  change it there too.
+- If you touched `web/static/`, try the flow in the browser at 1280 px and 390 px wide.
+- Tick the tasks in `tasks.md` and update the outcome and history of the feature
+  record.
+- Note in `CHANGELOG.md` what a user can notice.
+- If the architecture changed, update `docs/architecture.md`.

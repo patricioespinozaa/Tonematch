@@ -1,289 +1,283 @@
-# F0001 — Comparación offline de tono con sugerencias de ajuste
+# F0001 — Offline tone comparison with adjustment suggestions
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `implementada`; heurística de §11 reemplazada por F0009 (v0.3) |
-| **Tipo** | feature |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Revisor** | auto-revisión |
-| **Creado** | 2026-10-30 |
-| **Última actualización** | 2026-10-30 |
-| **Versión del documento** | 0.1 |
-| **Módulo** | audio · análisis · recomendaciones · CLI |
-| **Cambio OpenSpec** | N/A (primer cambio, previo a adoptar OpenSpec) |
+| **Status** | `implemented`; the heuristics in §11 were replaced by F0009 (v0.3) |
+| **Type** | feature |
+| **Author** | p.bastian.2021@gmail.com |
+| **Reviewer** | self-review |
+| **Created** | 2026-10-30 |
+| **Last updated** | 2026-10-30 |
+| **Document version** | 0.1 |
+| **Module** | audio · analysis · recommendations · CLI |
+| **OpenSpec change** | N/A (first change, before adopting OpenSpec) |
 | **Issue** | — |
-| **Rama / PR** | — |
-| **Relacionado** | ADR-0001, ADR-0002, `docs/architecture.md`, F0002 (catálogo), F0003 (separación) |
+| **Branch / PR** | — |
+| **Related** | ADR-0001, ADR-0002, `docs/architecture.md`, F0002 (catalog), F0003 (separation) |
 
-## 0. Resumen
+## 0. Summary
 
-Grabo mi guitarra tocando un fragmento de una canción, le paso ese audio y el
-de la guitarra original (o de covers) a `tonematch`, y me dice qué perillas
-mover y en qué orden (Gain, Bass, Middle, Treble, Presence, compresor) para
-acercarme a ese sonido. Repito grabar → comparar → ajustar hasta que suene
-parecido.
+I record my guitar playing a passage of a song, give that audio and the original guitar (or
+covers) to `tonematch`, and it tells me which knobs to move and in what order (Gain, Bass,
+Middle, Treble, Presence, compressor) to get closer to that sound. I repeat record → compare
+→ adjust until it sounds alike.
 
-## 1. Contexto y problema
+## 1. Context and problem
 
-- **Problema:** hoy pido a Claude una configuración "de memoria" para cada
-  canción. No hay forma de verificar si mi sonido se parece al original ni de
-  saber qué cambiar después.
-- **Estado actual:** ajuste manual en ToneLib-Zoom guiado por texto.
-- **Evidencia:** conversación inicial del proyecto; la comparación en vivo se
-  descartó por complejidad (ADR-0001).
+- **Problem:** today I ask Claude for a setup "from memory" for each song. There is no way to
+  verify whether my sound resembles the original, or to know what to change next.
+- **Current state:** manual adjustment in ToneLib-Zoom guided by text.
+- **Evidence:** initial project conversation; live comparison was discarded because of its
+  complexity (ADR-0001).
 
-## 2. Objetivo y métricas de éxito
+## 2. Goal and success metrics
 
-Al terminar, el músico puede comparar un archivo propio con una o más
-referencias y obtener una lista ordenada de ajustes, sin conexión a internet,
-en menos de 10 s por fragmento de 30 s.
+When it is done, the musician can compare their own file with one or more references and get
+an ordered list of adjustments, without an internet connection, in under 10 s per 30 s
+passage.
 
-| métrica | valor actual | objetivo | cómo se mide |
+| metric | current value | target | how it is measured |
 |---|---|---|---|
-| Distancia espectral media (|dB| promedio de bandas) tras 3 iteraciones | sin medir | reducir ≥ 50 % respecto a la inicial | `band_db` del informe JSON en cada iteración |
-| Tiempo de análisis (30 s de audio) | < 1 s con audio sintético | < 10 s | cronometrar `tonematch compare` |
-| Sugerencias que el usuario considera acertadas | sin medir | ≥ 70 % | registro manual en la sección 11 |
+| Mean spectral distance (mean \|dB\| of bands) after 3 iterations | not measured | reduce ≥ 50% from the initial one | `band_db` in the JSON report at each iteration |
+| Analysis time (30 s of audio) | < 1 s with synthetic audio | < 10 s | time `tonematch compare` |
+| Suggestions the user considers right | not measured | ≥ 70% | manual log in section 11 |
 
-## 3. Usuarios
+## 3. Users
 
-| usuario | qué necesita | qué cambia para él |
+| user | what they need | what changes for them |
 |---|---|---|
-| Músico con G1X Four | saber qué perilla mover para sonar como una canción | recibe una lista priorizada en lugar de adivinar |
-| Contribuidor | entender y ajustar la heurística | reglas en un solo archivo, con tests |
-| Sistema / LLM (futuro, F0004) | datos numéricos estables | informe JSON versionado |
+| Musician with a G1X Four | to know which knob to move to sound like a song | gets a prioritized list instead of guessing |
+| Contributor | to understand and tune the heuristics | rules in a single file, with tests |
+| System / LLM (future, F0004) | stable numeric data | versioned JSON report |
 
-Depende de cómo graba el usuario: idealmente por línea (salida del pedal a una
-interfaz), no por micrófono del celular frente al parlante.
+It depends on how the user records: ideally direct (pedal output to an interface), not with a
+phone microphone in front of the speaker.
 
-## 4. Alcance
+## 4. Scope
 
-### 4.1 Incluido
+### 4.1 Included
 
-- Carga de WAV/FLAC/OGG (y MP3 si libsndfile lo soporta), mono, remuestreo a
-  44,1 kHz, recorte por segundos.
-- Perfil tonal: 5 bandas, centroide, planitud espectral, factor de cresta.
-- Comparación contra una o varias referencias promediadas.
-- Sugerencias sobre controles genéricos con prioridad.
-- Informe en Markdown (consola) y JSON.
+- Loading WAV/FLAC/OGG (and MP3 if libsndfile supports it), mono, resampling to 44.1 kHz,
+  trimming by seconds.
+- Tone profile: 5 bands, centroid, spectral flatness, crest factor.
+- Comparison against one reference or the average of several.
+- Prioritized suggestions about generic controls.
+- Report in Markdown (console) and JSON.
 
-### 4.2 Fuera de alcance
+### 4.2 Out of scope
 
-- Aislar la guitarra de una mezcla completa: el usuario entrega la referencia
-  ya aislada (Moises, Demucs a mano). Se automatiza en F0003.
-- Nombres de parámetros concretos del G1X Four: F0002.
-- Escribir al pedal: F0005.
-- Análisis en vivo o en tiempo real.
-- Alinear automáticamente los fragmentos: se usa `--start/--end`.
+- Isolating the guitar from a full mix: the user provides the reference already isolated
+  (Moises, Demucs by hand). Automated in F0003.
+- Concrete parameter names of the G1X Four: F0002.
+- Writing to the pedal: F0005.
+- Live or real-time analysis.
+- Aligning the passages automatically: `--start/--end` is used.
 
-### 4.3 Después (backlog)
+### 4.3 Later (backlog)
 
-- Detección de reverb y delay (cola de decaimiento): requiere fragmentos con
-  silencios; difícil con pistas separadas.
-- Detección de modulación (chorus, flanger, phaser).
-- Explicación y valores concretos con un LLM: F0004.
+- Reverb and delay detection (decay tail): needs passages with silences; hard with separated
+  tracks.
+- Modulation detection (chorus, flanger, phaser).
+- Explanation and concrete values with an LLM: F0004.
 
-## 5. Requisitos
+## 5. Requirements
 
-| ID | requisito | tipo | prioridad |
+| ID | requirement | type | priority |
 |---|---|---|---|
-| R-01 | El sistema DEBE cargar un archivo de audio y convertirlo a mono a 44,1 kHz. | funcional | Must |
-| R-02 | El sistema DEBE rechazar con un mensaje claro archivos inexistentes, silencio o fragmentos de menos de 0,5 s. | funcional | Must |
-| R-03 | El perfil tonal NO DEBE depender del volumen de la grabación. | funcional | Must |
-| R-04 | El sistema DEBE calcular la diferencia por banda como `referencia − mía` en dB. | funcional | Must |
-| R-05 | El sistema DEBE promediar varias referencias en un único objetivo. | funcional | Should |
-| R-06 | El sistema DEBE sugerir ajustes ordenados por prioridad, con el Gain primero cuando difiere la saturación. | funcional | Must |
-| R-07 | El sistema NO DEBE sugerir cambios cuando todas las diferencias están bajo el umbral. | funcional | Must |
-| R-08 | El sistema DEBE poder guardar el informe en JSON con `report_version`. | funcional | Must |
-| R-09 | El análisis DEBE funcionar sin conexión a internet. | no funcional | Must |
-| R-10 | Un fragmento de 30 s DEBE analizarse en menos de 10 s en un portátil común. | no funcional | Should |
+| R-01 | The system MUST load an audio file and convert it to mono at 44.1 kHz. | functional | Must |
+| R-02 | The system MUST reject missing files, silence or passages under 0.5 s with a clear message. | functional | Must |
+| R-03 | The tone profile MUST NOT depend on the volume of the recording. | functional | Must |
+| R-04 | The system MUST compute the difference per band as `reference − mine` in dB. | functional | Must |
+| R-05 | The system MUST average several references into a single target. | functional | Should |
+| R-06 | The system MUST suggest adjustments ordered by priority, with Gain first when saturation differs. | functional | Must |
+| R-07 | The system MUST NOT suggest changes when every difference is below the threshold. | functional | Must |
+| R-08 | The system MUST be able to save the report as JSON with `report_version`. | functional | Must |
+| R-09 | The analysis MUST work without an internet connection. | non-functional | Must |
+| R-10 | A 30 s passage MUST be analyzed in under 10 s on an ordinary laptop. | non-functional | Should |
 
-## 6. Escenarios y criterios de aceptación
+## 6. Scenarios and acceptance criteria
 
-```
-R-02 · Escenario: archivo inexistente
-  DADO  una ruta que no existe
-  CUANDO ejecuto tonematch compare --mine nope.wav --reference x.wav
-  ENTONCES veo "Error: No existe el archivo: nope.wav" y el código de salida es 2
-
-R-02 · Escenario: silencio
-  DADO  un audio de 2 s de ceros
-  CUANDO se analiza
-  ENTONCES se lanza AnalysisError
-
-R-03 · Escenario: mismo audio a distinto volumen
-  DADO  una señal y la misma señal a 0,1x
-  CUANDO se analizan ambas
-  ENTONCES los niveles por banda difieren menos de 0,01 dB
-
-R-04 · Escenario: referencia más brillante
-  DADO  mi grabación oscura y una referencia brillante
-  CUANDO las comparo
-  ENTONCES band_db["high_mid"] > 0 y centroid_ratio > 1
-
-R-06 · Escenario: falta de medios
-  DADO  una diferencia de +4,5 dB en "mid" y nada más
-  CUANDO pido sugerencias
-  ENTONCES recibo una sola: subir Middle ~30 puntos
-
-R-06 · Escenario: saturación distinta y EQ distinta
-  DADO  planitud x0,5 y +15 dB en "high_mid"
-  CUANDO pido sugerencias
-  ENTONCES la primera es bajar Gain y la segunda subir Treble
-
-R-07 · Escenario: tonos ya parecidos
-  DADO  diferencias de banda menores a 2 dB y planitud/cresta similares
-  CUANDO pido sugerencias
-  ENTONCES la lista está vacía y el informe lo dice
-```
-
-## 7. Diseño de la solución
+The messages are quoted in Spanish, as the user sees them.
 
 ```
-tonematch compare --mine mi.wav --reference ref1.wav [ref2.wav…]
+R-02 · Scenario: missing file
+  GIVEN a path that does not exist
+  WHEN  I run tonematch compare --mine nope.wav --reference x.wav
+  THEN  I see "Error: No existe el archivo: nope.wav" and the exit code is 2
+
+R-02 · Scenario: silence
+  GIVEN 2 s of audio made of zeros
+  WHEN  it is analyzed
+  THEN  AnalysisError is raised
+
+R-03 · Scenario: same audio at a different volume
+  GIVEN a signal and the same signal at 0.1x
+  WHEN  both are analyzed
+  THEN  the levels per band differ by less than 0.01 dB
+
+R-04 · Scenario: brighter reference
+  GIVEN my dark recording and a bright reference
+  WHEN  I compare them
+  THEN  band_db["high_mid"] > 0 and centroid_ratio > 1
+
+R-06 · Scenario: missing mids
+  GIVEN a difference of +4.5 dB in "mid" and nothing else
+  WHEN  I ask for suggestions
+  THEN  I get only one: raise Middle ~30 points
+
+R-06 · Scenario: different saturation and different EQ
+  GIVEN flatness x0.5 and +15 dB in "high_mid"
+  WHEN  I ask for suggestions
+  THEN  the first is to lower Gain and the second to raise Treble
+
+R-07 · Scenario: tones already alike
+  GIVEN band differences under 2 dB and similar flatness/crest
+  WHEN  I ask for suggestions
+  THEN  the list is empty and the report says so
+```
+
+## 7. Solution design
+
+```
+tonematch compare --mine mine.wav --reference ref1.wav [ref2.wav…]
    │
-   ├─ audio/io.py        load_audio()        → mono, 44,1 kHz, recorte
-   ├─ analysis/features  analyze()           → ToneProfile (por archivo)
-   ├─ analysis/compare   average_profiles()  → objetivo único
-   │                     compare()           → ToneDiff (referencia − mía)
-   ├─ recommend/engine   recommend()         → [Suggestion] ordenadas (F0009)
+   ├─ audio/io.py        load_audio()        → mono, 44.1 kHz, trimmed
+   ├─ analysis/features  analyze()           → ToneProfile (per file)
+   ├─ analysis/compare   average_profiles()  → single target
+   │                     compare()           → ToneDiff (reference − mine)
+   ├─ recommend/engine   recommend()         → ordered [Suggestion] (F0009)
    └─ report.py          to_markdown / to_json
 ```
 
-- Ventanas de 4096 muestras (≈ 93 ms) con salto de 1024; se ignoran las
-  tramas 45 dB por debajo de la más fuerte para que los silencios no sesguen
-  el espectro.
-- Niveles por banda relativos a la energía total entre 80 Hz y 10 kHz: así el
-  volumen de la grabación no influye (R-03).
-- No hay trabajo pesado: todo es NumPy en memoria.
+- Windows of 4096 samples (≈ 93 ms) with a hop of 1024; frames 45 dB below the loudest one are
+  ignored so that silences do not bias the spectrum.
+- Levels per band relative to the total energy between 80 Hz and 10 kHz: the recording volume
+  has no influence (R-03).
+- No heavy work: everything is NumPy in memory.
 
-## 8. Contratos y datos
+## 8. Contracts and data
 
-### 8.1 Interfaz
+### 8.1 Interface
 
-| comando o función | entrada | salida | errores | consumidor |
+| command or function | input | output | errors | consumer |
 |---|---|---|---|---|
-| `tonematch analyze FILE [--start] [--end]` | ruta | ToneProfile en JSON por consola | código 2 + mensaje | músico |
-| `tonematch compare --mine F --reference F… [--start --end --ref-start --ref-end --json OUT]` | rutas | informe Markdown; JSON opcional | código 2 + mensaje | músico, F0004 |
-| `analyze(samples, sr)` | ndarray mono | `ToneProfile` | `AnalysisError` | código |
-| `compare(mine, ref)` | 2 × `ToneProfile` | `ToneDiff` | — | código |
-| `suggest(diff)` | `ToneDiff` | `list[Suggestion]` | — | código |
+| `tonematch analyze FILE [--start] [--end]` | path | ToneProfile as JSON on the console | code 2 + message | musician |
+| `tonematch compare --mine F --reference F… [--start --end --ref-start --ref-end --json OUT]` | paths | Markdown report; optional JSON | code 2 + message | musician, F0004 |
+| `analyze(samples, sr)` | mono ndarray | `ToneProfile` | `AnalysisError` | code |
+| `compare(mine, ref)` | 2 × `ToneProfile` | `ToneDiff` | — | code |
+| `suggest(diff)` | `ToneDiff` | `list[Suggestion]` | — | code |
 
-### 8.2 Formatos de datos
+### 8.2 Data formats
 
-| estructura | cambio | versión | compatibilidad |
+| structure | change | version | compatibility |
 |---|---|---|---|
-| Informe JSON (`sources`, `mine`, `reference`, `diff`, `suggestions`) | nuevo | `report_version: "0.1"` | — |
+| JSON report (`sources`, `mine`, `reference`, `diff`, `suggestions`) | new | `report_version: "0.1"` | — |
 
-### 8.3 Entradas y salidas
+### 8.3 Inputs and outputs
 
-| entrada o salida | ubicación | formato | volumen |
+| input or output | location | format | volume |
 |---|---|---|---|
-| Mi grabación | archivo local (`samples/`, ignorado por git) | WAV/FLAC/OGG/MP3 | 10–60 s típico |
-| Referencias | archivo local | ídem, guitarra aislada | 1–5 archivos |
-| Informe | consola / archivo `.json` | Markdown / JSON | < 10 KB |
+| My recording | local file (`samples/`, ignored by git) | WAV/FLAC/OGG/MP3 | typically 10–60 s |
+| References | local file | same, isolated guitar | 1–5 files |
+| Report | console / `.json` file | Markdown / JSON | < 10 KB |
 
-## 9. Interfaz y experiencia de uso
+## 9. Interface and user experience
 
-- Salida en consola, en español, con tabla de diferencias y lista numerada de
-  cambios. Cada sugerencia incluye control, dirección, puntos aproximados y
-  motivo.
-- Cierra siempre con el recordatorio de aplicar uno o dos cambios y volver a
-  comparar.
-- Errores: una línea `Error: …` en stderr y código de salida 2.
+- Console output, in Spanish, with a table of differences and a numbered list of changes. Each
+  suggestion includes control, direction, approximate points and reason.
+- It always closes with a reminder to apply one or two changes and compare again.
+- Errors: one `Error: …` line on stderr and exit code 2.
 
-## 10. Decisiones
+## 10. Decisions
 
-| # | decisión | alternativa descartada | por qué | quién / cuándo |
+| # | decision | discarded alternative | why | who / when |
 |---|---|---|---|---|
-| 1 | Comparar archivos, no audio en vivo | captura en tiempo real | mucho más simple y suficiente para el ciclo grabar-ajustar (ADR-0001) | autor, 2026-10-30 |
-| 2 | Heurística de reglas explicable | modelo entrenado / LLM directo | no hay datos para entrenar; las reglas se pueden testear y calibrar (ADR-0002) | autor, 2026-10-30 |
-| 3 | Controles genéricos (Bass, Middle…) en vez de parámetros del G1X Four | mapear directo al pedal | desacopla el análisis del equipo; el mapeo llega con F0002 | autor, 2026-10-30 |
-| 4 | Gain siempre primero | ordenar solo por tamaño de la diferencia | la distorsión cambia todo el espectro; ecualizar antes es trabajo perdido | autor, 2026-10-30 |
-| 5 | `soundfile` con respaldo a `scipy` para WAV | solo librosa | menos dependencias; librosa se podrá sumar si hace falta | autor, 2026-10-30 |
+| 1 | Compare files, not live audio | real-time capture | much simpler and enough for the record-adjust cycle (ADR-0001) | author, 2026-10-30 |
+| 2 | Explainable rule heuristics | trained model / LLM directly | there is no data to train on; rules can be tested and calibrated (ADR-0002) | author, 2026-10-30 |
+| 3 | Generic controls (Bass, Middle…) instead of G1X Four parameters | map straight to the pedal | decouples the analysis from the gear; the mapping arrives with F0002 | author, 2026-10-30 |
+| 4 | Gain always first | order only by size of the difference | distortion changes the whole spectrum; equalizing before it is wasted work | author, 2026-10-30 |
+| 5 | `soundfile` with `scipy` as a fallback for WAV | librosa only | fewer dependencies; librosa can be added if needed | author, 2026-10-30 |
 
-## 11. IA / ML y heurísticas de audio
+## 11. AI / ML and audio heuristics
 
-- **Componente:** reglas en `recommend/rules.py` (eliminado el 2026-12-23; lo
-  reemplaza `recommend/engine.py`, F0009).
-- **Versión:** constantes al inicio del archivo (`BAND_THRESHOLD_DB = 2.0`,
-  `DB_PER_KNOB_STEP = 1.5`, `CREST_THRESHOLD_DB = 2.0`, `FLATNESS_UP = 1.3`).
-  Cualquier cambio se registra en el historial de este documento.
-- **Evaluación:** pendiente. Plan: 5 canciones, para cada una grabar el
-  fragmento, aplicar las sugerencias durante 3 iteraciones y registrar
-  `band_db` en cada una (tabla abajo).
-- **Costo:** solo CPU local, sin llamadas externas.
-- **Reproducibilidad:** los tests sintéticos fijan el comportamiento; la
-  evaluación real se registra aquí con fecha, guitarra y patch.
+- **Component:** rules in `recommend/rules.py` (removed on 2026-12-23; replaced by
+  `recommend/engine.py`, F0009).
+- **Version:** constants at the top of the file (`BAND_THRESHOLD_DB = 2.0`,
+  `DB_PER_KNOB_STEP = 1.5`, `CREST_THRESHOLD_DB = 2.0`, `FLATNESS_UP = 1.3`). Any change is
+  recorded in this document's history.
+- **Evaluation:** pending. Plan: 5 songs; for each one record the passage, apply the
+  suggestions over 3 iterations and record `band_db` in each (table below).
+- **Cost:** local CPU only, no external calls.
+- **Reproducibility:** the synthetic tests pin the behavior; the real evaluation is recorded
+  here with date, guitar and patch.
 
-| canción | guitarra / pastilla | iteración | |dB| medio | ¿suena más parecido? |
+| song | guitar / pickup | iteration | mean \|dB\| | does it sound closer? |
 |---|---|---|---|---|
 | — | — | — | — | — |
 
-## 12. Seguridad, derechos y equipo
+## 12. Security, rights and gear
 
-- Las pistas de referencia son audio con derechos: viven en `samples/`
-  (ignorado por git) y no se suben a ningún servicio.
-- No hay red, secretos ni escritura al pedal en esta feature.
-- Tests 100 % con señales sintéticas (`tests/conftest.py`).
+- Reference tracks are copyrighted audio: they live in `samples/` (ignored by git) and are not
+  uploaded to any service.
+- There is no network, secrets or writing to the pedal in this feature.
+- Tests use 100% synthetic signals (`tests/conftest.py`).
 
-## 13. Riesgos, dependencias y preguntas abiertas
+## 13. Risks, dependencies and open questions
 
-| riesgo | impacto | mitigación |
+| risk | impact | mitigation |
 |---|---|---|
-| La planitud espectral no detecta saturación con notas sueltas (solo armónicos exactos) | medio | usar fragmentos con acordes; documentado en los tests; evaluar otra métrica en F0001 v0.2 |
-| Restos de otros instrumentos en la pista separada sesgan las bandas | alto | promediar varias referencias; elegir fragmentos con guitarra protagonista |
-| La conversión dB → puntos de perilla depende de cada amp modelado | medio | tratarla como orientativa hasta tener el catálogo (F0002) |
-| Grabar por micrófono del celular agrega la coloración del parlante y la sala | medio | recomendar grabar por línea en el README |
-| Diferencias de mezcla/masterización del disco | medio | limitar expectativas: acercarse, no clonar |
+| Spectral flatness does not detect saturation with single notes (exact harmonics only) | medium | use passages with chords; documented in the tests; evaluate another metric in F0001 v0.2 |
+| Remains of other instruments in the separated track bias the bands | high | average several references; choose passages where the guitar leads |
+| The dB → knob points conversion depends on each modeled amp | medium | treat it as a guide until the catalog exists (F0002) |
+| Recording with a phone microphone adds the color of the speaker and the room | medium | recommend recording direct in the README |
+| Differences in the record's mix/mastering | medium | limit expectations: get closer, not clone |
 
-**Dependencias:** ninguna para el MVP. Para evaluar: grabaciones reales del
-usuario.
+**Dependencies:** none for the MVP. To evaluate: real recordings from the user.
 
-**Preguntas abiertas:**
+**Open questions:**
 
-1. ¿Qué métrica de saturación funciona mejor con audio real (planitud, energía
-   de armónicos impares, cresta)? — autor
-2. ¿Conviene ponderar las bandas según el rango de la guitarra en el
-   fragmento? — autor
+1. Which saturation metric works best with real audio (flatness, odd-harmonic energy, crest)?
+   — author
+2. Should bands be weighted by the guitar's range in the passage? — author
 
-## 14. Plan de implementación
+## 14. Implementation plan
 
-| # | tarea | requisito(s) | estimación | real |
+| # | task | requirement(s) | estimate | actual |
 |---|---|---|---|---|
-| 1 | Estructura del repo, docs y plantillas | — | 0,5 d | 0,5 d |
-| 2 | Carga de audio (`audio/io.py`) | R-01, R-02 | 0,5 d | hecho |
-| 3 | Perfil tonal (`analysis/features.py`) + tests | R-02, R-03 | 0,5 d | hecho |
-| 4 | Comparación y promedio + tests | R-04, R-05 | 0,5 d | hecho |
-| 5 | Reglas de sugerencias + tests | R-06, R-07 | 0,5 d | hecho |
-| 6 | Informe y CLI | R-08 | 0,5 d | hecho |
-| 7 | Primera evaluación con 5 canciones reales | R-10, métricas | 1 d | |
-| 8 | Calibrar umbrales y actualizar sección 11 | R-06 | 0,5 d | |
+| 1 | Repo structure, docs and templates | — | 0.5 d | 0.5 d |
+| 2 | Audio loading (`audio/io.py`) | R-01, R-02 | 0.5 d | done |
+| 3 | Tone profile (`analysis/features.py`) + tests | R-02, R-03 | 0.5 d | done |
+| 4 | Comparison and averaging + tests | R-04, R-05 | 0.5 d | done |
+| 5 | Suggestion rules + tests | R-06, R-07 | 0.5 d | done |
+| 6 | Report and CLI | R-08 | 0.5 d | done |
+| 7 | First evaluation with 5 real songs | R-10, metrics | 1 d | |
+| 8 | Calibrate thresholds and update section 11 | R-06 | 0.5 d | |
 
 ## 15. Tests
 
-| escenario | test | tipo | archivo |
+| scenario | test | type | file |
 |---|---|---|---|
-| R-02 silencio | `test_silence_is_rejected` | unitario | `tests/analysis/test_features.py` |
-| R-02 estéreo | `test_stereo_is_rejected` | unitario | `tests/analysis/test_features.py` |
-| R-03 volumen | `test_levels_do_not_depend_on_volume` | unitario | `tests/analysis/test_features.py` |
-| R-04 brillo | `test_brighter_reference_gives_positive_treble_diff` | unitario | `tests/analysis/test_compare.py` |
-| R-05 promedio | `test_average_*` | unitario | `tests/analysis/test_compare.py` |
-| R-06 medios | `test_eq_suggestion_with_points_and_reason` | unitario | `tests/recommend/test_engine.py` |
-| R-06 Gain primero | `test_clipping_and_sustain_means_more_gain_first` | unitario | `tests/recommend/test_engine.py` |
-| R-07 umbral | `test_nothing_to_change`; `test_noise_alone_*` | unitario | `tests/recommend/test_engine.py`; `tests/recommend/test_eq_model.py` |
-| Flujo completo | `test_all_cases_pass` | evaluación | `tests/evaluation/test_evaluation.py` |
-| R-02 archivo inexistente | CLI manual | manual | — |
-| Métricas reales | tabla de la sección 11 | evaluación | este documento |
+| R-02 silence | `test_silence_is_rejected` | unit | `tests/analysis/test_features.py` |
+| R-02 stereo | `test_stereo_is_rejected` | unit | `tests/analysis/test_features.py` |
+| R-03 volume | `test_levels_do_not_depend_on_volume` | unit | `tests/analysis/test_features.py` |
+| R-04 brightness | `test_brighter_reference_gives_positive_treble_diff` | unit | `tests/analysis/test_compare.py` |
+| R-05 average | `test_average_*` | unit | `tests/analysis/test_compare.py` |
+| R-06 mids | `test_eq_suggestion_with_points_and_reason` | unit | `tests/recommend/test_engine.py` |
+| R-06 Gain first | `test_clipping_and_sustain_means_more_gain_first` | unit | `tests/recommend/test_engine.py` |
+| R-07 threshold | `test_nothing_to_change`; `test_noise_alone_*` | unit | `tests/recommend/test_engine.py`; `tests/recommend/test_eq_model.py` |
+| Full flow | `test_all_cases_pass` | evaluation | `tests/evaluation/test_evaluation.py` |
+| R-02 missing file | manual CLI | manual | — |
+| Real metrics | table in section 11 | evaluation | this document |
 
-## 16. Resultado
+## 16. Outcome
 
-Pendiente.
+Pending.
 
-## 17. Historial
+## 17. History
 
-| fecha | versión | autor | cambio |
+| date | version | author | change |
 |---|---|---|---|
-| 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | creado; esqueleto funcional con 15 tests |
-| 2026-10-30 | 0.2 | p.bastian.2021@gmail.com | informe JSON v0.2 (`summary`); motivos con coma decimal y nombres de banda legibles (F0007) |
-| 2026-10-31 | 0.3 | p.bastian.2021@gmail.com | la heurística de reglas se reemplaza por F0009; esta versión obtiene 3/17 en la evaluación nueva |
-| 2026-12-23 | 0.4 | p.bastian.2021@gmail.com | se eliminan `recommend/rules.py` y `tests/recommend/test_rules.py`, sin uso desde F0009; R-06 y R-07 quedan cubiertos por los tests de F0009 |
+| 2026-10-30 | 0.1 | p.bastian.2021@gmail.com | created; working skeleton with 15 tests |
+| 2026-10-30 | 0.2 | p.bastian.2021@gmail.com | JSON report v0.2 (`summary`); reasons with decimal comma and readable band names (F0007) |
+| 2026-10-31 | 0.3 | p.bastian.2021@gmail.com | the rule heuristics are replaced by F0009; this version gets 3/17 in the new evaluation |
+| 2026-12-23 | 0.4 | p.bastian.2021@gmail.com | `recommend/rules.py` and `tests/recommend/test_rules.py` are removed, unused since F0009; R-06 and R-07 are covered by the F0009 tests |

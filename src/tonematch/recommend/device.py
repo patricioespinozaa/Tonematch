@@ -1,11 +1,11 @@
-"""De sugerencias genéricas a parámetros reales del pedal (F0002).
+"""From generic suggestions to real pedal parameters (F0002).
 
-Puro: recibe el catálogo ya cargado y el patch ya leído. No cambia qué se
-sugiere (eso es de `engine.py`), solo dónde se hace.
+Pure: it receives the catalog already loaded and the patch already read. It does not change
+what is suggested (that belongs to `engine.py`), only where it is done.
 
-Los puntos genéricos (0-100) son un porcentaje del recorrido del parámetro.
-Donde Zoom no publica la equivalencia (segundos de Decay, Hz de Rate) no se
-inventa un valor: se da un paso de prueba o se deja al oído.
+Generic points (0-100) are a percentage of the parameter's travel. Where Zoom does not
+publish the equivalence (seconds of Decay, Hz of Rate) no value is made up: a trial step is
+given or it is left to the ear.
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from tonematch.catalog.patch import PatchBlock
 from tonematch.recommend.engine import Suggestion
 from tonematch.recommend.eq_model import CONTROLS
 
-TRIAL_STEP = 0.2  # parte del recorrido, cuando no hay equivalencia publicada
-LONG_REVERB_S = 1.5  # desde aquí se propone una reverb de sala grande
-# Banda del EQ gráfico que mejor reemplaza a cada perilla (centro de su zona, F0009).
+TRIAL_STEP = 0.2  # part of the travel, when there is no published equivalence
+LONG_REVERB_S = 1.5  # from here on, a large-room reverb is proposed
+# Graphic EQ band that best replaces each knob (center of its zone, F0009).
 EQ_BAND_HZ = {"bass": 100.0, "middle": 800.0, "treble": 3200.0, "presence": 6400.0}
-PEDAL_NAME = {  # nombre más común del parámetro en los amplis del pedal
+PEDAL_NAME = {  # most common name of the parameter in the pedal's amps
     "gain": "Gain",
     "bass": "Bass",
     "middle": "MID",
@@ -30,17 +30,17 @@ PEDAL_NAME = {  # nombre más común del parámetro en los amplis del pedal
     "presence": "PRSNC",
 }
 
-IN_PATCH = "in_patch"  # el patch tiene el parámetro
-TO_ADD = "to_add"  # hay que agregar un bloque
-NOT_IN_PATCH = "not_in_patch"  # el patch no lo tiene: ampli real u otra vía
-NO_PATCH = "no_patch"  # no se indicó el patch
+IN_PATCH = "in_patch"  # the patch has the parameter
+TO_ADD = "to_add"  # a block must be added
+NOT_IN_PATCH = "not_in_patch"  # the patch does not have it: real amp or another way
+NO_PATCH = "no_patch"  # no patch was given
 
 
 @dataclass(frozen=True)
 class Change:
     param: str
     label: str
-    to: float | None  # None: no se conoce el valor de partida
+    to: float | None  # None: the starting value is unknown
     delta: float | None
     range: tuple[float, float]
     unit: str | None = None
@@ -71,7 +71,7 @@ class DeviceTarget:
     text: str
     block: str | None = None
     changes: list[Change] = field(default_factory=list)
-    # Puntos genéricos realmente movidos, para aprender la calibración. None: no equivale.
+    # Generic points really moved, to learn the calibration. None: not equivalent.
     learn_points: float | None = None
 
     def to_dict(self) -> dict:
@@ -90,7 +90,7 @@ def _num(x: float, signed: bool = False) -> str:
 
 
 def _move(param: Param, current: object, delta: float) -> Change:
-    """Mueve un parámetro sin salir de su rango. `current` desconocido o no numérico: solo delta."""
+    """Move a parameter within its range. `current` unknown or non-numeric: delta only."""
     delta = round(delta) or (1 if delta > 0 else -1)
     lo, hi = param.range
     common = {"param": param.id, "label": param.display, "range": param.range, "unit": param.unit}
@@ -101,7 +101,7 @@ def _move(param: Param, current: object, delta: float) -> Change:
 
 
 class _Mapper:
-    """Aplica las sugerencias en orden sobre una copia del patch."""
+    """Apply the suggestions in order on a copy of the patch."""
 
     def __init__(self, catalog: Catalog, patch: list[PatchBlock] | None, scales: dict[str, float]):
         self.catalog = catalog
@@ -110,7 +110,7 @@ class _Mapper:
         self.added: set[int] = set()
         self.scales = scales
 
-    # ---------- utilidades ----------
+    # ---------- helpers ----------
     def _with(self, control: str) -> list[tuple[Effect, dict]]:
         return [b for b in self.blocks if control in b[0].controls]
 
@@ -119,7 +119,7 @@ class _Mapper:
             values[change.param] = change.to
 
     def _add(self, need: str, options: str) -> tuple[Effect, dict, str]:
-        """Bloque propuesto para agregar y cómo decirlo."""
+        """Block proposed for adding, and how to say it."""
         effect = self.catalog.effects[self.catalog.suggested[need]]
         full = self.known and len(self.blocks) >= self.catalog.max_effects
         values: dict = {}
@@ -138,7 +138,7 @@ class _Mapper:
             return IN_PATCH
         return TO_ADD if self.known else NO_PATCH
 
-    # ---------- perillas ----------
+    # ---------- knobs ----------
     def knob(self, s: Suggestion) -> DeviceTarget:
         control = s.control_id
         points = s.knob_delta if s.action == "subir" else -s.knob_delta
@@ -153,7 +153,7 @@ class _Mapper:
             )
         blocks = self._with(control)
         if blocks:
-            # Ampli antes que drive; entre drives, el último, que es el que define la distorsión.
+            # Amp before drive; among drives, the last one, which defines the distortion.
             effect, values = next((b for b in blocks if b[0].category == "amp"), blocks[-1])
             mapped = effect.controls[control]
             param = effect.param(mapped.param)
@@ -182,7 +182,7 @@ class _Mapper:
             learn_points=points,
         )
 
-    # ---------- ecualizador ----------
+    # ---------- equalizer ----------
     @staticmethod
     def _nearest(effect: Effect, hz: float) -> Param:
         band = min(effect.eq_bands_hz, key=lambda b: abs(log2(effect.eq_bands_hz[b] / hz)))
@@ -194,7 +194,7 @@ class _Mapper:
         return int(min(hi, max(lo, round(db))))
 
     def _band(self, hz: float, db: float) -> DeviceTarget | None:
-        """Ajusta la banda más cercana de un EQ gráfico que ya esté en el patch."""
+        """Adjust the nearest band of a graphic EQ that is already in the patch."""
         eqs = [b for b in self.blocks if b[0].eq_bands_hz]
         if not eqs:
             return None
@@ -219,9 +219,9 @@ class _Mapper:
         effect, values, lead = self._add("graphic_eq", "el EQ gráfico")
         return self._set_band(effect, values, s.value_num, s.value_db, lead)
 
-    # ---------- efectos ----------
+    # ---------- effects ----------
     def _trial(self, control_keys: tuple[str, ...], up: bool) -> DeviceTarget | None:
-        """Paso de prueba en el primer parámetro que todavía tenga recorrido."""
+        """Trial step on the first parameter that still has travel left."""
         blocks = [b for b in self.blocks if any(k in b[0].controls for k in control_keys)]
         if not blocks:
             return None
@@ -346,7 +346,7 @@ def map_to_device(
     patch: list[PatchBlock] | None,
     scales: dict[str, float],
 ) -> list[DeviceTarget]:
-    """Un destino por sugerencia, en el mismo orden. `patch=None`: no se conoce el patch."""
+    """One target per suggestion, in the same order. `patch=None`: the patch is unknown."""
     mapper = _Mapper(catalog, patch, scales)
     out = []
     for s in suggestions:

@@ -1,4 +1,4 @@
-"""Traducción de sugerencias a parámetros reales (F0002), sin audio."""
+"""Translation of suggestions to real parameters (F0002), without audio."""
 
 import pytest
 
@@ -97,7 +97,7 @@ def test_delay_time_in_ms_and_block_that_fits():
 def test_reverb_is_a_trial_step_not_seconds():
     (t,) = run("Room: Decay=10", sug("reverb", num=1.9))
     assert t.changes[0].to == 16 and "paso de prueba" in t.text
-    # Decay al tope: se prueba con Mix.
+    # Decay at its limit: Mix is tried.
     (t,) = run("Room: Decay=30, Mix=40", sug("reverb", num=1.9))
     assert t.changes[0].param == "Mix" and t.changes[0].to == 60
     (t,) = run("ZNR", sug("reverb", num=1.9))

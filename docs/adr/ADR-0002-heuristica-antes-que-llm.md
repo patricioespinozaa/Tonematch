@@ -1,39 +1,36 @@
-# ADR-0002 — Medir con DSP y decidir con reglas; el LLM llega después
+# ADR-0002 — Measure with DSP and decide with rules; the LLM comes later
 
-| campo | valor |
+| field | value |
 |---|---|
-| **Estado** | `aceptado` |
-| **Fecha** | 2026-10-30 |
-| **Autor** | p.bastian.2021@gmail.com |
-| **Origen** | F0001 |
+| **Status** | `accepted` |
+| **Date** | 2026-10-30 |
+| **Author** | p.bastian.2021@gmail.com |
+| **Origin** | F0001 |
 
-## Contexto
+## Context
 
-Las sugerencias se podrían generar con reglas fijas, con un modelo entrenado o
-pidiéndoselas a un LLM (Claude) a partir del audio o de sus medidas.
+Suggestions could be generated with fixed rules, with a trained model, or by asking an LLM
+(Claude) for them based on the audio or its measurements.
 
-## Decisión
+## Decision
 
-1. Las **medidas** (bandas, brillo, saturación, dinámica) siempre se calculan
-   con DSP determinista en `analysis/`. Nunca se pide a un LLM que "escuche".
-2. Las **sugerencias** de la v0.1 salen de reglas explicables en
-   `recommend/rules.py`.
-3. Un LLM podrá usarse más adelante (F0004) para traducir el informe JSON a
-   parámetros concretos del catálogo y explicarlos, recibiendo solo números,
-   nunca el audio.
+1. The **measurements** (bands, brightness, saturation, dynamics) are always computed with
+   deterministic DSP in `analysis/`. An LLM is never asked to "listen".
+2. The **suggestions** in v0.1 come from explainable rules in `recommend/rules.py`.
+3. An LLM may be used later (F0004) to translate the JSON report into concrete catalog
+   parameters and explain them, receiving only numbers, never the audio.
 
-## Alternativas consideradas
+## Alternatives considered
 
-| alternativa | a favor | en contra |
+| alternative | for | against |
 |---|---|---|
-| Reglas (elegida) | testeables, sin costo, sin red, explicables | rígidas; hay que calibrarlas |
-| Modelo entrenado | podría captar relaciones complejas | no hay datos de entrenamiento |
-| LLM directo | flexible, conoce los equipos | no medible, puede inventar, costo por llamada |
+| Rules (chosen) | testable, free, no network, explainable | rigid; they need calibration |
+| Trained model | could capture complex relationships | there is no training data |
+| LLM directly | flexible, knows the gear | not measurable, can make things up, cost per call |
 
-## Consecuencias
+## Consequences
 
-- **Positivas:** resultados reproducibles; el informe JSON es la interfaz
-  estable hacia un futuro LLM.
-- **Negativas:** la calidad depende de calibrar umbrales con audio real.
-- **Qué actualizar:** `CLAUDE.md` (regla: no meter lógica de LLM en
-  `analysis/`).
+- **Positive:** reproducible results; the JSON report is the stable interface to a future
+  LLM.
+- **Negative:** quality depends on calibrating thresholds with real audio.
+- **What to update:** `CLAUDE.md` (rule: do not put LLM logic in `analysis/`).

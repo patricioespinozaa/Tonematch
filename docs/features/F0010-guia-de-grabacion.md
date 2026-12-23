@@ -1,126 +1,122 @@
-# Guía de grabación para F0010
+# Recording guide for F0010
 
-Vas a grabar 18 tomas de unos 35 segundos. Cada una cambia **una sola cosa**
-del patch, así se puede comprobar si tonematch la descubre. Si tienes poco
-tiempo, graba solo el bloque 1: ya sirve.
+You are going to record 18 takes of about 35 seconds. Each one changes **a single thing** in
+the patch, so we can check whether tonematch finds it. If you are short of time, record only
+block 1: it is already useful.
 
-## 1. Conexión
+The file names and the CSV columns are in Spanish. Keep them as they are.
 
-- Cable de la salida OUTPUT del pedal a la entrada de una interfaz de audio.
-  El USB del G1X Four sirve para el editor y MIDI; el manual no lo describe
-  como salida de audio.
-- El amplificador real no participa. No grabes con micrófono.
-- Graba en WAV, 44,1 o 48 kHz. Sin normalizar, sin reducción de ruido y sin
-  efectos del programa de grabación.
+## 1. Connection
 
-## 2. Patch base
+- Cable from the pedal's OUTPUT to the input of an audio interface. The G1X Four's USB works
+  for the editor and MIDI; the manual does not describe it as an audio output.
+- The real amplifier is not involved. Do not record with a microphone.
+- Record in WAV, 44.1 or 48 kHz. No normalizing, no noise reduction and no effects from the
+  recording software.
 
-Un patch nuevo con **un solo bloque: MS 800**.
+## 2. Base patch
+
+A new patch with **a single block: MS 800**.
 
 | Gain | Bass | Middle | Treble | Presence |
 |---|---|---|---|---|
 | 40 | 50 | 50 | 50 | 50 |
 
-- Sin ZNR, sin compresor, sin delay y sin reverb.
-- Si usas otro simulador de ampli o una perilla no va de 0 a 100, anótalo.
-- Misma guitarra, misma pastilla (puente), volumen y tono al 10, misma púa.
-- No muevas el pedal de expresión durante la sesión.
+- No ZNR, no compressor, no delay and no reverb.
+- If you use another amp simulator, or a knob does not go from 0 to 100, note it.
+- Same guitar, same pickup (bridge), volume and tone at 10, same pick.
+- Do not move the expression pedal during the session.
 
-## 3. Nivel
+## 3. Level
 
-1. Pon Gain en 90 y toca fuerte.
-2. Ajusta la entrada de la interfaz para que los picos queden entre −12 y
-   −6 dBFS.
-3. Vuelve a Gain 40 y **no toques más** ese ajuste.
+1. Set Gain to 90 and play hard.
+2. Adjust the interface input so the peaks stay between −12 and −6 dBFS.
+3. Go back to Gain 40 and **do not touch** that setting again.
 
-Si una toma llega a 0 dBFS, no sirve: el recorte se confunde con más Gain. Baja
-el Volume del MS 800, repítela y anótalo. El volumen general no afecta la
-comparación; el recorte sí.
+If a take reaches 0 dBFS, it is useless: clipping gets confused with more Gain. Lower the
+MS 800's Volume, repeat the take and note it. Overall volume does not affect the comparison;
+clipping does.
 
-## 4. Qué tocar
+## 4. What to play
 
-Metrónomo a **100 BPM en auriculares**, desde el celular. No uses los ritmos
-del pedal, porque salen por la misma salida y quedarían grabados.
+Metronome at **100 BPM in headphones**, from your phone. Do not use the pedal's rhythms: they
+come out of the same output and would be recorded.
 
-| patrón | qué tocas | para qué |
+| pattern | what you play | what for |
 |---|---|---|
-| `riff` | corcheas seguidas en las cuerdas 6ª, 5ª y 4ª, sin palm mute | perillas y Gain |
-| `corto` | una nota por negra, apagada enseguida con la mano, dejando silencio | compresor, reverb, delay |
-| `largo` | un power chord cada 4 tiempos, dejándolo sonar | trémolo, chorus |
+| `riff` | continuous eighth notes on the 6th, 5th and 4th strings, no palm mute | knobs and Gain |
+| `corto` (short) | one note per beat, muted right away with your hand, leaving silence | compressor, reverb, delay |
+| `largo` (long) | one power chord every 4 beats, letting it ring | tremolo, chorus |
 
-- Inventa un riff simple y toca **siempre el mismo**, en la misma posición.
-- Toca al menos 30 segundos seguidos. Un cambio de Bass no siempre se detecta
-  con 12.
-- Toca cada toma de nuevo. No copies ni edites una toma anterior.
+- Make up a simple riff and **always play the same one**, in the same position.
+- Play for at least 30 seconds straight. A Bass change is not always detected with 12.
+- Play each take again. Do not copy or edit a previous take.
 
-## 5. Las tomas
+## 5. The takes
 
-Antes de cada toma, vuelve al patch base y haz solo el cambio indicado.
+Before each take, go back to the base patch and make only the change listed.
 
-**Bloque 1: perillas (7 tomas, lo más importante)**
+**Block 1: knobs (7 takes, the most important)**
 
-| archivo | cambio |
+| file | change |
 |---|---|
-| `riff_base_1.wav` | ninguno |
+| `riff_base_1.wav` | none |
 | `riff_middle_90.wav` | Middle 50 → 90 |
 | `riff_bass_10.wav` | Bass 50 → 10 |
 | `riff_treble_90.wav` | Treble 50 → 90 |
 | `riff_presence_10.wav` | Presence 50 → 10 |
 | `riff_gain_90.wav` | Gain 40 → 90 |
-| `riff_base_2.wav` | ninguno, al final |
+| `riff_base_2.wav` | none, at the end |
 
-**Bloque 2: notas cortas (5 tomas)**
+**Block 2: short notes (5 takes)**
 
-| archivo | cambio |
+| file | change |
 |---|---|
-| `corto_base_1.wav` | ninguno |
-| `corto_comp_on.wav` | agrega Comp, con Sense alto |
-| `corto_reverb_on.wav` | agrega Room, con Decay y Mix altos |
-| `corto_delay_375.wav` | agrega TapeEcho: Time 375 ms, F.B. y Mix cerca de la mitad |
-| `corto_base_2.wav` | ninguno, al final |
+| `corto_base_1.wav` | none |
+| `corto_comp_on.wav` | add Comp, with high Sense |
+| `corto_reverb_on.wav` | add Room, with high Decay and Mix |
+| `corto_delay_375.wav` | add TapeEcho: Time 375 ms, F.B. and Mix near the middle |
+| `corto_base_2.wav` | none, at the end |
 
-**Bloque 3: notas largas (4 tomas)**
+**Block 3: long notes (4 takes)**
 
-| archivo | cambio |
+| file | change |
 |---|---|
-| `largo_base_1.wav` | ninguno |
-| `largo_tremolo_on.wav` | agrega Tremolo, con Depth alto |
-| `largo_chorus_on.wav` | agrega Chorus, con Depth y Mix altos (opcional si no cabe en la memoria) |
-| `largo_base_2.wav` | ninguno, al final |
+| `largo_base_1.wav` | none |
+| `largo_tremolo_on.wav` | add Tremolo, with high Depth |
+| `largo_chorus_on.wav` | add Chorus, with high Depth and Mix (optional if it does not fit in memory) |
+| `largo_base_2.wav` | none, at the end |
 
-**Bloque 4: límites conocidos (2 tomas)**
+**Block 4: known limits (2 takes)**
 
-Se espera que tonematch falle aquí. Sirven para saber si también pasa con
-audio real, y no cuentan como error.
+tonematch is expected to fail here. These takes tell us whether it also happens with real
+audio, and they do not count as errors.
 
-| archivo | cambio |
+| file | change |
 |---|---|
-| `riff_delay_375.wav` | el mismo TapeEcho, con el riff ligado |
-| `corto_delay-reverb_on.wav` | TapeEcho y Room a la vez, con notas cortas |
+| `riff_delay_375.wav` | the same TapeEcho, with the legato riff |
+| `corto_delay-reverb_on.wav` | TapeEcho and Room together, with short notes |
 
-El tercer límite, Bass con 12 segundos, no necesita otra toma: se recortan las
-del bloque 1.
+The third limit, Bass with 12 seconds, needs no extra take: the ones in block 1 are trimmed.
 
-## 6. Cómo anotar
+## 6. How to take notes
 
-Copia [`F0010-tomas.csv`](F0010-tomas.csv). Ya trae una fila por toma. Solo:
+Copy [`F0010-tomas.csv`](F0010-tomas.csv). It already has one row per take. Just:
 
-- corrige `valor_base` y `valor_toma` si usaste otros números;
-- en `notas`, escribe los parámetros del efecto (por ejemplo
-  `Room Decay 80 Mix 50`) y cualquier cosa rara: un error al tocar, un corte,
-  un ajuste de Volume;
-- borra las filas que no grabaste.
+- correct `valor_base` (base value) and `valor_toma` (take value) if you used other numbers;
+- in `notas` (notes), write the effect's parameters (for example `Room Decay 80 Mix 50`) and
+  anything odd: a playing mistake, a dropout, a Volume adjustment;
+- delete the rows you did not record.
 
-Agrega en un mensaje la guitarra, la pastilla, la interfaz y el firmware del
-pedal.
+Add in a message the guitar, the pickup, the interface and the pedal's firmware.
 
-## 7. Entrega
+## 7. Delivery
 
-Comparte los WAV y el CSV en el hilo del proyecto. No los subas al
-repositorio. Si quieres mirar un resultado antes:
+Share the WAV files and the CSV in the project thread. Do not upload them to the repository.
+If you want to see a result first:
 
 ```bash
 tonematch compare --mine riff_base_1.wav --reference riff_middle_90.wav --no-calibration
 ```
 
-Debería sugerir subir Middle.
+It should suggest raising Middle ("Subir Middle").

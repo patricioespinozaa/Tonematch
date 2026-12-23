@@ -1,9 +1,9 @@
-"""Dinámica a nivel de nota: ataque, sustain y caída tardía (reverb).
+"""Note-level dynamics: attack, sustain and late decay (reverb).
 
-Separa causas que antes se mezclaban en el factor de cresta:
-- La compresión suaviza el ataque y reduce el rango de nivel.
-- La distorsión y la compresión alargan el sustain (caída de 0 a −10 dB).
-- La reverb alarga la caída tardía (de −15 a −35 dB), que da un RT60 estimado.
+Separates causes that used to be mixed in the crest factor:
+- Compression softens the attack and narrows the level range.
+- Distortion and compression lengthen the sustain (decay from 0 to −10 dB).
+- Reverb lengthens the late decay (from −15 to −35 dB), which gives an estimated RT60.
 """
 
 from __future__ import annotations
@@ -19,26 +19,26 @@ ENV_HOP_S = 0.0025
 ONSET_RISE_DB = 6.0
 ONSET_LAG_S = 0.02
 MIN_GAP_S = 0.08
-FLOOR_DB = 40.0  # por debajo del máximo, se ignora
-MIN_DRY_GAPS = 3  # silencios secos necesarios para afirmar que la toma no tiene reverb
+FLOOR_DB = 40.0  # below the maximum, ignored
+MIN_DRY_GAPS = 3  # dry gaps needed to state that the take has no reverb
 
 
 @dataclass(frozen=True)
 class Dynamics:
-    level_range_db: float | None  # p95 − p10 del nivel a corto plazo
-    attack_ms: float | None  # mediana de subida hasta −3 dB del pico
-    sustain_decay_db_s: float | None  # caída de 0 a −10 dB (menor = más sustain)
-    late_decay_db_s: float | None  # caída de la cola entre notas (menor = más reverb)
+    level_range_db: float | None  # p95 − p10 of the short-term level
+    attack_ms: float | None  # median rise time to −3 dB from the peak
+    sustain_decay_db_s: float | None  # decay from 0 to −10 dB (lower = more sustain)
+    late_decay_db_s: float | None  # decay of the tail between notes (lower = more reverb)
     notes: int
     late_notes: int
-    dry_gaps: int = 0  # silencios entre notas sin cola audible
+    dry_gaps: int = 0  # gaps between notes without an audible tail
 
     @property
     def reverb_s(self) -> float | None:
-        """RT60 estimado de la cola; 0 si predominan los silencios secos; None si no se puede medir.
+        """Estimated RT60 of the tail; 0 if dry gaps dominate; None if it cannot be measured.
 
-        Una reverb deja cola en casi todas las notas. Si hay al menos tantos silencios
-        secos como colas, esas colas son notas mal apagadas o ruido, no reverb.
+        A reverb leaves a tail on almost every note. If there are at least as many dry gaps as
+        tails, those tails are badly muted notes or noise, not reverb.
         """
         if self.dry_gaps >= max(MIN_DRY_GAPS, self.late_notes):
             return 0.0
@@ -86,7 +86,7 @@ def _slope(t: np.ndarray, v: np.ndarray) -> float:
 
 
 def analyze_dynamics(y: np.ndarray, sample_rate: int) -> tuple[Dynamics, np.ndarray]:
-    """Dinámica y tiempos de ataque de las notas (s)."""
+    """Dynamics and onset times of the notes (s)."""
     env, dt = envelope_db(y, sample_rate)
     top = env.max()
     active = env > top - FLOOR_DB
@@ -118,7 +118,7 @@ def analyze_dynamics(y: np.ndarray, sample_rate: int) -> tuple[Dynamics, np.ndar
         upper_end = below10[0] if len(below10) else len(rel)
         if upper_end * dt >= 0.08:
             sustains.append(-_slope(t[:upper_end], rel[:upper_end]))
-        # Cola: tramo final del segmento por debajo de −10 dB del pico.
+        # Tail: final stretch of the segment below −10 dB from the peak.
         tail = np.flatnonzero((rel <= -10) & (env[peak:end] > top - FLOOR_DB))
         if len(tail) >= 2 and (tail[-1] - tail[0]) * dt >= 0.1:
             run = tail[tail >= tail[0]]
@@ -128,7 +128,7 @@ def analyze_dynamics(y: np.ndarray, sample_rate: int) -> tuple[Dynamics, np.ndar
                 if slope > 0:
                     lates.append(slope)
         elif len(rel) * dt >= 0.15 and np.any(env[peak:end] <= top - FLOOR_DB):
-            # Llega al piso: si cae de −10 dB al piso en menos de 60 ms, es un silencio seco.
+            # It reaches the floor: falling from −10 dB to it in under 60 ms is a dry gap.
             hit10 = np.flatnonzero(rel <= -10)
             floor = np.flatnonzero(env[peak:end] <= top - FLOOR_DB)
             if len(hit10) and len(floor) and (floor[0] - hit10[0]) * dt <= 0.06:

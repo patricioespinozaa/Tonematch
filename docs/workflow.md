@@ -89,7 +89,7 @@ Follow `tasks.md` in order and tick each box when its check passes.
 **Structure**
 
 - Put code in the package that owns the responsibility. The table in
-  [`architecture.md`](architecture.md#módulos) says what each one must not do.
+  [`architecture.md`](architecture.md#modules) says what each one must not do.
 - `tests/test_architecture.py` enforces which packages can import each other. A
   new package must be added there and to `architecture.md`.
 - `cli.py` and `web/server.py` parse input, call `service.py` and present the
@@ -99,7 +99,7 @@ Follow `tasks.md` in order and tick each box when its check passes.
 
 **Documentation**
 
-- Write new documents, docstrings and code comments in English. Text the user
+- Write documents, docstrings and code comments in English. Text the user
   sees in the CLI, the report and the web stays in Spanish.
 - Give each new module a docstring that states its responsibility, and each
   public function one that covers what its signature does not say: units, sign

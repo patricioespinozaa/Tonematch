@@ -37,20 +37,18 @@ def test_noise_alone_selects_no_knob():
         fit = fit_eq(_curve({}, noise=0.8, seed=seed), SIGMA, WEIGHT, SCALES)
         assert (
             sum(abs(v) > 0 for v in fit.points.values()) <= 1
-        )  # ≈ 2σ: a lo sumo un falso positivo raro
+        )  # ≈ 2σ: at most a rare false positive
 
 
 def test_single_outlier_band_does_not_drive_the_fit():
     d = _curve({})
-    d[4] = 6.0  # una banda aislada (p. ej. una nota más fuerte en una toma)
+    d[4] = 6.0  # an isolated band (e.g. a louder note in one take)
     fit = fit_eq(d, SIGMA, WEIGHT, SCALES)
     assert all(abs(v) < 10 for v in fit.points.values())
-    assert max(np.abs(fit.residual_db)) > 4  # queda en el residuo, para el EQ gráfico
+    assert max(np.abs(fit.residual_db)) > 4  # it stays in the residual, for the graphic EQ
 
 
 def test_scale_changes_points_not_shape():
     big = {c: 3.0 for c in CONTROLS}
     fit = fit_eq(_curve({"middle": 30}), SIGMA, WEIGHT, big)
-    assert fit.points["middle"] == pytest.approx(
-        15, abs=3
-    )  # misma curva, perilla el doble de efectiva
+    assert fit.points["middle"] == pytest.approx(15, abs=3)  # same curve, knob twice as effective

@@ -1,12 +1,12 @@
-"""Ventaneo común a todos los análisis."""
+"""Windowing shared by all the analyses."""
 
 from __future__ import annotations
 
 import numpy as np
 
-N_FFT = 4096  # ≈ 93 ms a 44,1 kHz: resolución de 10,8 Hz
+N_FFT = 4096  # ≈ 93 ms at 44.1 kHz: resolution of 10.8 Hz
 HOP = 1024  # ≈ 23 ms
-SILENCE_DB = -45.0  # tramas más de 45 dB por debajo de la más fuerte se ignoran
+SILENCE_DB = -45.0  # frames more than 45 dB below the loudest one are ignored
 
 
 def frame_signal(y: np.ndarray, size: int, hop: int) -> np.ndarray:
@@ -25,7 +25,7 @@ def active_mask(rms: np.ndarray, rel_db: float = SILENCE_DB) -> np.ndarray:
 
 
 def power_spectra(frames: np.ndarray, sample_rate: int) -> tuple[np.ndarray, np.ndarray]:
-    """Espectro de potencia por trama (ventana de Hann) y sus frecuencias."""
+    """Power spectrum per frame (Hann window) and its frequencies."""
     window = np.hanning(frames.shape[1])
     spec = np.abs(np.fft.rfft(frames * window, axis=1)) ** 2
     return spec, np.fft.rfftfreq(frames.shape[1], 1.0 / sample_rate)
