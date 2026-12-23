@@ -173,6 +173,23 @@ There are six finished sheets in [`examples/songs/`](examples/songs). To see one
 tonematch song show r-u-mine --dir examples/songs
 ```
 
+### Compare from a sheet
+
+With a sheet, tonematch already knows your patch and gives exact values:
+
+```bash
+tonematch compare --mine my_take.wav --reference original.wav --song my-song --json report.json
+tonematch song apply my-song --report report.json --changes 1 3 --amp Bass=6
+```
+
+The second command saves to the sheet the changes 1 and 3 of the report, and the new
+position of a knob of your amp. The previous sheet stays in `my-song.json.bak`. If the
+song has several patches, choose one with `--song-patch`.
+
+In the web interface, choose the song in **Punto de partida** (starting point). In the
+report, tick **Aplicado** on what you changed and press **Guardar en la ficha** (save to
+the sheet).
+
 Use `--dir` or `TONEMATCH_SONGS_DIR` to keep your sheets in another folder. A sheet
 does not accept lyrics, tablature or audio.
 

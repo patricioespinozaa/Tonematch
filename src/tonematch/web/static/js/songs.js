@@ -83,7 +83,9 @@ export function renderSongSave() {
   $("#btn-song-save").disabled = count === 0;
   $("#song-save-hint").textContent = count
     ? `Se ${count === 1 ? "guardará 1 cambio" : `guardarán ${count} cambios`} en la ficha. La versión anterior queda en un archivo .bak.`
-    : "Marca \"Aplicado\" en los cambios que hiciste en el pedal para guardarlos en la ficha.";
+    : saved.size
+      ? "Los cambios que marcaste ya se revisaron. Marca otro para guardarlo también."
+      : "Marca \"Aplicado\" en los cambios que hiciste en el pedal para guardarlos en la ficha.";
 }
 
 function list(title, items) {
