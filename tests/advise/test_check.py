@@ -318,7 +318,8 @@ def test_removals_and_additions_stand_or_fall_together(plan):
     assert names(plan(blocks, moves, remove, good, swap)) == ["Hall", "TapeEcho"]
     advice = plan(blocks, moves, remove, bad, swap)
     assert names(advice) == ["NYC Muff", "TapeEcho"]
-    assert len(advice.discarded) == 2
+    assert "pueden ir juntos" in advice.discarded[0].reason
+    assert "'900' no es válido" in advice.discarded[1].reason
 
 
 def test_block_cannot_leave_and_come_back(plan):
@@ -370,6 +371,31 @@ def test_move_can_change_values(plan):
     assert move("85").chain[1].values == {"SUSTN": 85}
     assert "al revés" in reason(move("50"))
     assert names(move("50")) == ["NYC Muff", "ZNR"]
+
+
+def test_rejected_replacement_can_be_tried_again(plan):
+    steps = [replace("NYC Muff", "TS Drive", {"Gain": v}) for v in ("10", "90")]
+    advice = plan([("NYC Muff", {"SUSTN": 70})], {"gain": "subir"}, *steps)
+    assert advice.chain[0].values == {"Gain": 90}
+
+
+def test_removed_block_cannot_be_a_replacement(plan):
+    steps = [step("remove", "TS Drive"), replace("NYC Muff", "TS Drive")]
+    advice = plan([("NYC Muff", {}), ("TS Drive", {})], {"gain": "bajar"}, *steps)
+    assert names(advice) == ["NYC Muff", "TS Drive"]
+
+
+def test_move_to_the_same_place_keeps_its_values(plan):
+    raw = step("move", "NYC Muff", {"Sustain": "85"}, after="ZNR")
+    advice = plan([("ZNR", {}), ("NYC Muff", {"SUSTN": 70})], {"gain": "subir"}, raw)
+    assert advice.steps[0].action == "set"
+    assert advice.chain[1].values == {"SUSTN": 85}
+
+
+def test_mid_cuts_are_compared_with_each_other(plan):
+    raw = step("replace", "DZ DRV", {"MdCut": "60"}, new_block="HG THRTTL", based_on=["middle"])
+    advice = plan([("DZ DRV", {"MID": 30, "MidCut": 0})], {"middle": "subir"}, raw)
+    assert "al revés" in reason(advice)
 
 
 def test_new_amp_needs_an_input(plan):

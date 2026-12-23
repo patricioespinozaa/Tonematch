@@ -75,7 +75,7 @@ The issue of each open feature is linked in its record.
 | [ADR-0002](adr/ADR-0002-heuristica-antes-que-llm.md) | Measure with DSP and decide with rules; the LLM later | accepted (refined by ADR-0003) |
 | [ADR-0003](adr/ADR-0003-ajuste-por-modelos-y-evaluacion.md) | Model fitting with uncertainty, validated with a known-answer evaluation | accepted |
 | [ADR-0004](adr/ADR-0004-feature-workflow.md) | One workflow for every feature, checked in CI | accepted |
-| [ADR-0006](adr/ADR-0006-llm-asks-only-on-demand.md) | The LLM only advises, on demand, and is checked | proposed |
+| [ADR-0006](adr/ADR-0006-llm-asks-only-on-demand.md) | The LLM only advises, on demand, and is checked | accepted |
 
 ## Research
 

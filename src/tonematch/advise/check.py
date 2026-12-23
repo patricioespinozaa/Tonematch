@@ -130,7 +130,7 @@ class _Role(NamedTuple):
 
 def _roles(effect: Effect, param: Param) -> list[_Role]:
     found = [
-        _Role(control_id, key, control.invert)
+        _Role(control_id, f"{key}_cut" if control.invert else key, control.invert)
         for control_id, keys in _MOVES.items()
         for key in keys
         if (control := effect.controls.get(key)) and control.param == param.id
@@ -274,7 +274,6 @@ class _Plan:
         ]
         if gains and all(v == _OFF for v in gains):
             raise _Rejected(f"deja {effect.name} sin ninguna entrada encendida")
-        self.settled.add(effect.name)
         return block, settings
 
     def _place(self, after: str | None) -> tuple[int, str | None]:
@@ -294,6 +293,7 @@ class _Plan:
         at, after = self._place(after)
         block, settings = self._bring(effect, pairs)
         self.chain.insert(at, block)
+        self.settled.add(effect.name)
         return Step("add", effect.name, settings, why, after)
 
     def _move(
@@ -301,10 +301,13 @@ class _Plan:
     ) -> Step:
         block = self.chain[at]
         to, after = self._place(after)
-        if to in (at, at + 1):
-            raise _Rejected("no cambia nada")
         settings = self._settings(block.effect, block.values, pairs)
+        stays = to in (at, at + 1)
+        if stays and not settings:
+            raise _Rejected("no cambia nada")
         self._commit(block.effect, block.values, settings)
+        if stays:
+            return Step("set", block.effect.name, settings, why)
         del self.chain[at]
         self.chain.insert(to - (to > at), block)
         return Step("move", block.effect.name, settings, why, after)
@@ -318,7 +321,7 @@ class _Plan:
             name = f"{old.effect.name} a {new.name}"
             self._check_direction(name, key[0], before[key], after[key])
         self.chain[at] = block
-        self.settled.add(old.effect.name)
+        self.settled |= {old.effect.name, new.name}
         measured = {
             s.param
             for s in settings
@@ -449,16 +452,34 @@ def _apply_all(plan: _Plan, raw_steps: list) -> tuple[list[Step], list[tuple[dic
     return steps, discarded
 
 
+def _half_done(steps: list[Step], discarded: list[tuple[dict, Discarded]]) -> bool:
+    """Tell whether only one half of a swap written as two steps was accepted."""
+    actions = {s.action for s in steps}
+    failed = {raw["action"] for raw, _ in discarded}
+    removed = {s.block.casefold() for s in steps if s.action == "remove"}
+    returning = {
+        _clean(raw["new_block"] or "").casefold()
+        for raw, _ in discarded
+        if raw["action"] == "replace"
+    }
+    return (
+        ("remove" in actions and "add" in failed)
+        or ("add" in actions and "remove" in failed)
+        or bool(removed & returning)
+    )
+
+
 def check_reply(data: Any, request: AdviceRequest, catalog: Catalog) -> Advice:
     """Return the usable part of the plan. Raises `AdviceError` if it does not have its shape."""
     try:
         plan = _Plan(request, catalog)
         steps, discarded = _apply_all(plan, data["steps"])
-        actions = {s.action for s in steps}
-        failed = {raw["action"] for raw, _ in discarded}
-        if ("remove" in actions and "add" in failed) or ("add" in actions and "remove" in failed):
+        if _half_done(steps, discarded):
+            reasons = {id(raw): d for raw, d in discarded}
             plan = _Plan(request, catalog, separate=False)
             steps, discarded = _apply_all(plan, data["steps"])
+            # What was already wrong keeps its own reason.
+            discarded = [(raw, reasons.get(id(raw), d)) for raw, d in discarded]
         summary = _clean(data["summary"])
         cautions = tuple(_clean(c) for c in data["cautions"])
     except (KeyError, TypeError, AttributeError) as exc:
