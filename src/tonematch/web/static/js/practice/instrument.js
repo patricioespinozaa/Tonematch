@@ -24,7 +24,7 @@ export function createInstrument({ board, canvas, message }) {
     board.hidden = in3d;
     canvas.hidden = !in3d;
     if (!section) return;
-    if (in3d) scene.look(view === "neck" ? section : null);
+    if (in3d) scene.frame(view === "neck" ? section : null);
     show();
   }
 
@@ -46,6 +46,7 @@ export function createInstrument({ board, canvas, message }) {
       view = name;
       message.textContent = "";
       update(); // the previous drawing stays until the 3D one is ready
+      scene?.resetTurn();
       if (name === "2d" || scene) return;
       try {
         guitar ??= import("./guitar/scene.js").then((module) =>
@@ -57,6 +58,7 @@ export function createInstrument({ board, canvas, message }) {
         if (view !== "2d") message.textContent = NO_3D;
       }
       update();
+      scene?.resetTurn();
     },
     /* `range` is what drawFretboard() takes, plus `highest`, the highest fret of the section. */
     setSection(range) {

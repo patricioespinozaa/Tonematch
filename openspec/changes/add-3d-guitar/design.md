@@ -81,5 +81,7 @@ hidden from screen readers, which read "Sigue: …".
 
 - [Dragging up or down on a phone scrolls the page instead of turning the guitar] → on purpose: the
   card stays on screen and would trap the scroll. Dragging sideways turns it.
+- [In "Guitarra 3D" the frets are a few pixels wide] → marks are at least 3 px in radius, so they show
+  where the hand goes; to tell strings apart there is "Mástil 3D".
 - [Neighbouring marks of a chord touch] → the strings are 7 mm apart, as on the guitar; the numbers
   are in the tab and in "Sigue".

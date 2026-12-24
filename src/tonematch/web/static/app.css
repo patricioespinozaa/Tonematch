@@ -407,6 +407,10 @@ main.wrap { padding-block: 40px 64px; }
   .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
   #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note) { scroll-margin-bottom: 254px; }
 }
+/* Without 3D, its message makes the card taller. */
+@media (min-height: 660px) {
+  #practice-ready:has(.neck.is-following .neck__message:not([hidden])) :is(.measure, .measure__btn, .note) { scroll-margin-bottom: 300px; }
+}
 /* Playing scrolls to the tab, so the position and the pause button stay in view on any screen. */
 @media (min-width: 561px) {
   #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; border: 1px solid var(--line-2); }
