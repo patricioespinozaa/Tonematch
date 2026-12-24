@@ -61,7 +61,7 @@ export const FOREARM = { from: [638.6, -142.7], to: [769.8, -16.9], slope: 0.2 }
 /* Back of the body. Photo. */
 export const BACK_PLATE = { from: [542, -36], to: [689, 48] };
 export const CAVITY_COVER = [[550, 91], [581, 60], [623, 60], [684, 128], [677, 139], [661, 140], [584, 117]];
-export const NECK_SCREWS = [[400, -16], [413, 14], [447, -16], [447, 18]];
+export const NECK_SCREWS = [[400, -16], [426, 14], [447, -16], [447, 18]];
 
 export const BOARD_PAST_NUT = 9; // photo: wood between the nut and the headstock
 
@@ -84,7 +84,7 @@ export const HEAD = {
 };
 
 export const COLORS = {
-  body: 0x525f63, // photo: gray metallic matte with a green tint
+  body: 0x495559, // photo: gray metallic matte with a green tint
   board: 0x6b3a22, // photo: jatoba
   dots: 0xe9e4d6,
   chrome: 0xd5d8dc,

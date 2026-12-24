@@ -7,14 +7,21 @@ import { BODY_DEPTH, BOARD_TOP, FRETS, STRINGS } from "./spec.js";
 
 const FIELD_OF_VIEW = 28;
 const MAX_PIXEL_RATIO = 2;
-const MARKER_RADIUS = 5;
+const MARKER_RADIUS = 5; // mm; the strings are at least 7 mm apart
+const HELD_SCALE = 0.6; // a note that keeps ringing is smaller than one to play
 const MARGIN = 1.03;
 const DRAG_SPEED = 0.006;
 const DARK = new THREE.Color(0);
-const VIEWS = {
-  neck: { min: [-26, -32, BOARD_TOP], max: [fretX(FRETS) + 10, 32, BOARD_TOP], turn: 0, lean: -0.42 },
-  guitar: { min: [-215, -138, -BODY_DEPTH], max: [792, 157, 20], turn: 0.2, lean: -0.38 },
-};
+const NARROW = 3; // width / height; below it, the neck shows only the frets that are used
+const MIN_FRETS = 5;
+/* Rolled half a turn, as guitars are usually shown: head to the right and tuners up. The neck view
+   is not, so that its strings follow the order of the tab. */
+const GUITAR = { min: [-185, -138, -BODY_DEPTH], max: [792, 157, 20], turn: -0.2, lean: 0.38, up: -1 };
+
+/* The neck from the nut, where open strings are marked, to a fret. */
+const neckTo = (fret) => ({
+  min: [-26, -32, BOARD_TOP], max: [fretX(Math.min(fret, FRETS)) + 10, 32, BOARD_TOP], turn: 0, lean: -0.42, up: 1,
+});
 
 /* A dim studio with bright panels: without it, chrome would have nothing to reflect. */
 function studio(renderer) {
@@ -38,11 +45,21 @@ function studio(renderer) {
   return texture;
 }
 
+function crossGeometry(radius) {
+  const shape = new THREE.Shape();
+  const thin = 1.2;
+  [[thin, radius], [thin, thin], [radius, thin], [radius, -thin], [thin, -thin], [thin, -radius],
+    [-thin, -radius], [-thin, -thin], [-radius, -thin], [-radius, thin], [-thin, thin], [-thin, radius],
+  ].forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+  return new THREE.ShapeGeometry(shape).rotateZ(Math.PI / 4);
+}
+
 /* Places the camera so that the box of a view just fits, whatever the shape of the canvas. */
-function frame(camera, { min, max }, { turn, lean }) {
+function frame(camera, { min, max, up: upwards }, { turn, lean }) {
   const center = min.map((v, i) => (v + max[i]) / 2);
   const target = new THREE.Vector3(...center);
   const back = new THREE.Vector3(Math.sin(turn) * Math.cos(lean), Math.sin(lean), Math.cos(turn) * Math.cos(lean));
+  camera.up.set(0, upwards, 0);
   camera.position.copy(back).add(target);
   camera.lookAt(target);
   camera.updateMatrix();
@@ -57,7 +74,7 @@ function frame(camera, { min, max }, { turn, lean }) {
   camera.position.copy(back).multiplyScalar(distance * MARGIN).add(target);
 }
 
-/* Starts the view in `canvas`. `colors` has {now, next, dead} as CSS colors.
+/* Starts the view in `canvas`. `colors` has {now, next} as CSS colors.
    Throws if the browser has no WebGL. */
 export function createGuitarScene(canvas, colors) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -66,7 +83,6 @@ export function createGuitarScene(canvas, colors) {
   const scene = new THREE.Scene();
   scene.environment = studio(renderer);
   const key = new THREE.DirectionalLight(0xffffff, 1.1);
-  key.position.set(-200, 500, 700);
   scene.add(key);
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 10, 8000);
   const { group, strings } = buildGuitar();
@@ -74,31 +90,34 @@ export function createGuitarScene(canvas, colors) {
 
   const palette = Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, new THREE.Color(v)]));
   const markers = { now: createMarkers("now"), next: createMarkers("next") };
-  let view = VIEWS.neck;
-  let angles = { turn: view.turn, lean: view.lean };
+  let frets = null; // {last, highest} to show the neck, null for the whole guitar
+  let angles = { turn: GUITAR.turn, lean: GUITAR.lean };
   let pending = null;
 
+  /* One mark per string: a dot or a ring, and a cross for a dead string. */
   function createMarkers(name) {
-    const shape = name === "now"
+    const mark = name === "now"
       ? new THREE.SphereGeometry(MARKER_RADIUS, 24, 16).scale(1, 1, 0.55)
-      : new THREE.TorusGeometry(MARKER_RADIUS - 0.4, 0.9, 10, 32);
+      : new THREE.TorusGeometry(MARKER_RADIUS + 0.8, 0.9, 10, 32);
+    const cross = crossGeometry(MARKER_RADIUS);
     return Array.from({ length: STRINGS }, () => {
-      const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: palette[name], toneMapped: false }));
+      const mesh = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: palette[name], toneMapped: false }));
       mesh.visible = false;
       scene.add(mesh);
-      return mesh;
+      return { mesh, mark, cross };
     });
   }
 
-  function place(name, frets) {
-    markers[name].forEach((marker, i) => {
+  function place(name, frets, scale) {
+    markers[name].forEach(({ mesh, mark, cross }, i) => {
       const note = frets[i];
       const point = note && pressPoint(note.string, note.fret);
-      marker.visible = !!point;
+      mesh.visible = !!point;
       if (!point) return;
       const [x, y, z] = point;
-      marker.position.set(x, y, z + 1.5);
-      marker.material.color = kindOf(note.fret) === "dead" ? palette.dead : palette[name];
+      mesh.position.set(x, y, z + 1.5);
+      mesh.geometry = kindOf(note.fret) === "dead" ? cross : mark;
+      mesh.scale.setScalar(scale);
     });
   }
 
@@ -109,6 +128,10 @@ export function createGuitarScene(canvas, colors) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    const to = frets && (camera.aspect < NARROW ? Math.max(MIN_FRETS, frets.highest) : frets.last);
+    const view = frets ? neckTo(to) : GUITAR;
+    scene.environmentRotation.z = view.up > 0 ? 0 : Math.PI; // the light always comes from above
+    key.position.set(-200 * view.up, 500 * view.up, 700);
     frame(camera, view, angles);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
@@ -118,32 +141,37 @@ export function createGuitarScene(canvas, colors) {
 
   const resize = new ResizeObserver(redraw);
   resize.observe(canvas);
+  canvas.addEventListener("webglcontextrestored", () => {
+    scene.environment = studio(renderer);
+    redraw();
+  });
   canvas.addEventListener("pointerdown", (e) => canvas.setPointerCapture(e.pointerId));
   canvas.addEventListener("pointermove", (e) => {
     if (!canvas.hasPointerCapture(e.pointerId)) return;
-    angles.turn -= e.movementX * DRAG_SPEED;
-    angles.lean = Math.max(-1.4, Math.min(1.4, angles.lean + e.movementY * DRAG_SPEED));
+    const { up } = frets ? neckTo(frets.last) : GUITAR;
+    angles.turn -= up * e.movementX * DRAG_SPEED;
+    angles.lean = Math.max(-1.4, Math.min(1.4, angles.lean + up * e.movementY * DRAG_SPEED));
     redraw();
   });
 
   return {
-    /* Lights up the note that sounds and rings the one that comes next: {held, next}, each a note
-       of song.js or null. */
-    show({ held, next }) {
-      place("now", held?.frets ?? []);
-      place("next", next?.frets ?? []);
+    /* `hand` is what handAt() of neck.js returns. */
+    show({ held, struck, next }) {
+      place("now", held?.frets ?? [], struck ? 1 : HELD_SCALE);
+      place("next", next?.frets ?? [], 1);
       strings.forEach((mesh, i) => {
-        const sounds = held?.frets.some((n) => n.string === i + 1 && !["dead", "beyond"].includes(kindOf(n.fret)));
+        const sounds = held?.frets.some((n) => n.string === i + 1 && ["open", "fret"].includes(kindOf(n.fret)));
         mesh.material.emissive = sounds ? palette.now : DARK;
       });
       redraw();
     },
-    /* "neck" or "guitar"; undoes any turn made by hand. */
-    look(name) {
-      view = VIEWS[name];
-      angles = { turn: view.turn, lean: view.lean };
+    /* Frames the neck of a section, given as {last, highest}, or the whole guitar without one.
+       Undoes any turn by hand. */
+    look(section) {
+      frets = section;
+      const { turn, lean } = frets ? neckTo(frets.last) : GUITAR;
+      angles = { turn, lean };
       redraw();
     },
-    draw,
   };
 }

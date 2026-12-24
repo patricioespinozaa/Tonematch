@@ -4,15 +4,23 @@ import { nextSlot, notesAt, sectionOf, trackAt } from "./song.js";
 
 const MIN_FRETS = 12; // a shorter neck would be hard to recognize
 
+/* Frets that the section of a measure uses, without open strings, nor "x", which gives no fret. */
+function usedFrets(song, measure, preferred) {
+  const { first, last } = sectionOf(song, measure);
+  const track = trackAt(song, measure, preferred);
+  return song.measures.slice(first, last + 1)
+    .flatMap((m) => m.notes.get(track))
+    .flatMap((n) => n.frets.map((f) => Number(f.fret)))
+    .filter((fret) => fret > 0);
+}
+
+/* Highest fret of the section, 0 if it only has open strings. */
+export const highestFret = (song, measure, preferred) => Math.max(0, ...usedFrets(song, measure, preferred));
+
 /* First and last fret to draw for the section of a measure, so that the neck stays still while
    the section plays. It starts at the nut unless the section is played further up. */
 export function fretWindow(song, measure, preferred) {
-  const { first, last } = sectionOf(song, measure);
-  const track = trackAt(song, measure, preferred);
-  const used = song.measures.slice(first, last + 1)
-    .flatMap((m) => m.notes.get(track))
-    .flatMap((n) => n.frets.map((f) => Number(f.fret)))
-    .filter((fret) => fret > 0); // without open strings, nor "x", which gives no fret
+  const used = usedFrets(song, measure, preferred);
   const top = Math.max(MIN_FRETS, ...used);
   if (top === MIN_FRETS) return { first: 1, last: MIN_FRETS };
   return { first: Math.max(1, Math.min(Math.min(...used) - 1, top - MIN_FRETS + 1)), last: top };

@@ -380,6 +380,7 @@ main.wrap { padding-block: 40px 64px; }
 /* Practice: Fretboard from the design system (F0014) */
 .neck { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
 .neck__board { display: block; }
+.neck__guitar { display: block; width: 100%; height: 173px; touch-action: pan-y; cursor: grab; }
 .neck__wood { fill: var(--panel-2); }
 .neck__inlay { fill: var(--line-2); }
 .neck__fret { stroke: var(--line-2); stroke-width: 2; }

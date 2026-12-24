@@ -56,6 +56,12 @@ STATIC_FILES = {
     "/js/range.js": "js/range.js",
     "/js/practice/file.js": "js/practice/file.js",
     "/js/practice/fretboard.js": "js/practice/fretboard.js",
+    "/js/practice/guitar/geometry.js": "js/practice/guitar/geometry.js",
+    "/js/practice/guitar/mesh.js": "js/practice/guitar/mesh.js",
+    "/js/practice/guitar/model.js": "js/practice/guitar/model.js",
+    "/js/practice/guitar/scene.js": "js/practice/guitar/scene.js",
+    "/js/practice/guitar/spec.js": "js/practice/guitar/spec.js",
+    "/js/practice/instrument.js": "js/practice/instrument.js",
     "/js/practice/neck.js": "js/practice/neck.js",
     "/js/practice/player.js": "js/practice/player.js",
     "/js/practice/preferences.js": "js/practice/preferences.js",
@@ -68,6 +74,8 @@ STATIC_FILES = {
     "/js/state.js": "js/state.js",
     "/js/target.js": "js/target.js",
     "/js/upload.js": "js/upload.js",
+    "/vendor/three/three.core.js": "vendor/three/three.core.js",
+    "/vendor/three/three.module.js": "vendor/three/three.module.js",
 }
 
 

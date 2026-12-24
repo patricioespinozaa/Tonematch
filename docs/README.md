@@ -45,7 +45,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | implemented | catalog · CLI · songs |
 | [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | implemented | web · CLI · tabs |
 | [F0013](features/F0013-comparar-desde-ficha.md) | Compare from a song sheet and save to it what was applied | implemented | songs · CLI · web |
-| [F0014](features/F0014-mastil-del-practicador.md) | Show a guitar that follows the tab, first in 2D and later as a 3D model | in progress: 2D implemented, 3D pending | web |
+| [F0014](features/F0014-mastil-del-practicador.md) | Show a guitar that follows the tab, first in 2D and later as a 3D model | implemented | web |
 
 The issue of each open feature is linked in its record.
 
@@ -77,6 +77,7 @@ The issue of each open feature is linked in its record.
 | [ADR-0004](adr/ADR-0004-feature-workflow.md) | One workflow for every feature, checked in CI | accepted |
 | [ADR-0005](adr/ADR-0005-guitar-separation-model.md) | Separate the guitar with Demucs, as an optional extra with a local cache | accepted |
 | [ADR-0006](adr/ADR-0006-llm-asks-only-on-demand.md) | The LLM only advises, on demand, and is checked | accepted |
+| [ADR-0007](adr/ADR-0007-three-js-served-locally.md) | Draw 3D with Three.js, served by ToneMatch | accepted |
 
 ## Research
 

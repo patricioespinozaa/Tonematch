@@ -13,7 +13,7 @@ STATIC = Path(server.__file__).parent / "static"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node 22 or later")
-@pytest.mark.parametrize("name", ["practice.test.mjs", "neck.test.mjs"])
+@pytest.mark.parametrize("name", ["practice.test.mjs", "neck.test.mjs", "guitar.test.mjs"])
 def test_practice_logic(name):
     result = subprocess.run(
         ["node", "--test", str(Path(__file__).with_name(name))],
@@ -26,8 +26,8 @@ def test_practice_logic(name):
 
 
 def test_practice_asset_is_served():
-    for path in (STATIC / "js" / "practice").iterdir():
-        name = f"js/practice/{path.name}"
+    for path in (STATIC / "js" / "practice").rglob("*.js"):
+        name = path.relative_to(STATIC).as_posix()
         assert server.STATIC_FILES[f"/{name}"] == name
     assert server.STATIC_FILES["/examples/riff-de-ejemplo.json"] == "examples/riff-de-ejemplo.json"
 
