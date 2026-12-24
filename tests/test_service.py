@@ -13,7 +13,7 @@ from tonematch.catalog.patch import PatchBlock
 from tonematch.evaluation.fx import Amp
 from tonematch.evaluation.synth import SR, performance
 from tonematch.recommend.calibration import Calibration
-from tonematch.report import REPORT_VERSION, to_dict, to_markdown
+from tonematch.report import REPORT_VERSION, to_dict, to_json, to_markdown
 from tonematch.separation import demucs
 from tonematch.separation.stem import SeparationError, Stem
 from tonematch.service import (
@@ -25,6 +25,7 @@ from tonematch.service import (
     compare_arrays,
     compare_live,
     export_guitar,
+    prepare_advice,
     run_comparison,
 )
 
@@ -290,6 +291,26 @@ def test_bass_lost_in_the_separation_is_not_suggested(tmp_path, monkeypatch, bas
     notes = [n for n in result.recommendation.notes if "No se puede saber" in n]
     assert any(s.control_id == "bass" for s in result.suggestions) is not masked
     assert len(notes) == masked
+
+
+def test_advice_never_carries_a_file_name(tmp_path, fake_demucs, mine, song):
+    """On a real report, so a new field or note that names a file fails here (B0005)."""
+    own, isolated, mix = (tmp_path / f"{n}.wav" for n in ("ana-toma", "ana-cover", "ana-demo"))
+    own.write_bytes(mine.read_bytes())
+    isolated.write_bytes(mine.read_bytes())
+    mix.write_bytes(song.read_bytes())
+    # Two songs: with the median, the change that they share is still suggested.
+    songs = [mix, song]
+    result = run_comparison(
+        own, [isolated], mix_paths=songs, patch="NYC Muff", cache_dir=tmp_path / "cache"
+    )
+    sources = {"mine": str(own), "reference": [str(p) for p in (isolated, *songs)]}
+    report = tmp_path / "informe.json"
+    report.write_text(to_json(result, sources), encoding="utf-8")
+    assert "La guitarra de ana-demo.wav" in report.read_text(encoding="utf-8")
+    request = prepare_advice(report)
+    for name in ("ana-", "tema.mp3", str(tmp_path)):
+        assert name not in request.system + request.data
 
 
 def test_song_and_reference_are_combined(tmp_path, fake_demucs, mine, song):

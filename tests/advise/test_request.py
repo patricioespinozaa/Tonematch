@@ -29,6 +29,25 @@ def test_only_picked_fields_are_sent(report, song, catalog):
     assert data["song"]["section"]["amp"]["controls"] == {"Gain": 3, "Bass": 5}
 
 
+def test_files_named_in_the_notes_are_hidden(report, catalog):
+    names = ["demo.mp3", "mi demo.mp3", "Año (toma 2), final.wav"]
+    report["sources"] = {"mine": r"C:\Ana\yo.wav", "reference": [f"/home/ana/{n}" for n in names]}
+    report["notes"] = [f"La guitarra de {', '.join(names)} se separó de la mezcla."]
+    report["warnings"] = ["Revisa yo.wav y /home/ana/demo.mp3. Sube Bass."]
+    sent = json.loads(build_request(report, catalog).data)["report"]
+    hidden = "(archivo), (archivo), (archivo)"
+    assert sent["notes"] == [f"La guitarra de {hidden} se separó de la mezcla."]
+    assert sent["warnings"] == ["Revisa (archivo) y (archivo). Sube Bass."]
+
+
+def test_a_short_file_name_does_not_break_the_words(report, catalog):
+    report["sources"]["mine"] = "a"
+    report["notes"] = ["Baja a la mitad."]
+    assert json.loads(build_request(report, catalog).data)["report"]["notes"] == [
+        "Baja (archivo) la mitad."
+    ]
+
+
 def test_prompt_carries_the_whole_catalog_and_is_stable(report, song, catalog):
     first, second = build_request(report, catalog), build_request(report, catalog, song)
     assert first.system == second.system
