@@ -13,6 +13,7 @@ import { SLOTS_PER_BEAT } from "./schema.js";
 
 const TEMPO_STEP = 5;
 const MAX_ERRORS_SHOWN = 5;
+const BAR_PX = 150; // top of the screen that the position bar takes at most
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 
@@ -127,6 +128,7 @@ function renderPlay() {
     button.querySelector("[data-icon=pause]").toggleAttribute("hidden", !player.playing);
   }
   // Reading every sixteenth note aloud would cover the metronome.
+  $("#practice-now").classList.toggle("is-playing", player.playing);
   $("#practice-now").setAttribute("aria-live", player.playing ? "off" : "polite");
 }
 
@@ -188,13 +190,25 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (newMeasure && player.playing) showMeasure();
+  // With the neck at rest the user is on the controls: scrolling would take them away.
+  if (newMeasure && player.playing && (following() || !preferences.neck)) showMeasure();
 }
 
 /* Keeps the neck in view from now on, with the current measure above it. */
 function follow() {
   $("#practice-neck").classList.add("is-following");
   if (preferences.neck) showMeasure();
+}
+
+const following = () => $("#practice-neck").classList.contains("is-following");
+
+/* Scrolling up to the controls rests the neck; going back to the tab while it plays brings it. */
+function watchControls() {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) unfollow();
+    else if (player.playing) $("#practice-neck").classList.add("is-following");
+  }, { rootMargin: `-${BAR_PX}px 0px 0px` });
+  observer.observe($("#practice-loop"));
 }
 
 /* Puts the neck back under the tab, where it covers nothing. */
@@ -316,6 +330,7 @@ export function initPractice() {
     if (player.playing) follow();
     else unfollow();
   });
+  watchControls();
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
 }
