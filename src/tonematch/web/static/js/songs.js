@@ -59,7 +59,8 @@ export async function chooseSong(name, patch) {
   const before = last;
   const key = keyOf(name, patch);
   remember(key);
-  if (await refreshSongs() && $("#in-song").value !== "") return true;
+  const read = await refreshSongs();
+  if (read === null || (read && $("#in-song").value !== "")) return true; // a newer request will select it
   if (last === key) {
     remember(before);
     select();
@@ -73,16 +74,17 @@ function select() {
   renderPicker();
 }
 
-/* Read the sheets again, because they can change in "Ficha" or in another program. Returns whether it could. */
+/* Read the sheets again, because they can change in "Ficha" or in another program.
+   Returns whether it could, or null if a newer request replaced this one. */
 export async function refreshSongs() {
   const turn = ++request;
   let data;
   try {
     const res = await fetch("/api/songs");
-    if (!res.ok) return false;
+    if (!res.ok) return turn === request ? false : null;
     data = await res.json();
-  } catch { return false; /* without sheets the patch is still written by hand */ }
-  if (turn !== request) return false;
+  } catch { return turn === request ? false : null; /* without sheets the patch is still written by hand */ }
+  if (turn !== request) return null;
   options = data.songs.flatMap((s) => s.patches.map((p) => ({
     name: s.name, version: s.version, title: s.title, artist: s.artist, many: s.patches.length > 1,
     patch: p.id, patchName: p.name, slot: p.slot, amp: p.amp, chain: p.chain,

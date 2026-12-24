@@ -430,7 +430,7 @@ def create_song(slug: str, folder: str | Path | None = None) -> Path:
 def add_song(title: str, artist: str, folder: str | Path | None = None) -> Path:
     """Create the sheet of a song, named after its title. Raises `SongFileError`.
 
-    If another artist already has a song with that title, the name includes the artist, or a
+    If another song already has that name, the new one includes the artist, or a
     number if the artist has no Latin letters.
     """
     title, artist = title.strip(), artist.strip()
@@ -441,7 +441,7 @@ def add_song(title: str, artist: str, folder: str | Path | None = None) -> Path:
             f"El título '{title}' necesita alguna letra de la A a la Z o un número."
         )
     slug = next(
-        name for name in _song_names(title, artist) if not _is_of_another(name, artist, folder)
+        name for name in _song_names(title, artist) if not _is_another(name, title, artist, folder)
     )
     return create_sheet(slug, folder, {"title": title, "artist": artist})
 
@@ -454,12 +454,13 @@ def _song_names(title: str, artist: str) -> Iterator[str]:
     yield from (f"{slug}-{n}" for n in itertools.count(2))
 
 
-def _is_of_another(slug: str, artist: str, folder: str | Path | None) -> bool:
-    """Tell whether the name is taken by a song of another artist."""
+def _is_another(slug: str, title: str, artist: str, folder: str | Path | None) -> bool:
+    """Tell whether the name is taken by a song with another title or artist."""
     if not sheet_path(slug, folder).exists():
         return False
     song = load_song(slug, folder).song
-    return song is not None and song.artist.casefold() != artist.casefold()
+    wanted = (title.casefold(), artist.casefold())
+    return song is not None and (song.title.casefold(), song.artist.casefold()) != wanted
 
 
 @dataclass(frozen=True)

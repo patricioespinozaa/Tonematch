@@ -60,7 +60,7 @@ function draw() {
 
 async function save() {
   const draft = current;
-  Object.assign(draft, { saving: true, problem: "", issues: [] });
+  Object.assign(draft, { saving: true, problem: "", unread: "", issues: [] });
   draw();
   let sheet = null;
   try {

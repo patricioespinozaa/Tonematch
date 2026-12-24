@@ -201,6 +201,14 @@ def test_same_title_by_artists_that_do_not_change_the_name(base_url, folder):
     assert long == ["a" * 60, "a" * 60 + "-dos"]
 
 
+def test_another_song_of_the_same_artist_does_not_block_the_name(base_url, folder):
+    names = [
+        call(f"{base_url}/api/songs/new", {"title": title, "artist": "Кино"})[1].get("name")
+        for title in ("Loser 2", "Loser", "Песня 1", "Кино 1", "loser")
+    ]
+    assert names == ["loser-2", "loser-3", "1", "1-2", None]
+
+
 def test_text_that_cannot_be_saved_leaves_no_file(base_url, folder):
     status, body = call(f"{base_url}/api/songs/new", {"title": "X\ud83c", "artist": "A"})
     assert status == 400
