@@ -196,7 +196,9 @@ def printable(text: str) -> str:
     Every kind of space stays, such as the no-break space: a path must still work when copied.
     """
     return "".join(
-        c if c.isprintable() or c == "\n" or unicodedata.category(c) == "Zs" else json.dumps(c)[1:-1]
+        c
+        if c.isprintable() or c == "\n" or unicodedata.category(c) == "Zs"
+        else json.dumps(c)[1:-1]
         for c in text
     )
 
