@@ -50,6 +50,7 @@ def test_more_songs_do_not_lower_the_uncertainty_and_an_isolated_guitar_does(gui
     one = combined_noise_db([masked])
     assert combined_noise_db([masked] * 3) == pytest.approx(one)
     assert combined_noise_db([masked, alone]) == pytest.approx(one / 2)
+    assert combined_noise_db([masked, alone, alone]) == pytest.approx(0)
 
 
 def test_the_song_can_be_longer_or_have_no_low_end_of_the_guitar(guitar):

@@ -51,11 +51,15 @@ class Case:
             )
             for i, amp in enumerate(self.refs)
         ]
+        return mine, [self._separate(r) for r in refs]
+
+    def _separate(self, guitar: np.ndarray) -> np.ndarray:
+        """Add the errors of the separation to a guitar."""
         if self.lost_bass_db:
-            refs = [eq(r, "lowshelf", 150, self.lost_bass_db, 0.7) for r in refs]
+            guitar = eq(guitar, "lowshelf", 150, self.lost_bass_db, 0.7)
         if self.leaked_bass:
-            refs = [r + np.sqrt(self.leaked_bass) * self._bass_line(r) for r in refs]
-        return mine, refs
+            guitar = guitar + np.sqrt(self.leaked_bass) * self._bass_line(guitar)
+        return guitar
 
     def _bass_line(self, guitar: np.ndarray) -> np.ndarray:
         seconds = len(guitar) / SR
@@ -66,7 +70,8 @@ class Case:
         """The song that the references were separated from, or None if they were not."""
         if self.bass_line_db is None:
             return None
-        return refs[0] + self._bass_line(refs[0])
+        # The part of the bass that is already in the guitar is not added twice.
+        return refs[0] + (1 - np.sqrt(self.leaked_bass)) * self._bass_line(refs[0])
 
     @property
     def forbidden(self) -> set[str]:
@@ -275,12 +280,12 @@ CASES: list[Case] = [
     ),
     Case(
         "song_leaked_bass",
-        "Mismo patch, separado de una canción cuyo bajo dejó un 2 % de su energía en la guitarra",
+        "Mismo patch, separado de una canción cuyo bajo dejó un 0,5 % de su energía en la guitarra",
         BASE,
         (BASE,),
         seconds=24,
-        bass_line_db=10,
-        leaked_bass=0.02,
+        bass_line_db=13,
+        leaked_bass=0.005,
     ),
     Case(
         "song_several",

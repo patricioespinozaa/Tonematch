@@ -62,11 +62,11 @@ def analyze_separated(guitar: np.ndarray, mix: np.ndarray, sample_rate: int) -> 
 def combined_noise_db(refs: Sequence[ToneProfile]) -> np.ndarray:
     """Uncertainty of several references. An isolated guitar adds none.
 
-    It is their mean, and not less with more songs: the model errs in the same direction in all
-    of them.
+    It is their median, like the curve. It does not shrink with more songs, because the model
+    errs in the same direction in all of them.
     """
     nothing = np.zeros(len(spectrum.CENTERS_HZ))
-    return np.mean([r.separation_noise_db or nothing for r in refs], axis=0)
+    return np.median([r.separation_noise_db or nothing for r in refs], axis=0)
 
 
 def low_end_is_masked(noise_db: np.ndarray) -> bool:

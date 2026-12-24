@@ -9,7 +9,7 @@
 | **Fixed** | 2026-12-24 |
 | **Module** | analysis · recommendations |
 | **Affected feature** | [F0003](../features/F0003-separar-guitarra.md) |
-| **OpenSpec change** | [`trust-separated-low-end`](../../openspec/changes/trust-separated-low-end/proposal.md) |
+| **OpenSpec change** | [`trust-separated-low-end`](../../openspec/changes/archive/2026-12-24-trust-separated-low-end/proposal.md) |
 | **Issue / PR** | [#32](https://github.com/patricioespinozaa/Tonematch/issues/32) |
 
 ## 1. Symptom
@@ -71,12 +71,16 @@ same clean riff got `bajar bass 30` without any change and `bajar bass 40` with 
 
 - A fixed uncertainty for the low bands: it also hides Bass where the guitar is alone.
 - `0.03` instead of `0.02`: no fewer false changes, and it finds 16 real ones of 42 instead of 21.
+- Measuring the ratio per frame, with its median: one false change in the first set, and it finds
+  17 real ones of 42 instead of 21.
 - Correcting the level: songs with the same levels lose very different amounts.
 
 **Limits**
 
-- A false Bass change is still possible if Demucs errs more than that, for example 6 dB with a bass
-  only 3 dB louder than the guitar. It did not happen in the 61 comparisons above.
+- A false Bass change is still possible if Demucs errs more than that, for example if 3% of the
+  bass stays in the guitar, or if the guitar loses 6 dB with a bass only 3 dB louder. It did not
+  happen in the 61 comparisons above. The part of the bass left in the guitar was 0.2% or less in
+  95% of the mixes, and 2.3% at most.
 - Of the 21 real changes that are not suggested, 14 come with the note. In the others, the evidence
   was just not enough.
 - No commercial recording with a real take has been tested.

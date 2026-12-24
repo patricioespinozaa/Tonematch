@@ -1,7 +1,7 @@
 # Proposal
 
-Fix document: [B0003](../../../docs/fixes/B0003-false-bass-separated.md). It changes a requirement
-of [F0003](../../../docs/features/F0003-separar-guitarra.md).
+Fix document: [B0003](../../../../docs/fixes/B0003-false-bass-separated.md). It changes a requirement
+of [F0003](../../../../docs/features/F0003-separar-guitarra.md).
 
 ## Why
 
