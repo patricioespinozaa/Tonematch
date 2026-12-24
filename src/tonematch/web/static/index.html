@@ -8,6 +8,7 @@
 <!-- Optional fonts: without a connection the system ones are used. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/sheets.css">
 </head>
 <body>
 <header class="topbar">
@@ -19,6 +20,7 @@
     <div class="tabs">
       <a href="#subir" data-tab="comparar">Comparar</a>
       <a href="#vivo" data-tab="vivo">En vivo</a>
+      <a href="#canciones" data-tab="canciones">Canciones</a>
       <a href="#practicar" data-tab="practicar">Practicar</a>
     </div>
   </nav>
@@ -362,6 +364,124 @@
     </div>
 
     <div><button type="button" class="btn btn--ghost" id="btn-clear-history">Borrar historial</button></div>
+  </section>
+
+  <!-- SONGS (F0015) -->
+  <section id="view-canciones" class="view stack-lg" aria-labelledby="h-canciones" hidden>
+    <div class="stack-sm">
+      <h1 id="h-canciones" class="h1-sm">Tus canciones</h1>
+      <p class="muted" id="songs-sub">Cómo sonar como cada canción con tu equipo.</p>
+    </div>
+    <p class="muted" id="songs-loading" role="status">Cargando tus canciones…</p>
+    <div id="songs-error" class="card card--error empty" role="alert" hidden>
+      <h2 class="h2">No se pudieron leer tus canciones</h2>
+      <p class="error-text" id="songs-error-text"></p>
+      <button type="button" class="btn btn--ghost" id="btn-songs-retry">Reintentar</button>
+    </div>
+    <div id="songs-ready" class="stack-lg" hidden>
+      <div id="songs-empty" class="card empty">
+        <h2 class="h2">Todavía no hay canciones</h2>
+        <p class="muted">Una ficha guarda la afinación, las perillas del ampli y el patch del pedal de una canción.</p>
+      </div>
+      <ul class="songs" id="songs-list"></ul>
+      <section class="card stack" aria-labelledby="h-song-new">
+        <div class="stack-xs">
+          <h2 id="h-song-new" class="h2">Agrega una canción</h2>
+          <p class="muted small">Se crea con valores de ejemplo para que los cambies por los tuyos.</p>
+        </div>
+        <form id="song-new" class="song-new">
+          <label class="field">Título
+            <input type="text" id="in-song-title" autocomplete="off" required>
+          </label>
+          <label class="field">Artista
+            <input type="text" id="in-song-artist" autocomplete="off" required>
+          </label>
+          <button type="submit" class="btn btn--primary" id="btn-song-new">Crear ficha</button>
+        </form>
+        <p class="error-text" id="song-new-error" role="alert"></p>
+      </section>
+    </div>
+  </section>
+
+  <!-- SONG SHEET (F0015) -->
+  <section id="view-ficha" class="view stack-lg" aria-label="Ficha de canción" hidden>
+    <div>
+      <a class="back" href="#canciones">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        Tus canciones
+      </a>
+    </div>
+    <p class="muted" id="sheet-loading" role="status">Cargando la ficha…</p>
+    <div id="sheet-error" class="card card--error" role="alert" hidden>
+      <h2 class="h2">No se pudo abrir la ficha</h2>
+      <p class="error-text" id="sheet-error-text"></p>
+    </div>
+
+    <div id="sheet-head" class="page-head" hidden>
+      <div class="stack-sm sheet-head__text">
+        <h1 class="h1-sm" id="sheet-title"></h1>
+        <p class="muted lead" id="sheet-artist"></p>
+        <dl class="facts" id="sheet-facts"></dl>
+      </div>
+      <div class="row-wrap" id="sheet-actions">
+        <button type="button" class="btn btn--ghost" id="btn-sheet-edit">Editar ficha</button>
+        <button type="button" class="btn btn--primary" id="btn-sheet-compare">Comparar desde esta ficha</button>
+      </div>
+    </div>
+    <p class="small sheet-saved" id="sheet-saved" role="status"></p>
+
+    <section id="sheet-editor" class="card stack" aria-labelledby="h-sheet-editor" hidden>
+      <div class="stack-xs">
+        <h2 id="h-sheet-editor" class="h2">Texto de la ficha</h2>
+        <p class="muted small">Cambia los valores y guarda. Usa los nombres del pedal o de ToneLib. <a href="https://github.com/patricioespinozaa/Tonematch/blob/main/README.md#song-sheets-save-how-to-sound-like-a-song" target="_blank" rel="noopener noreferrer">Cómo se escribe una ficha</a></p>
+      </div>
+      <div id="sheet-problems" class="card card--error" role="alert" hidden>
+        <h3 class="h2" id="sheet-problems-title"></h3>
+        <ul class="error-list error-text" id="sheet-problems-list"></ul>
+      </div>
+      <textarea id="sheet-text" class="sheet-text" aria-labelledby="h-sheet-editor" rows="24" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="row-wrap">
+        <button type="button" class="btn btn--primary" id="btn-sheet-save">Guardar ficha</button>
+        <button type="button" class="btn btn--ghost" id="btn-sheet-discard">Descartar cambios</button>
+      </div>
+    </section>
+
+    <div id="sheet-setup" class="stack-lg" hidden>
+      <div class="sheet-pick">
+        <div class="segmented" role="group" aria-label="Patch" id="sheet-patches"></div>
+        <p id="sheet-where"></p>
+      </div>
+      <section class="card stack" aria-labelledby="sheet-amp-name">
+        <h2 class="h2" id="sheet-amp-name"></h2>
+        <div class="amp" id="sheet-amp"></div>
+      </section>
+      <section class="stack" aria-labelledby="h-chain">
+        <div class="section-head">
+          <h2 id="h-chain" class="h2-lg">Cadena del pedal</h2>
+          <span class="muted small" id="sheet-chain-sub"></span>
+        </div>
+        <ol class="chain" id="sheet-chain"></ol>
+        <p id="sheet-no-chain" class="muted" hidden>Sin efectos: la guitarra va directa al ampli.</p>
+      </section>
+      <div class="grid-2">
+        <section class="card stack" id="sheet-tweaks-card" aria-labelledby="h-tweaks">
+          <h2 id="h-tweaks" class="h2">Si no suena bien</h2>
+          <ul class="tweaks" id="sheet-tweaks"></ul>
+        </section>
+        <section class="card stack" aria-labelledby="h-issues">
+          <h2 id="h-issues" class="h2">Revisión del armado</h2>
+          <div class="stack-sm" id="sheet-issues"></div>
+        </section>
+        <section class="card stack" id="sheet-technique-card" aria-labelledby="h-technique">
+          <h2 id="h-technique" class="h2">Técnica</h2>
+          <ul class="sheet-list" id="sheet-technique"></ul>
+        </section>
+        <section class="card stack" id="sheet-sources-card" aria-labelledby="h-sources">
+          <h2 id="h-sources" class="h2">Fuentes</h2>
+          <ul class="sheet-list" id="sheet-sources"></ul>
+        </section>
+      </div>
+    </div>
   </section>
 
   <!-- PRACTICE (F0012) -->

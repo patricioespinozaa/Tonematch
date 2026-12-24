@@ -28,6 +28,9 @@ Changes that a user of ToneMatch can notice. The format follows
   amp. The previous sheet stays in a `.bak` file (F0013).
 - Live mode in the web interface: play and see how far you are from the reference and
   which knob to move, without recording files (F0006).
+- "Canciones" and "Ficha" views in the web interface: find a song by its pedal memory,
+  see its amp knobs, pedal chain and warnings, add a song, correct its sheet and compare
+  from it, without the terminal (F0015).
 - "Practicar" view in the web interface: opens a tab from your computer and plays
   it with a metronome, a cursor, the count for each note, adjustable tempo and
   repetition. The tab never leaves the browser (F0012).
@@ -41,14 +44,16 @@ Changes that a user of ToneMatch can notice. The format follows
   report, the live mode and the table of bands (F0016).
 - Iteraciones says if you are closer, what you applied in each take and what it
   changed. The table of bands can be read on a phone (F0016).
-- The top bar separates Comparar, En vivo and Practicar from the steps of a
-  comparison (F0016).
+- The top bar separates Comparar, En vivo, Canciones and Practicar from the steps
+  of a comparison (F0016).
 - JSON report 0.4: adds `device` and `value_db` (F0002).
 - JSON report 0.5: adds `song` (F0013).
 
 ### Fixed
 
 - Dry takes with short notes no longer trigger a reverb suggestion (B0001).
+- The text of a song sheet can no longer clear or recolor the terminal: control
+  characters are shown escaped (B0002).
 
 ## [0.3.0] - 2026-11-30
 

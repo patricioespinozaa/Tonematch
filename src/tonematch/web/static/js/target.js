@@ -19,6 +19,9 @@ export function patchKey() {
   return JSON.stringify(song ? [song.name, song.patch] : $("#in-patch").value.trim());
 }
 
+/* Changes when the sheet is edited, even if the patch chosen is the same. */
+export const sheetVersion = () => chosenSong()?.version;
+
 /* Add the target to the form. Returns the name of the sheet it starts from, or null. */
 export function appendTarget(form) {
   for (const f of state.refs) form.append("reference", f, f.name);

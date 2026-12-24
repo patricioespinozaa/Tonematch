@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import tempfile
+import unicodedata
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -14,6 +16,7 @@ from typing import Any
 DEFAULT_DIR = Path.home() / ".tonematch" / "songs"
 DIR_VARIABLE = "TONEMATCH_SONGS_DIR"
 LINE_WIDTH = 96
+MAX_SLUG = 60
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -49,39 +52,80 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return data
 
 
-def read_sheet(path: Path) -> Any:
-    """Return the JSON of a sheet, without checking its shape."""
+def slug_for(title: str) -> str:
+    """Return the file name for a song, e.g. `r-u-mine`. Empty if no Latin letter is left."""
+    plain = unicodedata.normalize("NFKD", title.replace("'", "")).encode("ascii", "ignore")
+    words = re.findall(r"[a-z0-9]+", plain.decode().lower())
+    return "-".join(words)[:MAX_SLUG].strip("-")
+
+
+def text_version(text: str) -> str:
+    """Return a digest of the text of a sheet, to notice that the file changed."""
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def read_text(path: Path) -> str:
+    """Return the text of a sheet as it is in the file, valid or not."""
     try:
-        text = path.read_text(encoding="utf-8-sig")
-        data = json.loads(text, object_pairs_hook=_unique_keys)
-        json.dumps(data, ensure_ascii=False).encode()  # half an emoji (\ud83c) cannot be saved
-        return data
+        return path.read_text(encoding="utf-8-sig")
     except FileNotFoundError as exc:
         raise SongFileError(f"No existe la ficha {path}") from exc
     except (OSError, UnicodeDecodeError) as exc:
         raise SongFileError(f"No se pudo leer {path}: {exc}") from exc
+
+
+def read_sheet(path: Path) -> Any:
+    """Return the JSON of a sheet, without checking its shape."""
+    return parse_sheet(read_text(path), path.name)
+
+
+def parse_sheet(text: str, name: str) -> Any:
+    """Return the JSON written in `text`, without checking its shape. `name` is for the errors."""
+    try:
+        data = json.loads(text, object_pairs_hook=_unique_keys)
+        json.dumps(data, ensure_ascii=False).encode()  # half an emoji (\ud83c) cannot be saved
+        return data
     except json.JSONDecodeError as exc:
         raise SongFileError(
-            f"{path.name} no es un JSON válido: línea {exc.lineno}, columna {exc.colno}"
+            f"{name} no es un JSON válido: línea {exc.lineno}, columna {exc.colno}"
         ) from exc
     except SongFileError as exc:
-        raise SongFileError(f"{path.name}: {exc}") from exc
+        raise SongFileError(f"{name}: {exc}") from exc
     except (RecursionError, ValueError) as exc:  # too deep, too many digits or broken text
-        raise SongFileError(f"{path.name} no parece una ficha: no se pudo interpretar") from exc
+        raise SongFileError(f"{name} no parece una ficha: no se pudo interpretar") from exc
 
 
-def create_sheet(slug: str, folder: str | Path | None = None) -> Path:
-    """Create a sheet from the template. It never overwrites an existing one."""
+def create_sheet(
+    slug: str, folder: str | Path | None = None, fields: dict[str, str] | None = None
+) -> Path:
+    """Create a sheet from the template. It never overwrites an existing one.
+
+    `fields` replaces values of the template, such as the title.
+    """
     if not _SLUG.fullmatch(slug):
         raise SongFileError(
             f"'{slug}' no sirve como nombre. Usa minúsculas, números y guiones, p. ej. r-u-mine"
         )
     template = resources.files("tonematch.songs").joinpath("template.json")
+    text = template.read_text(encoding="utf-8")
+    if fields:
+        text = format_sheet(json.loads(text) | fields) + "\n"
+    try:
+        content = text.encode()
+    except UnicodeEncodeError as exc:  # half an emoji
+        raise SongFileError(
+            "El título o el artista tiene un carácter que no se puede guardar"
+        ) from exc
     path = sheet_path(slug, folder)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("x", encoding="utf-8") as file:
-            file.write(template.read_text(encoding="utf-8"))
+        file = path.open("xb")
+        try:
+            with file:
+                file.write(content)
+        except OSError:
+            path.unlink()  # half a sheet would block the name
+            raise
     except FileExistsError as exc:
         # mkdir raises it too, when the folder is really a file.
         if path.exists():

@@ -164,7 +164,9 @@ def to_markdown(result: ComparisonResult, sources: dict) -> str:
         f"{s['explained_pct']:.0f} % de la diferencia".replace(".", ","),
     ]
     if result.song:
-        lines.append(f"- **Ficha:** {result.song.title} · patch `{result.song.patch}`")
+        # A line break in a title could pass for a line of the report.
+        sheet = f"{result.song.title} · patch `{result.song.patch}`".replace("\n", "\\n")
+        lines.append(f"- **Ficha:** {sheet}")
     lines.append("")
     for w in rec.warnings:
         lines += [f"> ⚠ {w}", ""]

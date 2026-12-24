@@ -45,6 +45,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0011](features/F0011-fichas-de-cancion.md) | Song sheets: save, validate and repeat the setup of a song | implemented | catalog · CLI · songs |
 | [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | implemented | web · CLI · tabs |
 | [F0013](features/F0013-comparar-desde-ficha.md) | Compare from a song sheet and save to it what was applied | implemented | songs · CLI · web |
+| [F0015](features/F0015-vistas-de-canciones.md) | Song views: find, see, add and edit song sheets in the web interface | implemented | web · songs |
 | [F0016](features/F0016-redesign-comparison-views.md) | Redesign the comparison views: the knob to move first, one color per direction | implemented | web |
 
 The issue of each open feature is linked in its record.
@@ -61,6 +62,7 @@ The issue of each open feature is linked in its record.
 | ID | title | severity | status |
 |---|---|---|---|
 | [B0001](fixes/B0001-reverb-falsa-notas-cortas.md) | False reverb in dry takes with short notes | high | fixed |
+| [B0002](fixes/B0002-terminal-control-codes.md) | Song sheets can send control codes to the terminal | low | fixed |
 
 ## Audits
 

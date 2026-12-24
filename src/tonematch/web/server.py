@@ -1,7 +1,7 @@
 """Local web server for tonematch (F0007).
 
 Standard library only: serves the static interface and exposes `POST /api/compare`, and
-`GET /api/songs` and `POST /api/songs/apply` for the song sheets (F0013), and
+`/api/songs` and what hangs from it for the song sheets (F0013, F0015), and
 `POST /api/live/start` and `POST /api/live/update` for the live mode (F0006). It listens only
 on 127.0.0.1: it is a personal tool, not a public service.
 """
@@ -33,7 +33,15 @@ from tonematch.recommend.eq_model import CONTROLS
 from tonematch.report import to_dict
 from tonematch.service import LearnInput, Segment, load_target, run_comparison
 from tonematch.web.live import MAX_BODY_BYTES, LiveError, LiveSessions, SessionLost
-from tonematch.web.songs import SONG_ERRORS, apply_payload, songs_payload, start_from
+from tonematch.web.songs import (
+    SONG_ERRORS,
+    apply_payload,
+    new_payload,
+    save_payload,
+    sheet_payload,
+    songs_payload,
+    start_from,
+)
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -44,6 +52,7 @@ STATIC_FILES = {
     "/": "index.html",
     "/app.css": "app.css",
     "/app.js": "app.js",
+    "/sheets.css": "sheets.css",
     "/examples/riff-de-ejemplo.json": "examples/riff-de-ejemplo.json",
     "/js/charts.js": "js/charts.js",
     "/js/dom.js": "js/dom.js",
@@ -63,6 +72,11 @@ STATIC_FILES = {
     "/js/practice/song.js": "js/practice/song.js",
     "/js/practice/view.js": "js/practice/view.js",
     "/js/report.js": "js/report.js",
+    "/js/sheets/api.js": "js/sheets/api.js",
+    "/js/sheets/draw.js": "js/sheets/draw.js",
+    "/js/sheets/editor.js": "js/sheets/editor.js",
+    "/js/sheets/list.js": "js/sheets/list.js",
+    "/js/sheets/view.js": "js/sheets/view.js",
     "/js/songs.js": "js/songs.js",
     "/js/state.js": "js/state.js",
     "/js/target.js": "js/target.js",
@@ -191,7 +205,12 @@ def parse_learn(raw: str | None, n_bands: int = 20) -> LearnInput | None:
 
 
 USER_ERRORS = (BadRequest, AudioLoadError, AnalysisError, PatchError, LiveError, *SONG_ERRORS)
-POST_PATHS = ("/api/compare", "/api/songs/apply", "/api/live/start", "/api/live/update")
+SONG_ORDERS = {
+    "/api/songs/apply": apply_payload,
+    "/api/songs/new": new_payload,
+    "/api/songs/save": save_payload,
+}
+POST_PATHS = ("/api/compare", "/api/live/start", "/api/live/update", *SONG_ORDERS)
 
 _calibration_lock = threading.Lock()
 _songs_lock = threading.Lock()
@@ -330,9 +349,12 @@ class Handler(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, data)
 
     def do_GET(self) -> None:
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
         if path == "/api/songs":
             return self._songs(lambda: songs_payload(self.server.songs_folder))
+        if path == "/api/songs/sheet":
+            name = dict(parse_qsl(query)).get("name")
+            return self._songs(lambda: sheet_payload(name, self.server.songs_folder))
         if path == "/api/health":
             return self._json(HTTPStatus.OK, {"status": "ok", "version": __version__})
         name = STATIC_FILES.get(path)
@@ -364,8 +386,8 @@ class Handler(BaseHTTPRequestHandler):
                 {"detail": "Los archivos superan 200 MB en total. Recorta el fragmento."},
             )
         body = self.rfile.read(length)
-        if path == "/api/songs/apply":
-            return self._songs(lambda: apply_payload(body, self.server.songs_folder))
+        if path in SONG_ORDERS:
+            return self._songs(lambda: SONG_ORDERS[path](body, self.server.songs_folder))
         try:
             answer = self._analyze(path, body)
         except SessionLost as exc:
