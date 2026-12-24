@@ -249,9 +249,12 @@ tonematch song show my-song       # shows it, ready to copy to the pedal
 tonematch song list
 ```
 
+You can do the same in the web interface: open **Canciones** (songs) in `tonematch serve`.
+
 To add a song:
 
-1. Create the sheet and open the file in a text editor.
+1. Create the sheet and open the file in a text editor. In **Canciones**, write the title and
+   the artist, and the text opens on the same page.
 2. Fill in the tuning, the amp and the blocks, in signal order. `tonematch catalog
    "NYC Muff"` shows the parameters of a block.
 3. Validate it. Errors say which field to fix. Warnings (`aviso`) do not block
@@ -277,7 +280,8 @@ The second command saves to the sheet the changes 1 and 3 of the report, and the
 position of a knob of your amp. The previous sheet stays in `my-song.json.bak`. If the
 song has several patches, choose one with `--song-patch`.
 
-In the web interface, choose the song in **Punto de partida** (starting point). In the
+In the web interface, press **Comparar desde esta ficha** (compare from this sheet) in the
+sheet, or choose the song in **Punto de partida** (starting point) when you upload. In the
 report, tick **Aplicado** on what you changed and press **Guardar en la ficha** (save to
 the sheet).
 

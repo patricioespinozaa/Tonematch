@@ -1,7 +1,7 @@
 import pytest
 
 from tonematch.catalog.loader import load_catalog
-from tonematch.songs.lint import lint_song
+from tonematch.songs.lint import block_role, lint_song
 from tonematch.songs.model import read_song
 
 GTRIN = ("ZNR", {"Detect": "GTRIN"})
@@ -85,3 +85,10 @@ def test_delay_times_from_the_tempo(sheet):
     assert "negra 500 ms" in issue.message
     assert "corchea 250 ms" in issue.message
     assert lint(sheet, "Room", tempo=120) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "role"), [("ZNR", "gate"), ("PDL Delay", "delay"), ("NYC Muff", "drive")]
+)
+def test_block_role_is_the_category_with_exceptions(name, role):
+    assert block_role(load_catalog().find_effect(name)) == role

@@ -1,11 +1,12 @@
 /* View "En vivo" (F0006): listen to the audio input and compare it while the user plays.
    The browser only keeps the last seconds and sends them; the server measures them. */
+import { renderDiverging } from "./charts.js";
 import { $, el } from "./dom.js";
 import { nf0, nf1 } from "./format.js";
 import { forgetLearning } from "./history.js";
-import { changeTitle, kpi, openReport, renderDiverging, renderWarnings } from "./report.js";
+import { changeTitle, openReport, renderWarnings } from "./report.js";
 import { state } from "./state.js";
-import { appendTarget, patchKey, refsKey } from "./target.js";
+import { appendTarget, patchKey, refsKey, sheetVersion } from "./target.js";
 
 const UPDATE_MS = 1500;
 const MAX_CHANNELS = 8; // the limit of web/live.py
@@ -130,7 +131,8 @@ async function start() {
   showError("");
   renderLive();
   const session = { quiet: [], chunks: [], channels: 0, round: 0 };
-  const target = refsKey() + patchKey();
+  const targetKey = () => refsKey() + patchKey() + sheetVersion();
+  const target = targetKey();
   try {
     if (!navigator.mediaDevices || !window.AudioWorkletNode) throw new Error("Este navegador no permite escuchar la entrada de audio. Prueba con una versión reciente de Chrome, Edge o Firefox.");
     await openInput(session); // first: the browser asks for permission right after the click
@@ -139,7 +141,7 @@ async function start() {
     Object.assign(session, await answer(await fetch("/api/live/start", { method: "POST", body: form })));
     await listInputs(session.stream.getAudioTracks()[0].getSettings().deviceId);
     // The user left meanwhile, and maybe came back with another reference.
-    if (location.hash !== "#vivo" || target !== refsKey() + patchKey()) return closeInput(session);
+    if (location.hash !== "#vivo" || target !== targetKey()) return closeInput(session);
     if (session.stream.getAudioTracks()[0].readyState === "ended") throw new Error(UNPLUGGED);
     live = session;
     loop(session);
@@ -184,8 +186,8 @@ async function loop(session) {
 
 /* What is known only holds for the references and the patch it was compared with. */
 function forgetOldTarget() {
-  const now = { refs: refsKey(), patch: patchKey() };
-  if (now.refs !== seen.refs || now.patch !== seen.patch) last = before = null;
+  const now = { refs: refsKey(), patch: patchKey(), version: sheetVersion() };
+  if (Object.keys(now).some((key) => now[key] !== seen[key])) last = before = null;
   if (now.patch !== seen.patch) moved = false;
   seen = now;
 }
@@ -215,6 +217,12 @@ function setProgress(ratio) { $("#live-progress").style.width = `${Math.min(100,
 function showError(text) {
   $("#live-error").hidden = !text;
   $("#live-error-text").textContent = text;
+}
+
+function kpi(label, value) {
+  return el("div", { class: "kpi" },
+    el("div", { class: "kpi__label" }, label),
+    el("div", { class: "kpi__value" }, `${nf1.format(value)} `, el("small", {}, "dB")));
 }
 
 function show(update, session) {
@@ -258,8 +266,8 @@ export function renderLive() {
 
   const { summary, suggestions } = last.report;
   $("#live-kpis").replaceChildren(...[
-    kpi("Distancia de tono", el("span", {}, nf1.format(summary.distance_db), " ", el("small", {}, "dB"))),
-    before == null ? null : kpi("Antes del último cambio", el("span", {}, nf1.format(before), " ", el("small", {}, "dB"))),
+    kpi("Distancia de tono", summary.distance_db),
+    before == null ? null : kpi("Antes del último cambio", before),
   ].filter(Boolean));
   $("#live-moved").hidden = !moved;
   renderWarnings($("#live-warnings"), last.report);

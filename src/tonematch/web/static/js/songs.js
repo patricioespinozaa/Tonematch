@@ -6,6 +6,8 @@ const SONG_KEY = "tonematch.song.v1";
 const LOST = "No hay conexión con tonematch. ¿Sigue abierta la terminal con `tonematch serve`?";
 
 let options = []; // one per patch of each sheet
+let last = ""; // the choice to keep, as text: the list is read again every time
+let request = 0;
 let saved = new Set(); // suggestions of this report already sent to the sheet
 let saving = false;
 
@@ -35,35 +37,66 @@ function renderPicker() {
     el("p", { class: "muted small" }, `Ampli: ${song.amp}`));
 }
 
-function remember() {
-  const song = chosenSong();
-  try { localStorage.setItem(SONG_KEY, song ? JSON.stringify([song.name, song.patch]) : ""); } catch { /* no storage: it is just not remembered */ }
+const keyOf = (name, patch) => JSON.stringify([name, patch]);
+
+function remember(key) {
+  last = key;
+  try { localStorage.setItem(SONG_KEY, key); } catch { /* no storage: it is just not remembered */ }
 }
 
-export async function initSongPicker() {
-  $("#in-song").addEventListener("change", () => { remember(); renderPicker(); });
+export function initSongPicker() {
+  try { last = localStorage.getItem(SONG_KEY) || ""; } catch { /* no storage */ }
+  $("#in-song").addEventListener("change", () => {
+    const song = chosenSong();
+    remember(song ? keyOf(song.name, song.patch) : "");
+    renderPicker();
+  });
+}
+
+/* Choose a patch of a sheet, with its current values, as the starting point. Returns whether it
+   could; if not, the previous choice stays. */
+export async function chooseSong(name, patch) {
+  const before = last;
+  const key = keyOf(name, patch);
+  remember(key);
+  const read = await refreshSongs();
+  if (read === null || (read && $("#in-song").value !== "")) return true; // a newer request will select it
+  if (last === key) {
+    remember(before);
+    select();
+  }
+  return false;
+}
+
+function select() {
+  const index = options.findIndex((o) => keyOf(o.name, o.patch) === last);
+  $("#in-song").value = index < 0 ? "" : String(index);
+  renderPicker();
+}
+
+/* Read the sheets again, because they can change in "Ficha" or in another program.
+   Returns whether it could, or null if a newer request replaced this one. */
+export async function refreshSongs() {
+  const turn = ++request;
   let data;
   try {
     const res = await fetch("/api/songs");
-    if (!res.ok) return;
+    if (!res.ok) return turn === request ? false : null;
     data = await res.json();
-  } catch { return; /* without sheets the patch is still written by hand */ }
+  } catch { return turn === request ? false : null; /* without sheets the patch is still written by hand */ }
+  if (turn !== request) return null;
   options = data.songs.flatMap((s) => s.patches.map((p) => ({
-    name: s.name, title: s.title, artist: s.artist, many: s.patches.length > 1,
+    name: s.name, version: s.version, title: s.title, artist: s.artist, many: s.patches.length > 1,
     patch: p.id, patchName: p.name, slot: p.slot, amp: p.amp, chain: p.chain,
   })));
   $("#song-invalid").hidden = !data.invalid.length;
-  $("#song-invalid").textContent = `Estas fichas tienen errores y no se pueden usar: ${data.invalid.join(", ")}. Revísalas con tonematch song validate.`;
-  if (!options.length) return;
+  $("#song-invalid").textContent = `Estas fichas tienen errores y no se pueden usar: ${data.invalid.join(", ")}. Corrígelas en Canciones.`;
   $("#in-song").replaceChildren(
     el("option", { value: "" }, "Escribir mi patch"),
     ...options.map((o, i) => el("option", { value: String(i) }, label(o))));
-  $("#song-field").hidden = false;
-  let last = "";
-  try { last = localStorage.getItem(SONG_KEY) || ""; } catch { /* no storage */ }
-  const index = options.findIndex((o) => JSON.stringify([o.name, o.patch]) === last);
-  $("#in-song").value = index < 0 ? "" : String(index);
-  renderPicker();
+  $("#song-field").hidden = !options.length;
+  select();
+  return true;
 }
 
 /* ---------- Informe: save ---------- */
@@ -78,7 +111,7 @@ export function resetSongSave() {
 
 export function renderSongSave() {
   const song = state.report?.song;
-  $("#song-save").hidden = !song || !state.song;
+  $("#song-save").hidden = !song || !state.song || !state.report.suggestions.length;
   if (!song) return;
   $("#song-save-text").textContent = `Ficha: ${song.title} · ${song.patch}`;
   const count = pending().length;
