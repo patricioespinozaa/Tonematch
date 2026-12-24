@@ -6,7 +6,7 @@ import { initLive, renderLive, stop } from "./js/live.js";
 import { initPractice, leavePractice } from "./js/practice/view.js";
 import { initReport } from "./js/report.js";
 import { initList, renderList } from "./js/sheets/list.js";
-import { initSheet, showSheet } from "./js/sheets/view.js";
+import { hideSheet, initSheet, showSheet } from "./js/sheets/view.js";
 import { refreshSongs } from "./js/songs.js";
 import { initUpload } from "./js/upload.js";
 
@@ -19,7 +19,7 @@ const VIEWS = {
   vivo: { init: initLive, onShow: renderLive, onHide: stop },
   iteraciones: { init: initIterations, onShow: renderIterations },
   canciones: { init: initList, onShow: renderList },
-  ficha: { init: initSheet, onShow: showSheet, section: "canciones" },
+  ficha: { init: initSheet, onShow: showSheet, onHide: hideSheet, section: "canciones" },
   practicar: { init: initPractice, onHide: leavePractice },
 };
 const DEFAULT_VIEW = "subir";

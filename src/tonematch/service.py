@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -429,21 +430,36 @@ def create_song(slug: str, folder: str | Path | None = None) -> Path:
 def add_song(title: str, artist: str, folder: str | Path | None = None) -> Path:
     """Create the sheet of a song, named after its title. Raises `SongFileError`.
 
-    If another artist already has a song with that title, the name includes the artist.
+    If another artist already has a song with that title, the name includes the artist, or a
+    number if the artist has no Latin letters.
     """
     title, artist = title.strip(), artist.strip()
     if not title or not artist:
         raise SongFileError("Escribe el título y el artista.")
-    slug = slug_for(title)
-    if not slug:
+    if not slug_for(title):
         raise SongFileError(
             f"El título '{title}' necesita alguna letra de la A a la Z o un número."
         )
-    if sheet_path(slug, folder).is_file():
-        other = load_song(slug, folder).song
-        if other and other.artist.casefold() != artist.casefold():
-            slug = slug_for(f"{title} {artist}")
+    slug = next(
+        name for name in _song_names(title, artist) if not _is_of_another(name, artist, folder)
+    )
     return create_sheet(slug, folder, {"title": title, "artist": artist})
+
+
+def _song_names(title: str, artist: str) -> Iterator[str]:
+    slug, by = slug_for(title), slug_for(artist)
+    yield slug
+    if by:
+        yield f"{slug}-{by}"
+    yield from (f"{slug}-{n}" for n in itertools.count(2))
+
+
+def _is_of_another(slug: str, artist: str, folder: str | Path | None) -> bool:
+    """Tell whether the name is taken by a song of another artist."""
+    if not sheet_path(slug, folder).exists():
+        return False
+    song = load_song(slug, folder).song
+    return song is not None and song.artist.casefold() != artist.casefold()
 
 
 @dataclass(frozen=True)

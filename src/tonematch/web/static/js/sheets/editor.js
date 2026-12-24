@@ -3,7 +3,8 @@
 import { $, el } from "../dom.js";
 import { ask } from "./api.js";
 
-const drafts = new Map(); // sheet name -> { name, text, original, version, issues, usable, problem, saving }
+// Sheet name -> { name, text, original, version, issues, usable, problem, unread, saving }
+const drafts = new Map();
 let current = null;
 let saved = () => {};
 let discarded = () => {};
@@ -16,15 +17,17 @@ export function hasDraft(name) {
   return !!draft && isDirty(draft);
 }
 
-/* Open the text of a sheet, or go on with its draft. */
-export function openEditor({ name, text, version, issues, song }) {
+/* Open the text of a sheet, or go on with its draft. `unread` says why the sheet could not be
+   read; then only the name is known. */
+export function openEditor({ name, text, version, issues, song }, unread = "") {
   if (!hasDraft(name)) {
     // The text area only has \n: comparing with another line break would look like an edit.
     const original = text.replace(/\r\n?/g, "\n");
     const errors = issues.filter((i) => i.level === "error");
-    drafts.set(name, { name, text: original, original, version, issues: errors, usable: !!song, problem: "", saving: false });
+    drafts.set(name, { name, text: original, original, version, issues: errors, usable: !!song, problem: "", unread: "", saving: false });
   }
   current = drafts.get(name);
+  current.unread = unread;
   $("#sheet-text").value = current.text;
   $("#sheet-text").setSelectionRange(0, 0); // otherwise the focus scrolls to the end
   draw();
@@ -39,14 +42,16 @@ export function closeEditor() {
 function draw() {
   $("#sheet-editor").hidden = !current;
   if (!current) return;
-  const { issues, problem, saving } = current;
+  const { issues, unread, saving } = current;
+  const problem = current.problem || unread;
   $("#sheet-text").readOnly = saving;
   $("#btn-sheet-save").disabled = saving || !isDirty(current);
   $("#btn-sheet-discard").disabled = saving;
   $("#btn-sheet-discard").textContent = isDirty(current) ? "Descartar cambios" : "Cancelar";
   $("#btn-sheet-discard").hidden = !isDirty(current) && !current.usable; // there is nothing to go back to
   $("#sheet-problems").hidden = !problem && !issues.length;
-  $("#sheet-problems-title").textContent = problem ? "No se guardó"
+  $("#sheet-problems-title").textContent = current.problem ? "No se guardó"
+    : unread ? "No se pudo leer la ficha"
     : issues.length === 1 ? "Corrige este error" : `Corrige estos ${issues.length} errores`;
   $("#sheet-problems-list").replaceChildren(...(problem
     ? [el("li", {}, problem)]

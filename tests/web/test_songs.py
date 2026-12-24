@@ -188,6 +188,26 @@ def test_new_song(base_url, folder):
     assert read_sheet(folder / "r-u-mine.json") == sheet
 
 
+def test_same_title_by_artists_that_do_not_change_the_name(base_url, folder):
+    names = [
+        call(f"{base_url}/api/songs/new", {"title": "Loser", "artist": artist})[1].get("name")
+        for artist in ("Кино", "夜に", "кино")
+    ]
+    assert names == ["loser-2", "loser-3", None]
+    long = [
+        call(f"{base_url}/api/songs/new", {"title": "a" * 80, "artist": artist})[1]["name"]
+        for artist in ("Uno", "Dos")
+    ]
+    assert long == ["a" * 60, "a" * 60 + "-dos"]
+
+
+def test_text_that_cannot_be_saved_leaves_no_file(base_url, folder):
+    status, body = call(f"{base_url}/api/songs/new", {"title": "X\ud83c", "artist": "A"})
+    assert status == 400
+    assert "no se puede guardar" in body["detail"]
+    assert not (folder / "x.json").exists()
+
+
 @pytest.mark.parametrize(
     "order",
     [{"title": " ", "artist": "A"}, {"title": "A", "artist": ""}, {"title": "?", "artist": "A"}],

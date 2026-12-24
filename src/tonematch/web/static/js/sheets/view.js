@@ -32,20 +32,39 @@ export async function showSheet(name, edit) {
     if (turn !== request) return;
     closeEditor();
     sheet = null;
+    if (hasDraft(name)) return showDraft(name, err.message);
     $("#sheet-error-text").textContent = err.message;
     showOnly("#sheet-error");
   }
+}
+
+/* The sheet cannot be read, but there is text of it that was not saved. */
+function showDraft(name, problem) {
+  renderHead(name, null, "No se pudo abrir la ficha. Este es el texto que no guardaste.");
+  $("#sheet-actions").hidden = true;
+  showOnly("#sheet-head");
+  openEditor({ name }, problem);
+}
+
+/* What arrives after leaving must not change the address or open the editor. */
+export function hideSheet() {
+  request += 1;
+  closeEditor();
+}
+
+function renderHead(name, song, problem) {
+  $("#sheet-title").textContent = song ? song.title : name;
+  $("#sheet-artist").textContent = song ? song.artist : problem;
+  $("#sheet-facts").hidden = !song;
+  if (song) renderFacts(song);
 }
 
 function render(data, edit = false) {
   sheet = data;
   const { name, song } = sheet;
   const editing = edit || !song || hasDraft(name);
-  $("#sheet-title").textContent = song ? song.title : name;
-  $("#sheet-artist").textContent = song ? song.artist : "Esta ficha tiene errores y no se puede usar todavía.";
-  $("#sheet-facts").hidden = !song;
+  renderHead(name, song, "Esta ficha tiene errores y no se puede usar todavía.");
   $("#sheet-actions").hidden = editing;
-  if (song) renderFacts(song);
   if (song) renderPatch();
   showOnly("#sheet-head", ...(editing ? [] : ["#sheet-setup"]));
   if (editing) openEditor(sheet);
@@ -111,9 +130,11 @@ function onSaved(data, visible) {
 
 async function compare() {
   $("#btn-sheet-compare").disabled = true;
-  await chooseSong(sheet.name, patchId);
+  const chosen = await chooseSong(sheet.name, patchId);
   $("#btn-sheet-compare").disabled = false;
-  if (location.hash.startsWith("#ficha/")) location.hash = "#subir"; // unless the user left meanwhile
+  if (!chosen) {
+    $("#sheet-saved").textContent = "No se pudo elegir este patch para comparar. La ficha cambió o se perdió la conexión: recarga la página.";
+  } else if (location.hash.startsWith("#ficha/")) location.hash = "#subir"; // unless the user left meanwhile
 }
 
 export function initSheet() {

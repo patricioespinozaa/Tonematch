@@ -53,22 +53,36 @@ export function initSongPicker() {
   });
 }
 
-/* Choose a patch of a sheet as the starting point. */
+/* Choose a patch of a sheet, with its current values, as the starting point. Returns whether it
+   could; if not, the previous choice stays. */
 export async function chooseSong(name, patch) {
-  remember(keyOf(name, patch));
-  await refreshSongs();
+  const before = last;
+  const key = keyOf(name, patch);
+  remember(key);
+  if (await refreshSongs() && $("#in-song").value !== "") return true;
+  if (last === key) {
+    remember(before);
+    select();
+  }
+  return false;
 }
 
-/* Read the sheets again, because they can change in "Ficha" or in another program. */
+function select() {
+  const index = options.findIndex((o) => keyOf(o.name, o.patch) === last);
+  $("#in-song").value = index < 0 ? "" : String(index);
+  renderPicker();
+}
+
+/* Read the sheets again, because they can change in "Ficha" or in another program. Returns whether it could. */
 export async function refreshSongs() {
   const turn = ++request;
   let data;
   try {
     const res = await fetch("/api/songs");
-    if (!res.ok) return;
+    if (!res.ok) return false;
     data = await res.json();
-  } catch { return; /* without sheets the patch is still written by hand */ }
-  if (turn !== request) return;
+  } catch { return false; /* without sheets the patch is still written by hand */ }
+  if (turn !== request) return false;
   options = data.songs.flatMap((s) => s.patches.map((p) => ({
     name: s.name, version: s.version, title: s.title, artist: s.artist, many: s.patches.length > 1,
     patch: p.id, patchName: p.name, slot: p.slot, amp: p.amp, chain: p.chain,
@@ -79,9 +93,8 @@ export async function refreshSongs() {
     el("option", { value: "" }, "Escribir mi patch"),
     ...options.map((o, i) => el("option", { value: String(i) }, label(o))));
   $("#song-field").hidden = !options.length;
-  const index = options.findIndex((o) => keyOf(o.name, o.patch) === last);
-  $("#in-song").value = index < 0 ? "" : String(index);
-  renderPicker();
+  select();
+  return true;
 }
 
 /* ---------- Informe: save ---------- */

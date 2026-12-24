@@ -110,11 +110,22 @@ def create_sheet(
     text = template.read_text(encoding="utf-8")
     if fields:
         text = format_sheet(json.loads(text) | fields) + "\n"
+    try:
+        content = text.encode()
+    except UnicodeEncodeError as exc:  # half an emoji
+        raise SongFileError(
+            "El título o el artista tiene un carácter que no se puede guardar"
+        ) from exc
     path = sheet_path(slug, folder)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("x", encoding="utf-8") as file:
-            file.write(text)
+        file = path.open("xb")
+        try:
+            with file:
+                file.write(content)
+        except OSError:
+            path.unlink()  # half a sheet would block the name
+            raise
     except FileExistsError as exc:
         # mkdir raises it too, when the folder is really a file.
         if path.exists():
