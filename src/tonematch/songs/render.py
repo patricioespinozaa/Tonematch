@@ -43,6 +43,11 @@ def _patch(patch: SongPatch) -> list[str]:
     return [*lines, ""]
 
 
+def one_line(text: str) -> str:
+    """Return a text of a sheet that cannot start a line of its own in the output."""
+    return text.replace("\n", "\\n")
+
+
 def render_song(song: Song) -> str:
     """Return the sheet in Markdown: amp, chain in signal order and fine adjustments."""
     name, notes = tuning_name(song.tuning), " ".join(song.tuning)
@@ -66,7 +71,8 @@ def render_list(songs: Sequence[tuple[str, Song]]) -> str:
     rows = [("FICHA", "TÍTULO", "ARTISTA", "AFINACIÓN", "MEMORIAS")]
     for slug, song in songs:
         slots = ", ".join(str(p.slot) for p in song.patches if p.slot is not None)
-        rows.append((slug, song.title, song.artist, tuning_name(song.tuning), slots or "—"))
+        cells = (slug, song.title, song.artist, tuning_name(song.tuning), slots or "—")
+        rows.append(tuple(map(one_line, cells)))
     widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
     return "\n".join(
         "  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip()
@@ -86,10 +92,11 @@ def render_issues(name: str, issues: Sequence[Issue], song: Song | None) -> str:
         patch = f' · patch "{song.patches[int(match[1])].id}"' if song and match else ""
         if name + patch != heading:
             heading = name + patch
-            lines.append(heading)
+            lines.append(one_line(heading))
         # The field path says where an error is. Warnings already name the block.
         text = f"{issue.path}: {issue.message}" if issue.level == "error" else issue.message
-        lines.append("  " + " ".join(filter(None, (_LEVELS[issue.level], issue.rule, text))))
+        text = " ".join(filter(None, (_LEVELS[issue.level], issue.rule, text)))
+        lines.append("  " + one_line(text))
     errors = sum(i.level == "error" for i in issues)
     warnings = sum(i.level == "warning" for i in issues)
     if errors:
@@ -98,15 +105,15 @@ def render_issues(name: str, issues: Sequence[Issue], song: Song | None) -> str:
         verdict = f"Ficha válida con {_count(warnings, 'aviso', 'avisos')}."
     else:
         verdict = "Ficha válida."
-    return "\n".join([*lines, f"{name}: {verdict}"])
+    return "\n".join([*lines, one_line(f"{name}: {verdict}")])
 
 
 def render_applied(name: str, saved: Sequence[str], skipped: Sequence[str]) -> str:
     """Return what was saved in a sheet and what is left to do by hand."""
     lines = [f"Guardado en {name}:" if saved else f"No cambié nada en {name}."]
-    lines += [f"- {text}" for text in saved]
+    lines += [f"- {one_line(text)}" for text in saved]
     if skipped:
-        lines += ["", "Sin guardar:", *(f"- {text}" for text in skipped)]
+        lines += ["", "Sin guardar:", *(f"- {one_line(text)}" for text in skipped)]
     if saved:
         lines += ["", f"La versión anterior quedó en {name}.bak"]
     return "\n".join(lines)

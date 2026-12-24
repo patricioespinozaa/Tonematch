@@ -323,3 +323,83 @@ def test_song_apply_rejects_other_files_as_report(tmp_path, content, capsys):
     options = ["--report", str(tmp_path / "r.txt"), "--changes", "1"]
     assert main(["song", "apply", "x", "--dir", str(tmp_path), *options]) == 2
     assert "Error:" in capsys.readouterr().err
+
+
+HOSTILE = "a\x1b[2J\x9b31m\u202eb"  # clear the screen, change the color, reverse the text
+
+
+@pytest.fixture
+def hostile_sheet(tmp_path):
+    """A valid sheet with terminal codes in every kind of text that the commands show."""
+    main(["song", "new", "x", "--dir", str(tmp_path)])
+    path = tmp_path / "x.json"
+    sheet = json.loads(path.read_text(encoding="utf-8"))
+    sheet |= {"title": HOSTILE, "artist": HOSTILE, "technique": [HOSTILE]}
+    patch = sheet["patches"][0]
+    patch["id"] = patch["name"] = patch["amp"]["model"] = HOSTILE
+    patch["amp"]["controls"] = {HOSTILE: 5}
+    patch["chain"].append({"block": HOSTILE, "params": {}})
+    path.write_text(json.dumps(sheet), encoding="utf-8")
+    return path
+
+
+def assert_escaped(captured):
+    text = captured.out + captured.err
+    assert "\\u001b[2J" in text  # shown, not dropped
+    assert all(c.isprintable() or c == "\n" for c in text)
+
+
+@pytest.mark.parametrize(
+    "command", [["show"], ["list"], ["validate"], ["validate", "--json"], ["apply", "--amp", "Z=1"]]
+)
+def test_song_commands_escape_terminal_codes(command, hostile_sheet, capsys):
+    name, *options = command
+    target = [] if name == "list" else ["x"]
+    capsys.readouterr()
+    main(["song", name, *target, *options, "--dir", str(hostile_sheet.parent)])
+    assert_escaped(capsys.readouterr())
+
+
+@pytest.mark.parametrize("command", ["show", "validate"])
+def test_errors_of_a_sheet_escape_terminal_codes(command, tmp_path, capsys):
+    (tmp_path / "x.json").write_text(json.dumps({HOSTILE: 1}), encoding="utf-8")
+    assert main(["song", command, "x", "--dir", str(tmp_path)]) == 1
+    assert_escaped(capsys.readouterr())
+
+
+def test_compare_escapes_the_title_of_the_sheet(hostile_sheet, tmp_path, capsys):
+    sheet = json.loads(hostile_sheet.read_text(encoding="utf-8"))
+    sheet["patches"][0]["chain"].pop()  # an unknown block cannot be compared
+    sheet["title"] += "\n## Fin"
+    hostile_sheet.write_text(json.dumps(sheet), encoding="utf-8")
+    capsys.readouterr()
+    take = tmp_path / "toma.wav"
+    sf.write(take, performance("riff", seed=1, seconds=8), SR)
+    song = ["--song", str(hostile_sheet)]
+    assert main(["compare", "--mine", str(take), "--reference", str(take), *song]) == 0
+    captured = capsys.readouterr()
+    assert_escaped(captured)
+    assert "\\n## Fin" in captured.out
+
+
+def test_tab_validate_json_escapes_terminal_codes(tmp_path, capsys):
+    path = tmp_path / "tab.json"
+    path.write_text(json.dumps({"\x9b31m": 1}), encoding="utf-8")
+    assert main(["tab", "validate", "--json", str(path)]) == 1
+    out = capsys.readouterr().out
+    assert all(c.isprintable() or c == "\n" for c in out)
+    assert any("\x9b31m" in e["path"] + e["message"] for e in json.loads(out)[0]["errors"])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not allow these names")
+def test_file_names_escape_terminal_codes(tmp_path, capsys):
+    path = tmp_path / f"{HOSTILE}.json"
+    path.write_text("{}", encoding="utf-8")
+    assert main(["tab", "validate", str(path)]) == 1
+    assert_escaped(capsys.readouterr())
+
+
+def test_a_path_with_a_no_break_space_can_be_copied(tmp_path, capsys):
+    folder = tmp_path / "mis\u00a0fichas"
+    assert main(["song", "new", "x", "--dir", str(folder)]) == 0
+    assert f"song validate {folder / 'x.json'}" in capsys.readouterr().out

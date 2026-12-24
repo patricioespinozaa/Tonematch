@@ -1,0 +1,90 @@
+/* tonematch — views "Canciones" and "Ficha" (F0015). Tokens and shared components: app.css. */
+
+/* SongRow */
+.songs { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.songs li + li { border-top: 1px solid var(--line); }
+.song { display: grid; grid-template-columns: 76px minmax(0, 1fr) 160px 20px; gap: 16px; align-items: center; min-height: 72px; padding: 12px 20px; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+.song:hover { background: var(--zone); color: var(--text); }
+.song:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
+.song__slot { font-family: var(--mono); font-size: 15px; color: var(--ref-text); }
+.song__main { display: flex; flex-direction: column; min-width: 0; }
+.song__title { font-size: 17px; font-weight: 500; color: var(--text); }
+.song__tuning { font-size: 14px; color: var(--text-2); }
+.song__tuning--error { color: var(--err); }
+
+.song-new { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 16px; align-items: end; }
+.song-new input { width: 100%; font-family: var(--sans); }
+.song-new input, .sheet-text { border-color: var(--control-line); }
+.error-text:empty, .sheet-saved:empty { display: none; }
+
+/* Head of the sheet */
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.back:hover { color: var(--text); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.facts div { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 15px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.sheet-head__text { min-width: 0; flex: 1 1 320px; overflow-wrap: anywhere; }
+.sheet-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.sheet-pick:not(:has(> :not([hidden], :empty))) { display: none; }
+.sheet-pick > * { min-width: 0; overflow-wrap: anywhere; }
+.sheet-list { margin: 0; padding-left: 18px; font-size: 15px; overflow-wrap: anywhere; }
+.sheet-list li + li { margin-top: 8px; }
+
+#sheet-problems-title { margin: 0; }
+
+/* Editor: the text area takes the look of Field */
+.sheet-text { width: 100%; min-height: 320px; padding: 12px; border-width: 1px; border-style: solid; border-radius: 8px; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 14px; line-height: 1.6; resize: vertical; tab-size: 2; }
+
+/* AmpPanel */
+.amp { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 32px; }
+.amp__channel { display: flex; flex-direction: column; gap: 2px; min-width: 72px; }
+.amp__channel strong { font-size: 22px; font-weight: 600; }
+.knobs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 20px; }
+.knob { width: 68px; display: flex; flex-direction: column; align-items: center; }
+.knob__track, .knob__val { fill: none; stroke-width: 4; stroke-linecap: round; stroke: var(--line-2); }
+.knob__val { stroke: var(--ref); }
+.knob__cap { fill: var(--raised); stroke: var(--control-line); }
+.knob__mark { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.knob__value { font-family: var(--mono); font-size: 20px; font-weight: 500; line-height: 1.2; }
+.knob__name { max-width: 100%; font-size: 13px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+
+/* PatchChain */
+.chain { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start; }
+.block { min-width: 0; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); padding: 16px; }
+.block__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: center; margin-bottom: 12px; }
+.block__n { grid-row: 1 / 3; width: 32px; height: 32px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-family: var(--mono); font-size: 14px; }
+.block__name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.block__role { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.params { margin: 0; display: grid; gap: 8px; }
+.params > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 14px; }
+.params dt { color: var(--text-2); overflow-wrap: anywhere; }
+.params dd { margin: 0; font-family: var(--mono); font-weight: 500; }
+.params__bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.params__bar span { display: block; height: 100%; background: var(--neutral-bar); }
+
+/* Tweaks */
+.tweaks { list-style: none; margin: 0; padding: 0; }
+.tweaks li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; overflow-wrap: anywhere; }
+.tweaks li:last-child { border-bottom: 0; }
+.tweaks__if { color: var(--muted); }
+.tweaks__then { font-weight: 500; }
+
+/* LintNotice */
+.lint { display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; border: 1px solid var(--ref-line); border-radius: 12px; background: var(--ref-surface); font-size: 15px; }
+.lint p { min-width: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.lint__rule { font-family: var(--mono); font-size: 13px; padding: 2px 8px; border-radius: 6px; background: var(--ref-soft); color: var(--ref-text); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .song { grid-template-columns: 44px minmax(0, 1fr) 20px; padding: 12px 16px; gap: 0 12px; }
+  .song__tuning { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .song > svg { grid-row: 1 / 3; grid-column: 3; }
+  .song-new { grid-template-columns: minmax(0, 1fr); }
+  .tweaks li { grid-template-columns: 1fr; gap: 2px; }
+  .knobs { gap: 8px; justify-content: space-between; width: 100%; }
+  .knob { width: 50px; }
+  .knob svg { width: 50px; height: 50px; }
+  #sheet-actions, #sheet-actions .btn { width: 100%; }
+  .sheet-pick .segmented button { padding: 0 10px; }
+  .sheet-text { font-size: 16px; line-height: 1.5; } /* smaller text makes a phone zoom in */
+}

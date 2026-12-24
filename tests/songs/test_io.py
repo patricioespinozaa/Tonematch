@@ -1,3 +1,4 @@
+import io as io_module
 import json
 
 import pytest
@@ -107,3 +108,46 @@ def test_text_that_cannot_be_saved(folder):
     with pytest.raises(UnicodeEncodeError):
         io.save_sheet(path, {"title": "\ud83c"})
     assert not list(folder.glob("*.tmp"))
+
+
+@pytest.mark.parametrize(
+    ("title", "slug"),
+    [
+        ("R U Mine?", "r-u-mine"),
+        ("Canción de Otoño", "cancion-de-otono"),
+        ("Don't Stop", "dont-stop"),
+        ("  ¿?  ", ""),
+        ("夜に", ""),
+        ("a" * 200, "a" * io.MAX_SLUG),
+    ],
+)
+def test_slug_for_a_title(title, slug):
+    assert io.slug_for(title) == slug
+
+
+def test_create_with_fields_keeps_the_rest_of_the_template():
+    path = io.create_sheet("loser", fields={"title": "Loser", "artist": "Tame Impala"})
+    data = io.read_sheet(path)
+    template = io.read_sheet(io.create_sheet("x"))
+    assert (data["title"], data["artist"]) == ("Loser", "Tame Impala")
+    assert data["patches"] == template["patches"]
+
+
+def test_failed_creation_does_not_block_the_name(folder, monkeypatch):
+    class FullDisk(io_module.BytesIO):
+        def write(self, _):
+            raise OSError("No space left on device")
+
+    real_open = io.Path.open
+
+    def open_full(self, mode="r", **options):
+        if mode != "xb":
+            return real_open(self, mode, **options)
+        self.touch()
+        return FullDisk()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(io.Path, "open", open_full)
+        with pytest.raises(io.SongFileError, match="No se pudo crear"):
+            io.create_sheet("loser")
+    assert io.create_sheet("loser") == folder / "loser.json"

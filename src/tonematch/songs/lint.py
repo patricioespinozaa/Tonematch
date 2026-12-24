@@ -47,11 +47,16 @@ class _Chain:
     def __init__(self, patch: SongPatch, catalog: Catalog) -> None:
         self.patch, self.catalog = patch, catalog
         self.effects = [_effect(b, catalog) for b in patch.chain]
-        self.roles = [_ROLES.get(e.name, e.category) if e else None for e in self.effects]
+        self.roles = [block_role(e) if e else None for e in self.effects]
 
     def at(self, *roles: str) -> list[int]:
         """Return the positions of the blocks with one of the roles."""
         return [i for i, role in enumerate(self.roles) if role in roles]
+
+
+def block_role(effect: Effect) -> str:
+    """Return what a block does in the chain: its catalog category, with a few exceptions."""
+    return _ROLES.get(effect.name, effect.category)
 
 
 def _effect(block: Block, catalog: Catalog) -> Effect | None:
