@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0014](../../../docs/features/F0014-mastil-del-practicador.md).
+Feature record: [F0014](../../../../docs/features/F0014-mastil-del-practicador.md).
 
 ## Why
 
@@ -14,7 +14,7 @@ the same shape, inlays and string spacing that they have in their hands (issue #
 - A selector next to the "Mástil" box chooses between "Mástil 2D", "Mástil 3D" and "Guitarra 3D".
 - The model can be turned by dragging.
 - Three.js is added, served by ToneMatch and loaded only when 3D is chosen
-  ([ADR-0007](../../../docs/adr/ADR-0007-three-js-served-locally.md)).
+  ([ADR-0007](../../../../docs/adr/ADR-0007-three-js-served-locally.md)).
 
 It changes the Practicar view.
 

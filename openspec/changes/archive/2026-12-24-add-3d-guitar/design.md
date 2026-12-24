@@ -4,7 +4,7 @@
 
 Step 1 of F0014 left `neck.js`, which says what the hand does at each position without drawing it.
 The requirements are in `specs/`. The choice of library is in
-[ADR-0007](../../../docs/adr/ADR-0007-three-js-served-locally.md).
+[ADR-0007](../../../../docs/adr/ADR-0007-three-js-served-locally.md).
 
 ## Goals / Non-Goals
 

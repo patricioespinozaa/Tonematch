@@ -6,10 +6,10 @@
 | **Author** | patricioespinozaa |
 | **Created** | 2026-12-24 |
 | **Modules** | web |
-| **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/add-practice-fretboard/proposal.md) (step 1) and [`add-3d-guitar`](../../openspec/changes/add-3d-guitar/proposal.md) (step 2) |
+| **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/add-practice-fretboard/proposal.md) (step 1) and [`add-3d-guitar`](../../openspec/changes/archive/2026-12-24-add-3d-guitar/proposal.md) (step 2) |
 | **Views** | Practicar, with the Fretboard component of the design system |
 | **Issue** | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
-| **PR** | [PR 38](https://github.com/patricioespinozaa/Tonematch/pull/38) (step 1) |
+| **PR** | [PR 38](https://github.com/patricioespinozaa/Tonematch/pull/38) (step 1) and [PR 40](https://github.com/patricioespinozaa/Tonematch/pull/40) (step 2) |
 | **Related** | F0012, [ADR-0007](../adr/ADR-0007-three-js-served-locally.md) |
 
 ## Summary

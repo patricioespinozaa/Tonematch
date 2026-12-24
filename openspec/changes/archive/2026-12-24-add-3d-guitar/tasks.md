@@ -16,4 +16,4 @@
 ## 3. Close
 
 - [x] 3.1 Update F0014, ADR-0007, `docs/architecture.md`, `docs/README.md` and `CHANGELOG.md`; `pytest` and `ruff` pass
-- [ ] 3.2 Run code-review at high, resolve its findings and archive the change
+- [x] 3.2 Run code-review at high, resolve its findings and archive the change
