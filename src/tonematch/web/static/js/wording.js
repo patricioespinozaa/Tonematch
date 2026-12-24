@@ -105,7 +105,7 @@ export function progress(takes) {
       : "Estás más lejos que en la primera.";
   const hit = all.findIndex((d) => d <= goal) + 1; // number of the first take that reached the goal, or 0
   if (last <= goal) return { title: `Llegaste al objetivo en la toma ${hit}`, detail };
-  if (hit) return { title: `Llegaste al objetivo en la toma ${hit}, pero la última se alejó`, detail };
+  if (hit > 1) return { title: `Llegaste al objetivo en la toma ${hit}, pero la última se alejó`, detail };
   if (same) return { title: "Sigues a la misma distancia", detail };
   if (last > first) return { title: "Te alejaste de la referencia", detail };
   const worse = signed(last - all[all.length - 2]).startsWith("+");

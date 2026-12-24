@@ -47,7 +47,14 @@ def say(run_js):
         ([MIDDLE, TREBLE_DOWN, COMPRESSOR], "Sube Middle y después baja Treble"),
         ([TREBLE_DOWN], "Baja Treble"),
         (
-            [_suggestion("EQ gráfico", control_id="graphic_eq", value="+4,0 dB en 1,2 kHz", value_num=1250.0)],
+            [
+                _suggestion(
+                    "EQ gráfico",
+                    control_id="graphic_eq",
+                    value="+4,0 dB en 1,2 kHz",
+                    value_num=1250.0,
+                )
+            ],
             "Sube el EQ gráfico en 1,2 kHz",
         ),
         ([MIDDLE, _suggestion("Delay")], "Sube Middle y después agrega un delay"),

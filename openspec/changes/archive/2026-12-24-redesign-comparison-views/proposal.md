@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0016](../../../docs/features/F0016-redesign-comparison-views.md).
+Feature record: [F0016](../../../../docs/features/F0016-redesign-comparison-views.md).
 
 ## Why
 
