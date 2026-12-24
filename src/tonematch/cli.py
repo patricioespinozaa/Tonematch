@@ -40,7 +40,7 @@ DIR_HELP = f"carpeta de las fichas (por defecto ${DIR_VARIABLE} o {DEFAULT_DIR})
 
 
 def _print(text: str, file: TextIO | None = None) -> None:
-    """Print text that quotes a file: it can come from someone else, so nothing in it is obeyed."""
+    """Print text that quotes a file or its name, without codes that the terminal would obey."""
     print(printable(text), file=file)
 
 
@@ -59,9 +59,9 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 def cmd_separate(args: argparse.Namespace) -> int:
     song = Path(args.song)
     out = Path(args.out) if args.out else Path(f"{song.stem}-guitarra.wav")
-    print(f"Separando la guitarra de {song.name}. Puede tardar varios minutos…", file=sys.stderr)
+    _print(f"Separando la guitarra de {song.name}. Puede tardar varios minutos…", sys.stderr)
     export_guitar(song, out)
-    print(f"Guitarra guardada en {out}")
+    _print(f"Guitarra guardada en {out}")
     return 0
 
 
@@ -92,12 +92,12 @@ def cmd_compare(args: argparse.Namespace) -> int:
     _print(to_markdown(result, sources))
     if args.json:
         Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
-        print(f"\nInforme JSON guardado en {args.json}")
+        _print(f"\nInforme JSON guardado en {args.json}")
         if song and result.suggestions:
             folder = ["--dir", args.dir] if args.dir else []
             words = ["tonematch", "song", "apply", args.song, *folder, "--report", args.json]
             command = " ".join(f'"{w}"' if " " in str(w) else str(w) for w in words)
-            print(f"Para guardar en la ficha los cambios que apliques: {command} --changes 1")
+            _print(f"Para guardar en la ficha los cambios que apliques: {command} --changes 1")
     return 0
 
 
@@ -157,14 +157,14 @@ def cmd_catalog(args: argparse.Namespace) -> int:
 
 def cmd_song_new(args: argparse.Namespace) -> int:
     path = create_song(args.slug, args.dir)
-    print(f"Ficha creada en {path}\nEdítala y revísala con: tonematch song validate {path}")
+    _print(f"Ficha creada en {path}\nEdítala y revísala con: tonematch song validate {path}")
     return 0
 
 
 def cmd_song_list(args: argparse.Namespace) -> int:
     songs = list_songs(args.dir)
     if not songs:
-        print(f"No hay fichas en {songs_dir(args.dir)}. Crea una con: tonematch song new <nombre>")
+        _print(f"No hay fichas en {songs_dir(args.dir)}. Crea una con: tonematch song new <nombre>")
         return 0
     _print(render_list([(slug, result.song) for slug, result in songs if result.song]))
     for slug, result in songs:
@@ -243,9 +243,9 @@ def cmd_tab_validate(args: argparse.Namespace) -> int:
     else:
         for path, found in results:
             if not found:
-                print(f"{path}: válida")
+                _print(f"{path}: válida")
                 continue
-            print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
+            _print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
             for error in found:
                 print(f"  {_printable(str(error))}")
     return 1 if any(found for _, found in results) else 0

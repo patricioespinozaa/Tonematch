@@ -370,13 +370,16 @@ def test_errors_of_a_sheet_escape_terminal_codes(command, tmp_path, capsys):
 def test_compare_escapes_the_title_of_the_sheet(hostile_sheet, tmp_path, capsys):
     sheet = json.loads(hostile_sheet.read_text(encoding="utf-8"))
     sheet["patches"][0]["chain"].pop()  # an unknown block cannot be compared
+    sheet["title"] += "\n## Fin"
     hostile_sheet.write_text(json.dumps(sheet), encoding="utf-8")
     capsys.readouterr()
     take = tmp_path / "toma.wav"
     sf.write(take, performance("riff", seed=1, seconds=8), SR)
     song = ["--song", str(hostile_sheet)]
     assert main(["compare", "--mine", str(take), "--reference", str(take), *song]) == 0
-    assert_escaped(capsys.readouterr())
+    captured = capsys.readouterr()
+    assert_escaped(captured)
+    assert "\\n## Fin" in captured.out
 
 
 def test_tab_validate_json_escapes_terminal_codes(tmp_path, capsys):
@@ -386,3 +389,11 @@ def test_tab_validate_json_escapes_terminal_codes(tmp_path, capsys):
     out = capsys.readouterr().out
     assert all(c.isprintable() or c == "\n" for c in out)
     assert any("\x9b31m" in e["path"] + e["message"] for e in json.loads(out)[0]["errors"])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not allow these names")
+def test_file_names_escape_terminal_codes(tmp_path, capsys):
+    path = tmp_path / f"{HOSTILE}.json"
+    path.write_text("{}", encoding="utf-8")
+    assert main(["tab", "validate", str(path)]) == 1
+    assert_escaped(capsys.readouterr())

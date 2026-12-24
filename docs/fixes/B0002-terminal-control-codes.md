@@ -34,18 +34,22 @@ not the 8-bit codes such as `\x9b`, nor the characters that reverse the text.
 
 Every command that quotes a file prints it through `cli._print`, which uses the same `printable`
 as `advise`: `song show`, `list`, `validate` and `apply`, `compare` (title and patch of the
-sheet), `tab validate --json` and the error messages of all commands. `printable` escapes as JSON
+sheet), `tab validate`, the names of files and the error messages of all commands. `printable` escapes as JSON
 does, so the JSON outputs keep their content.
 
 **Discarded:** rejecting those characters when the sheet is read. A sheet that is valid today
 would stop working, and the errors would still have to quote them.
 
-**Known effect:** `printable` also escapes the no-break space, as `advise` already does. Line
-breaks inside a text are kept.
+A line break inside a text could forge a line of the output, such as `x.json: Ficha válida.`. It
+is shown as `\n` in `song list`, `validate` and `apply`, and in the title that `compare` shows.
+`song show` keeps it: a note can have several lines, and the whole output is the sheet.
+
+**Known effect:** `printable` also escapes the no-break space, as `advise` already does.
 
 ## 5. Regression test
 
-All in `tests/test_cli.py`; all fail before the fix and pass after.
+In `tests/test_cli.py`, except the last one, in `tests/songs/test_render.py`. All fail before the
+fix and pass after.
 
 | test | covers |
 |---|---|
@@ -53,6 +57,8 @@ All in `tests/test_cli.py`; all fail before the fix and pass after.
 | `test_errors_of_a_sheet_escape_terminal_codes` | sheets with errors |
 | `test_compare_escapes_the_title_of_the_sheet` | `compare --song` |
 | `test_tab_validate_json_escapes_terminal_codes` | `tab validate --json` |
+| `test_file_names_escape_terminal_codes` | names of files |
+| `test_a_line_break_cannot_forge_a_line` | line breaks in `list`, `validate` and `apply` |
 
 ## 6. Impact
 
