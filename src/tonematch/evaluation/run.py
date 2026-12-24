@@ -1,7 +1,7 @@
 """Runs the evaluation cases and summarizes hits, false positives and errors.
 
 Usage: `tonematch evaluate` (or `python -m tonematch.evaluation.run`).
-An "analyzer" is any function (mine, refs, sr) -> list of suggestions as dicts with
+An "analyzer" is any function (mine, refs, sr, mix) -> list of suggestions as dicts with
 `control_id`, `action`, `knob_delta` and `value` (optional): that way different versions of
 the algorithm can be compared with the same cases.
 """
@@ -18,7 +18,7 @@ import numpy as np
 from tonematch.evaluation.cases import CASES, EQ_CONTROLS, Case
 from tonematch.evaluation.synth import SR
 
-Analyzer = Callable[[np.ndarray, list[np.ndarray], int], list[dict]]
+Analyzer = Callable[[np.ndarray, list[np.ndarray], int, np.ndarray | None], list[dict]]
 
 
 @dataclass
@@ -86,7 +86,7 @@ def evaluate(analyzer: Analyzer, cases: list[Case] = CASES) -> list[CaseResult]:
     for case in cases:
         mine, refs = case.render()
         t0 = time.perf_counter()
-        suggestions = analyzer(mine, refs, SR)
+        suggestions = analyzer(mine, refs, SR, case.mix(refs))
         r = score_case(case, suggestions)
         r.seconds = round(time.perf_counter() - t0, 2)
         results.append(r)
@@ -133,10 +133,12 @@ def format_table(results: list[CaseResult]) -> str:
     return "\n".join(lines)
 
 
-def current_analyzer(mine: np.ndarray, refs: list[np.ndarray], sr: int) -> list[dict]:
+def current_analyzer(
+    mine: np.ndarray, refs: list[np.ndarray], sr: int, mix: np.ndarray | None = None
+) -> list[dict]:
     from tonematch.service import compare_arrays
 
-    return [s.to_dict() for s in compare_arrays(mine, refs, sr).suggestions]
+    return [s.to_dict() for s in compare_arrays(mine, refs, sr, mix=mix).suggestions]
 
 
 def main(json_path: str | None = None) -> int:

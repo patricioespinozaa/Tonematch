@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from tonematch.evaluation.fx import Amp
-from tonematch.evaluation.synth import performance
+from tonematch.evaluation.fx import Amp, eq
+from tonematch.evaluation.synth import SR, performance
 
 EQ_CONTROLS = {"bass", "middle", "treble", "presence"}
 ALL_CONTROLS = EQ_CONTROLS | {"gain", "compressor", "graphic_eq", "reverb", "delay", "modulation"}
@@ -35,6 +35,10 @@ class Case:
     effect_truth: dict[str, float] = field(default_factory=dict)  # e.g. {"delay_ms": 375}
     seconds: float | None = None  # length of the take (None = TAKE_SECONDS)
     known_limit: str | None = None  # documented limitation: does not count as a failure
+    # The reference is a guitar separated from a song (B0003).
+    bass_line_db: float | None = None  # level of the bass of the song over the guitar
+    lost_bass_db: float = 0.0  # low end that the separation gave to the bass
+    leaked_bass: float = 0.0  # part of the energy of the bass that stayed in the guitar
 
     def render(self, seconds: float | None = None) -> tuple[np.ndarray, list[np.ndarray]]:
         seconds = seconds or self.seconds or TAKE_SECONDS
@@ -47,7 +51,27 @@ class Case:
             )
             for i, amp in enumerate(self.refs)
         ]
-        return mine, refs
+        return mine, [self._separate(r) for r in refs]
+
+    def _separate(self, guitar: np.ndarray) -> np.ndarray:
+        """Add the errors of the separation to a guitar."""
+        if self.lost_bass_db:
+            guitar = eq(guitar, "lowshelf", 150, self.lost_bass_db, 0.7)
+        if self.leaked_bass:
+            guitar = guitar + np.sqrt(self.leaked_bass) * self._bass_line(guitar)
+        return guitar
+
+    def _bass_line(self, guitar: np.ndarray) -> np.ndarray:
+        seconds = len(guitar) / SR
+        bass = performance("riff", seed=20, transpose=-12, seconds=seconds, brightness=0.1)
+        return 10 ** (self.bass_line_db / 20) * np.std(guitar) / np.std(bass) * bass
+
+    def mix(self, refs: list[np.ndarray]) -> np.ndarray | None:
+        """The song that the references were separated from, or None if they were not."""
+        if self.bass_line_db is None:
+            return None
+        # The part of the bass that is already in the guitar is not added twice.
+        return refs[0] + (1 - np.sqrt(self.leaked_bass)) * self._bass_line(refs[0])
 
     @property
     def forbidden(self) -> set[str]:
@@ -244,5 +268,67 @@ CASES: list[Case] = [
         expect={"middle": "subir"},
         allow=frozenset({"graphic_eq", "presence"}),
         eq_truth_db={"middle": 6},
+    ),
+    Case(
+        "song_same_tone",
+        "Mismo patch, separado de una canción cuyo bajo se llevó 6 dB de graves",
+        BASE,
+        (BASE,),
+        seconds=24,
+        bass_line_db=6,
+        lost_bass_db=-6,
+    ),
+    Case(
+        "song_leaked_bass",
+        "Mismo patch, separado de una canción cuyo bajo dejó un 0,5 % de su energía en la guitarra",
+        BASE,
+        (BASE,),
+        seconds=24,
+        bass_line_db=13,
+        leaked_bass=0.005,
+    ),
+    Case(
+        "song_several",
+        "Mismo patch, separado de tres canciones que perdieron 6 dB de graves",
+        BASE,
+        (BASE, BASE, BASE),
+        seconds=24,
+        bass_line_db=8,
+        lost_bass_db=-6,
+    ),
+    Case(
+        "song_middle_up",
+        "Lo mismo, con +6 dB de medios: el cambio real se mantiene",
+        BASE,
+        (Amp(drive_db=6, middle_db=6),),
+        seconds=24,
+        expect={"middle": "subir"},
+        allow=frozenset({"graphic_eq"}),
+        eq_truth_db={"middle": 6},
+        bass_line_db=6,
+        lost_bass_db=-6,
+    ),
+    Case(
+        "song_bass_down",
+        "Referencia con −6 dB de graves, separada de una canción con el bajo suave",
+        BASE,
+        (Amp(drive_db=6, bass_db=-6),),
+        seconds=24,
+        expect={"bass": "bajar"},
+        allow=frozenset({"graphic_eq"}),
+        eq_truth_db={"bass": -6},
+        bass_line_db=-20,
+    ),
+    Case(
+        "song_bass_down_masked",
+        "Referencia con −6 dB de graves, separada de una canción con el bajo fuerte",
+        BASE,
+        (Amp(drive_db=6, bass_db=-6),),
+        seconds=24,
+        expect={"bass": "bajar"},
+        allow=frozenset({"graphic_eq"}),
+        bass_line_db=6,
+        known_limit="El bajo tapa los graves de la guitarra: un cambio real de Bass no se distingue "
+        "de lo que pierde la separación (song_same_tone). El informe lo dice.",
     ),
 ]

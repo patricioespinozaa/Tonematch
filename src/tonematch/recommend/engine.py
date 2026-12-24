@@ -190,7 +190,11 @@ def _compressor(diff: ToneDiff, drive: Suggestion | None) -> Suggestion | None:
 
 
 def _eq(
-    fit: EqFit, scales: dict[str, float], after_gain: bool, significance: float = SIGNIFICANCE
+    fit: EqFit,
+    scales: dict[str, float],
+    after_gain: bool,
+    significance: float = SIGNIFICANCE,
+    low_end_masked: bool = False,
 ) -> list[tuple[float, Suggestion]]:
     out = []
     for c in CONTROLS:
@@ -206,6 +210,8 @@ def _eq(
             if abs(x) >= 3 * se and not after_gain
             else ("media" if not after_gain else "baja")
         )
+        if c == "bass" and low_end_masked:
+            conf = "baja"
         reason = (
             f"Explica ~{_n(abs(db))} dB {'de menos' if x > 0 else 'de más'} en la zona de "
             f"{CONTROL_LABEL[c]} ({_ZONE[c]})."
@@ -230,6 +236,13 @@ def _eq(
         )
     return out
 
+
+_COVERED = "los otros instrumentos de la canción tapan los graves de la guitarra."
+_UNKNOWN_BASS = (
+    f"No se puede saber si necesitas mover Bass: {_COVERED} Ajústalo de oído o compara solo "
+    "con una guitarra aislada."
+)
+_MASKED_BASS = f"El cambio de Bass es poco fiable: {_COVERED} Confírmalo de oído."
 
 _ZONE = {
     "bass": "graves, < 250 Hz",
@@ -457,6 +470,7 @@ def recommend(diff: ToneDiff, calibration: Calibration | None = None) -> Recomme
         cal.scales,
         after_gain=drive is not None,
         significance=SIGNIFICANCE_MISMATCH if diff.register_mismatch else SIGNIFICANCE,
+        low_end_masked=diff.low_end_masked,
     )
     if drive is None and not diff.register_mismatch:
         ranked += _graphic_eq(diff, fit)
@@ -464,6 +478,9 @@ def recommend(diff: ToneDiff, calibration: Calibration | None = None) -> Recomme
     ordered = [s for _, s in ranked] + effects
 
     suggestions = [Suggestion(**{**s.to_dict(), "priority": i + 1}) for i, s in enumerate(ordered)]
+    if diff.low_end_masked:
+        moved = any(s.control_id == "bass" for s in suggestions)
+        notes.append(_MASKED_BASS if moved else _UNKNOWN_BASS)
     character = {
         "drive": drive_info,
         "dynamics": {

@@ -5,7 +5,7 @@ knobs to move on your pedal to get closer. It is built for the **Zoom G1X
 Four**, but the analysis works for any gear.
 
 > Status: v0.3, experimental. Validated with an evaluation with known answers
-> (18/18 cases, no false positives; see
+> (23/23 cases, no false positives; see
 > [F0009](docs/features/F0009-analisis-v2.md)). It still has to be validated with
 > real recordings.
 
@@ -114,8 +114,10 @@ tonematch separate song.mp3      # creates song-guitarra.wav
   `~/.tonematch/separated/`, so it is separated only once. Delete that folder
   whenever you want the space back.
 - The separation is not perfect: traces of other instruments can remain, the guitar
-  can lose low end, and two guitars come out together. Confirm the EQ changes by ear,
-  above all Bass.
+  can lose low end, and two guitars come out together. Confirm the EQ changes by ear.
+- Where other instruments are much louder than the guitar, almost always in the low
+  end, ToneMatch asks for more evidence before suggesting a change. If it cannot judge
+  Bass, the report says so: set it by ear or compare with an isolated guitar.
 - Demucs' author says that the license of this model's weights is unclear and likely
   non-commercial. ToneMatch does not include them.
 
@@ -294,7 +296,7 @@ tonematch evaluate
 
 It generates synthetic takes with known changes (EQ, saturation, compressor,
 reverb, delay, tremolo, chorus, another take, another octave, references that
-disagree) and checks what the algorithm suggests. Current result: 18/18 cases, 0
+disagree) and checks what the algorithm suggests. Current result: 23/23 cases, 0
 false positives and a mean EQ error of 3.3 points (version 0.2 got 3/17, with 14
 false positives and an error of 21 points).
 
@@ -307,7 +309,8 @@ false positives and an error of 21 points).
 - A mastering limiter in the reference can look like "more saturation".
 - Known limitations (measured in the evaluation): a 6 dB Bass change is not
   detected with 12 s takes (it is with 24 s); delay is not detected with legato
-  notes or together with a long reverb.
+  notes or together with a long reverb; with a full song, a real Bass change is not
+  detected if the bass covers the low end of the guitar.
 - The knob shapes are generic, not those of each amp in the pedal; calibration
   corrects the scale, not the shape.
 

@@ -61,7 +61,7 @@ asks to change between the original guitar and the separated one: ideally nothin
   the test song that comes with Demucs, and 38 dB in the worst case, the synthetic guitar of
   `evaluation/`, which the model does not recognize as a guitar.
 - **Bass is the weak point:** three of the four guitars get a Bass change that they do not need, with high
-  confidence. The report asks to confirm it by ear.
+  confidence. Fixed in [B0003](../fixes/B0003-false-bass-separated.md).
 - **Time:** a 36 s song took 47 s, download included. The second run took 0.01 s.
 
 ## History
@@ -70,3 +70,4 @@ asks to change between the original guitar and the separated one: ideally nothin
 |---|---|---|
 | 2026-12-23 | patricioespinozaa | created |
 | 2026-12-23 | patricioespinozaa | implemented, tested with the real weights and archived |
+| 2026-12-24 | patricioespinozaa | B0003: separated guitars add uncertainty, R-03 changed, R-10 and R-11 added |

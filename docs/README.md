@@ -63,6 +63,7 @@ The issue of each open feature is linked in its record.
 |---|---|---|---|
 | [B0001](fixes/B0001-reverb-falsa-notas-cortas.md) | False reverb in dry takes with short notes | high | fixed |
 | [B0002](fixes/B0002-terminal-control-codes.md) | Song sheets can send control codes to the terminal | low | fixed |
+| [B0003](fixes/B0003-false-bass-separated.md) | Separated guitars can cause a false Bass suggestion | high | fixed |
 
 ## Audits
 
