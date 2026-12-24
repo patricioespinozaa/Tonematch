@@ -1,6 +1,8 @@
 /* View "Practicar": opens a tab and connects the controls, the player and the sheet. */
 import { $, el, wireDrop } from "../dom.js";
 import { openTab, TabFileError } from "./file.js";
+import { drawFretboard } from "./fretboard.js";
+import { fretWindow, handAt } from "./neck.js";
 import { Player } from "./player.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
 import { describe, drawSection, stringsAndFrets, techniquesUsed } from "./sheet.js";
@@ -19,6 +21,7 @@ let song = null;
 let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
+let fretboard = null;
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -107,6 +110,7 @@ function renderLoop() {
   renderChoice($("#practice-loop"), Object.entries(LOOP_NAMES), preferences.loop, (loop) => {
     set({ loop });
     renderLoop();
+    showNeck(); // what comes next depends on what repeats
     focusCurrent("#practice-loop");
   });
 }
@@ -139,6 +143,7 @@ function renderSection() {
     (id) => { track = id; renderSection(); showPosition(); focusCurrent("#practice-tracks"); });
   $("#practice-tracks").hidden = section.tracks.length < 2;
   sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, seek);
+  fretboard = drawFretboard($("#practice-fretboard"), { ...fretWindow(song, at.measure, track), tuning: song.tuning });
 }
 
 /* The buttons of a group are drawn again after a click: keep the focus on the chosen one. */
@@ -150,8 +155,15 @@ function say(text) {
   $("#practice-say").textContent = text;
 }
 
+function showNeck() {
+  const hand = handAt(song, at, track, preferences.loop);
+  fretboard.show(hand);
+  $("#practice-next").textContent = hand.next ? stringsAndFrets(hand.next) : "nada más";
+}
+
 function showPosition() {
   sheet.moveTo(at);
+  showNeck();
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
@@ -168,7 +180,11 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (newMeasure && player.playing) sheet.node(at.measure).scrollIntoView({ block: "nearest" });
+  if (newMeasure && player.playing) showMeasure();
+}
+
+function showMeasure() {
+  sheet.node(at.measure).scrollIntoView({ block: "nearest" });
 }
 
 /* ---------- controls ---------- */
@@ -184,6 +200,7 @@ function toggle() {
   ended = false;
   player.play(at);
   renderPlay();
+  if (preferences.neck) showMeasure(); // the neck may cover it
 }
 
 function stop() {
@@ -204,6 +221,7 @@ function changeTempo(step) {
   renderTempo();
   renderSection();
   sheet.moveTo(at);
+  showNeck();
 }
 
 function previousMeasure() {
@@ -257,6 +275,13 @@ export function initPractice() {
     box.checked = preferences[name];
     box.addEventListener("change", () => set({ [name]: box.checked }));
   }
+  const neck = $("#practice-show-neck");
+  neck.checked = preferences.neck;
+  $("#practice-neck").hidden = !preferences.neck;
+  neck.addEventListener("change", () => {
+    set({ neck: neck.checked });
+    $("#practice-neck").hidden = !neck.checked;
+  });
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
 }

@@ -64,7 +64,7 @@ there and to this table.
 | `web/live.py` | sessions of the live mode: measurements of the references and one update after another (F0006) | keep audio |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute audio measurements; the waveform and the playback volume serve to choose and to listen, and are never a result |
 | `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`, `songs.js`, `target.js`). `live.js` listens through `live-worklet.js`, which runs in the audio thread. `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js` and `live.js`, which open the report |
-| `web/static/js/practice/` | the practice view: `file.js` opens the tab, `schema.js` validates it, `song.js` says what comes next and for how long, `player.js` sounds, `sheet.js` draws and `view.js` connects them | send the tab to the server; touch the DOM in `schema.js`, `song.js` or `player.js` |
+| `web/static/js/practice/` | the practice view: `file.js` opens the tab, `schema.js` validates it, `song.js` says what comes next and for how long, `player.js` sounds, `sheet.js` draws the tab, `neck.js` says what the hand holds and what comes next, `fretboard.js` draws it and `view.js` connects them | send the tab to the server; touch the DOM in `schema.js`, `song.js`, `neck.js` or `player.js` |
 
 ## Decision flow (F0009)
 
@@ -119,7 +119,10 @@ file on the computer ──File API──▶ file.js ──▶ schema.js (errors
                                                                                  │
                                     view.js ◀── what already sounded ── player.js┤
                                        │                              (Web Audio)│
-                                       └──────────▶ sheet.js ◀───────────────────┘
+                                       ├──────────▶ sheet.js ◀───────────────────┤
+                                       └─▶ neck.js ─▶ fretboard.js (F0014)        │
+                                              ▲                                  │
+                                              └──────────────────────────────────┘
 ```
 
 The server only delivers the static files. `tabs/schema.py` and `practice/schema.js`
