@@ -13,7 +13,7 @@ import { SLOTS_PER_BEAT } from "./schema.js";
 
 const TEMPO_STEP = 5;
 const MAX_ERRORS_SHOWN = 5;
-const BAR_PX = 150; // top of the screen that the position bar takes at most
+const IDLE_MS = 5000; // without touching anything, the player has the hands on the guitar
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 const NECK_VIEW_NAMES = { "2d": "Mástil 2D", neck: "Mástil 3D", guitar: "Guitarra 3D" };
@@ -24,6 +24,8 @@ let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
 let instrument = null;
+let scrolledTo = 0; // where the page was, to know when the user scrolls up
+let touchedAt = 0; // last time that the user did something, in ms
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -147,7 +149,7 @@ function renderPlay() {
 function renderSection() {
   const section = sectionOf(song, at.measure);
   const shownTrack = trackAt(song, at.measure, track);
-  const key = JSON.stringify([section.first, shownTrack, tempo(), preferences.loop]);
+  const key = JSON.stringify([section.first, shownTrack, track, tempo(), preferences.loop]);
   if (key === shown) return;
   shown = key;
   renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
@@ -193,11 +195,11 @@ function showPosition() {
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
+    note?.hint, // first: the bar shows two lines while it plays
     sectionOf(song, at.measure).name,
     `compás ${song.measures[at.measure].number}`,
     `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
     note && `${stringsAndFrets(note)}, ${describe(note)}`,
-    note?.hint,
   ].filter(Boolean).join(" · ");
 }
 
@@ -206,8 +208,11 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  // With the neck at rest the user is on the controls: scrolling would take them away.
-  if (newMeasure && player.playing && (following() || !preferences.neck)) showMeasure();
+  if (!player.playing) return;
+  // With the neck at rest the user is on the controls: scrolling at once would take them away.
+  const idle = performance.now() - touchedAt > IDLE_MS;
+  if (newMeasure && (following() || !preferences.neck)) showMeasure();
+  else if (at.slot === 0 && preferences.neck && !following() && idle) follow();
 }
 
 /* Keeps the neck in view from now on, with the current measure above it. */
@@ -216,15 +221,25 @@ function follow() {
   if (preferences.neck) showMeasure();
 }
 
-const following = () => $("#practice-neck").classList.contains("is-following");
+const following = () => preferences.neck && $("#practice-neck").classList.contains("is-following");
+
+/* The controls are above the window. */
+const passedControls = () => $("#practice-loop").getBoundingClientRect().bottom < 0;
 
 /* Scrolling up to the controls rests the neck; going back to the tab while it plays brings it. */
-function watchControls() {
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) unfollow();
-    else if (player.playing) $("#practice-neck").classList.add("is-following");
-  }, { rootMargin: `-${BAR_PX}px 0px 0px` });
-  observer.observe($("#practice-loop"));
+function watchScroll() {
+  const up = window.scrollY < scrolledTo;
+  if (window.scrollY !== scrolledTo) touchedAt = performance.now();
+  scrolledTo = window.scrollY;
+  // At the end of the page nobody scrolled up: a shorter section made the page end sooner.
+  const atEnd = scrolledTo + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  if (passedControls()) resume();
+  else if (up && !atEnd) unfollow();
+}
+
+/* Follows the music again, without scrolling, if the user left the controls behind. */
+function resume() {
+  if (player.playing && passedControls()) $("#practice-neck").classList.add("is-following");
 }
 
 /* Puts the neck back under the tab, where it covers nothing. */
@@ -233,7 +248,9 @@ function unfollow() {
 }
 
 function showMeasure() {
+  $("#practice-ready").style.setProperty("--bar", `${$(".now").offsetHeight}px`); // for the scroll margins
   sheet.node(at.measure).scrollIntoView({ block: "nearest" });
+  scrolledTo = window.scrollY; // this was not the user
 }
 
 /* ---------- controls ---------- */
@@ -257,6 +274,7 @@ function stop() {
   player.pause();
   renderPlay();
   showPosition(); // a count-in may have been on screen
+  if (following()) showMeasure(); // the bar shows the whole text again
 }
 
 function seek(position) {
@@ -327,9 +345,10 @@ export function initPractice() {
   };
   for (const [name, step] of Object.entries(steps)) {
     $(`#practice-${name}`).addEventListener("click", () => {
+      unfollow(); // scrolling to the tab would move the button away from the pointer
       step();
-      // Scrolling to the tab would move the button away from the pointer.
-      if (!player.playing) unfollow();
+      resume(); // pressed with the keyboard, the button may be out of view
+      if (following()) showMeasure();
     });
   }
   for (const name of ["click", "notes"]) {
@@ -345,14 +364,20 @@ export function initPractice() {
     $("#practice-neck").hidden = !neck.checked;
     renderNeckView();
     if (neck.checked) instrument.setView(preferences.neckView);
-    if (player.playing) follow();
-    else unfollow();
+    unfollow(); // scrolling to the tab would move the box away from the pointer
+    resume();
   });
   instrument = createInstrument({ board: $("#practice-fretboard"), canvas: $("#practice-guitar"), message: $("#practice-neck-message") });
   renderNeckView();
-  watchControls();
+  window.addEventListener("scroll", watchScroll, { passive: true });
+  for (const type of ["pointermove", "pointerdown", "keydown"]) {
+    window.addEventListener(type, () => { touchedAt = performance.now(); }, { passive: true });
+  }
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
 }
 
-export const leavePractice = stop;
+export function leavePractice() {
+  unfollow(); // the view is hidden: there is nothing to scroll to
+  stop();
+}

@@ -12,18 +12,26 @@ import { initUpload } from "./js/upload.js";
 
 // Each view is <section id="view-NAME"> in index.html; onShow runs every time it appears
 // and onHide every time another one replaces it. What follows the name in the address, as in
-// #ficha/loser, reaches onShow. "section" is the tab to mark, if it is not the one of the view.
+// #ficha/loser, reaches onShow. `section` is the data-tab of the link marked in the top bar; the
+// views of "comparar" are also its steps.
 const VIEWS = {
-  subir: { init: initUpload, onShow: refreshSongs },
-  informe: { init: initReport },
-  vivo: { init: initLive, onShow: renderLive, onHide: stop },
-  iteraciones: { init: initIterations, onShow: renderIterations },
-  canciones: { init: initList, onShow: renderList },
-  ficha: { init: initSheet, onShow: showSheet, onHide: hideSheet, section: "canciones" },
-  practicar: { init: initPractice, onHide: leavePractice },
+  subir: { section: "comparar", init: initUpload, onShow: refreshSongs },
+  informe: { section: "comparar", init: initReport },
+  iteraciones: { section: "comparar", init: initIterations, onShow: renderIterations },
+  vivo: { section: "vivo", init: initLive, onShow: renderLive, onHide: stop },
+  canciones: { section: "canciones", init: initList, onShow: renderList },
+  ficha: { section: "canciones", init: initSheet, onShow: showSheet, onHide: hideSheet },
+  practicar: { section: "practicar", init: initPractice, onHide: leavePractice },
 };
 const DEFAULT_VIEW = "subir";
 let current = null;
+
+function mark(links, chosen, value) {
+  for (const a of document.querySelectorAll(links)) {
+    if (a === chosen) a.setAttribute("aria-current", value);
+    else a.removeAttribute("aria-current");
+  }
+}
 
 function decoded(part) {
   try { return decodeURIComponent(part); } catch { return part; } // a % written by hand
@@ -33,10 +41,10 @@ function route() {
   const [tab, ...rest] = location.hash.slice(1).split("/").map(decoded);
   const view = Object.hasOwn(VIEWS, tab) ? tab : DEFAULT_VIEW;
   for (const name of Object.keys(VIEWS)) $(`#view-${name}`).hidden = name !== view;
-  document.querySelectorAll(".tabs a").forEach((a) => {
-    if (a.dataset.tab === (VIEWS[view].section ?? view)) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
+  const { section } = VIEWS[view];
+  mark(".tabs a", $(`.tabs a[data-tab="${section}"]`), "page");
+  mark(".subnav a", $(`.subnav a[href="#${view}"]`), "step");
+  $(".subnav").hidden = section !== "comparar";
   if (current && current !== view) VIEWS[current].onHide?.();
   current = view;
   VIEWS[view].onShow?.(...rest);

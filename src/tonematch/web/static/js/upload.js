@@ -34,26 +34,31 @@ function renderUpload() {
   $("#mine-chosen").hidden = !hasMine;
   if (hasMine) {
     $("#mine-name").textContent = state.mine.name;
-    $("#mine-size").textContent = `${fileSize(state.mine.size)} · listo para analizar`;
+    $("#mine-size").textContent = `${fileSize(state.mine.size)} · lista para analizar`;
   }
 
   const list = $("#ref-list");
   list.replaceChildren(...state.refs.map((f, i) =>
     el("li", { class: "file" },
-      el("span", { style: "color: var(--ref); display: flex" }, svg(ICON_FILE, 20)),
-      el("span", { class: "ellipsis", title: f.name }, f.name),
+      el("span", { class: "file__icon" }, svg(ICON_FILE, 20)),
+      el("span", { class: "file__name" }, f.name),
       el("button", {
         type: "button", class: "btn btn--icon", "aria-label": `Quitar ${f.name}`,
         onclick: () => { state.refs.splice(i, 1); renderUpload(); },
       }, svg(ICON_X, 18)))));
   list.hidden = state.refs.length === 0;
-  $("#ref-count").textContent = state.refs.length === 1 ? "1 archivo" : `${state.refs.length} archivos`;
+  const count = state.refs.length;
+  $("#ref-count").textContent = count > 1 ? `${count} archivos, se promedian` : count ? "1 archivo" : "";
+  $("#drop-ref").classList.toggle("drop--compact", count > 0);
+  $("#drop-ref-title").textContent = count ? "Agregar otra referencia" : "Agregar uno o más archivos";
+  $("#drop-ref-help").hidden = count > 0;
 
-  const ready = hasMine && state.refs.length > 0;
-  $("#btn-compare").disabled = !ready;
-  $("#missing").textContent = ready ? "" :
-    !hasMine && !state.refs.length ? "Falta elegir tu grabación y una referencia" :
-    !hasMine ? "Falta elegir tu grabación" : "Falta al menos una referencia";
+  $("#btn-compare").disabled = !hasMine || !count;
+  $("#selection").textContent =
+    !hasMine && !count ? "Falta elegir tu grabación y una referencia" :
+    !hasMine ? "Falta elegir tu grabación" :
+    !count ? "Falta al menos una referencia" :
+    `1 toma contra ${count === 1 ? "1 referencia" : `${count} referencias`}`;
   renderListen();
 }
 
