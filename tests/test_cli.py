@@ -397,3 +397,9 @@ def test_file_names_escape_terminal_codes(tmp_path, capsys):
     path.write_text("{}", encoding="utf-8")
     assert main(["tab", "validate", str(path)]) == 1
     assert_escaped(capsys.readouterr())
+
+
+def test_a_path_with_a_no_break_space_can_be_copied(tmp_path, capsys):
+    folder = tmp_path / "mis\u00a0fichas"
+    assert main(["song", "new", "x", "--dir", str(folder)]) == 0
+    assert f"song validate {folder / 'x.json'}" in capsys.readouterr().out

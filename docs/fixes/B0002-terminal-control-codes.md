@@ -44,7 +44,8 @@ A line break inside a text could forge a line of the output, such as `x.json: Fi
 is shown as `\n` in `song list`, `validate` and `apply`, and in the title that `compare` shows.
 `song show` keeps it: a note can have several lines, and the whole output is the sheet.
 
-**Known effect:** `printable` also escapes the no-break space, as `advise` already does.
+`printable` also escaped the no-break space. It no longer does: it is harmless, and a path that
+contains one must still work when it is copied from the output.
 
 ## 5. Regression test
 
@@ -58,6 +59,7 @@ fix and pass after.
 | `test_compare_escapes_the_title_of_the_sheet` | `compare --song` |
 | `test_tab_validate_json_escapes_terminal_codes` | `tab validate --json` |
 | `test_file_names_escape_terminal_codes` | names of files |
+| `test_a_path_with_a_no_break_space_can_be_copied` | paths that the CLI suggests |
 | `test_a_line_break_cannot_forge_a_line` | line breaks in `list`, `validate` and `apply` |
 
 ## 6. Impact
