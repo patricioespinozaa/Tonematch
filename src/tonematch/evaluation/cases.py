@@ -38,6 +38,7 @@ class Case:
     # The reference is a guitar separated from a song (B0003).
     bass_line_db: float | None = None  # level of the bass of the song over the guitar
     lost_bass_db: float = 0.0  # low end that the separation gave to the bass
+    leaked_bass: float = 0.0  # part of the energy of the bass that stayed in the guitar
 
     def render(self, seconds: float | None = None) -> tuple[np.ndarray, list[np.ndarray]]:
         seconds = seconds or self.seconds or TAKE_SECONDS
@@ -52,17 +53,20 @@ class Case:
         ]
         if self.lost_bass_db:
             refs = [eq(r, "lowshelf", 150, self.lost_bass_db, 0.7) for r in refs]
+        if self.leaked_bass:
+            refs = [r + np.sqrt(self.leaked_bass) * self._bass_line(r) for r in refs]
         return mine, refs
+
+    def _bass_line(self, guitar: np.ndarray) -> np.ndarray:
+        seconds = len(guitar) / SR
+        bass = performance("riff", seed=20, transpose=-12, seconds=seconds, brightness=0.1)
+        return 10 ** (self.bass_line_db / 20) * np.std(guitar) / np.std(bass) * bass
 
     def mix(self, refs: list[np.ndarray]) -> np.ndarray | None:
         """The song that the references were separated from, or None if they were not."""
         if self.bass_line_db is None:
             return None
-        guitar = refs[0]
-        seconds = len(guitar) / SR
-        bass = performance("riff", seed=20, transpose=-12, seconds=seconds, brightness=0.1)
-        level = 10 ** (self.bass_line_db / 20) * np.std(guitar) / np.std(bass)
-        return guitar + level * bass
+        return refs[0] + self._bass_line(refs[0])
 
     @property
     def forbidden(self) -> set[str]:
@@ -267,6 +271,24 @@ CASES: list[Case] = [
         (BASE,),
         seconds=24,
         bass_line_db=6,
+        lost_bass_db=-6,
+    ),
+    Case(
+        "song_leaked_bass",
+        "Mismo patch, separado de una canción cuyo bajo dejó un 2 % de su energía en la guitarra",
+        BASE,
+        (BASE,),
+        seconds=24,
+        bass_line_db=10,
+        leaked_bass=0.02,
+    ),
+    Case(
+        "song_several",
+        "Mismo patch, separado de tres canciones que perdieron 6 dB de graves",
+        BASE,
+        (BASE, BASE, BASE),
+        seconds=24,
+        bass_line_db=8,
         lost_bass_db=-6,
     ),
     Case(

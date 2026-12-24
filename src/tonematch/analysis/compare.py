@@ -14,6 +14,7 @@ import numpy as np
 from tonematch.analysis import spectrum
 from tonematch.analysis.effects import DELAY_LAGS_S, MOD_RATES_HZ
 from tonematch.analysis.features import BANDS, ToneProfile
+from tonematch.analysis.separated import combined_noise_db, low_end_is_masked
 
 REGISTER_MISMATCH_SEMITONES = 5.0
 LOW_BAND_PENALTY = 0.1
@@ -55,6 +56,7 @@ class ToneDiff:
     pitch_mod_cents: float = 0.0
     modulation_measured: bool = False
     register_mismatch: bool = False
+    low_end_masked: bool = False  # the songs cover the low end of their guitars (B0003)
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -108,7 +110,8 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
     ref_noise = np.sqrt(
         np.mean(np.array([r.curve_noise_db for r in refs]) ** 2, axis=0) / len(refs)
     )
-    sigma = np.sqrt(np.array(mine.curve_noise_db) ** 2 + ref_noise**2 + spread**2)
+    separation = combined_noise_db(refs)
+    sigma = np.sqrt(np.array(mine.curve_noise_db) ** 2 + ref_noise**2 + spread**2 + separation**2)
 
     reg_w, warnings = _register_weights(mine, refs)
     if warnings:  # different registers: the comparison is less reliable across the spectrum
@@ -211,5 +214,6 @@ def compare(mine: ToneProfile, refs: list[ToneProfile] | ToneProfile) -> ToneDif
         pitch_mod_cents=float(pm_c or 0.0),
         modulation_measured=modulation_measured,
         register_mismatch=bool(warnings) and "registro" in warnings[0],
+        low_end_masked=low_end_is_masked(separation),
         warnings=warnings,
     )

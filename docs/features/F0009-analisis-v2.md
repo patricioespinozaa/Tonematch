@@ -233,8 +233,8 @@ web), and the CLI offers `calibrate`.
   least 3 dry gaps (`MIN_DRY_GAPS`) and at least as many as tails. The `same_tone_staccato` case is
   added. Result: 18/18, 0 FP, 3.3 pts.
 - **2026-12-24 ([B0003](../fixes/B0003-false-bass-separated.md)):** a guitar separated from a song adds
-  uncertainty where the rest of the song is louder (`LEAK = 0.03`, `analysis/separated.py`). Four
-  `song_*` cases are added, one of them as a known limit. Result: 21/21, 0 FP, 3.1 pts.
+  uncertainty where the rest of the song is louder (`LEAK = 0.02`, `analysis/separated.py`). Six
+  `song_*` cases are added, one of them as a known limit. Result: 23/23, 0 FP, 3.1 pts.
 - **Uncertainty calibration:** 15 pairs of takes of the same patch (riff, chords, staccato): RMS of
   z = 0.97, |z| > 2 in 4.7% of the bands (expected 4.6%). Null distribution of Δχ² (24 pairs): median
   0.75, p90 2.7, p95 4.0, max 5.8 → threshold 5.
@@ -317,4 +317,4 @@ web), and the CLI offers `calibrate`.
 | 2026-10-31 | 0.1 | p.bastian.2021@gmail.com | created from the improvement proposal |
 | 2026-10-31 | 1.0 | p.bastian.2021@gmail.com | implemented; evaluation 17/17, 68 tests |
 | 2026-12-23 | 1.1 | p.bastian.2021@gmail.com | B0001: false reverb with short notes; `same_tone_staccato` case, evaluation 18/18 |
-| 2026-12-24 | 1.2 | patricioespinozaa | B0003: separated guitars; `song_*` cases, evaluation 21/21 |
+| 2026-12-24 | 1.2 | patricioespinozaa | B0003: separated guitars; `song_*` cases, evaluation 23/23 |

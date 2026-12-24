@@ -16,8 +16,9 @@ when Bass cannot be judged.
 
 - `analysis/separated.py` measures the extra uncertainty from two arrays. It reads no files and
   imports nothing outside `analysis/`.
-- `service.py` passes it the song, which it already reads to measure its level, and adds the note.
-- `recommend/` does not change.
+- `analysis/compare.py` combines it with the other uncertainties and says if the low end is masked.
+- `recommend/engine.py` adds the note and lowers the confidence of Bass. The fit does not change.
+- `service.py` passes the song, which it already reads to measure its level.
 
 ## Contracts and Data
 
@@ -33,11 +34,12 @@ when Bass cannot be judged.
 | 2 | All the bands, not only the low ones | only below 250 Hz | the cause is the same, and it also removes other false EQ changes |
 | 3 | Raise the uncertainty | correct the level | the loss varies too much between songs with the same levels |
 | 4 | Difference of powers | subtract the guitar from the song | it does not need both to be aligned to the sample |
+| 5 | Mean over the references | divide by their number, like the noise | the model errs in the same direction in every song |
 
 ## Audio and Heuristics
 
-`sigma = 10·log10(1 + LEAK · rest / guitar)` per band, added in quadrature to the noise of the
-profile. `LEAK` is 0.03. The measurements are in B0003.
+`sigma = |10·log10(1 − LEAK · rest / guitar)|` per band, up to 30 dB, added in quadrature to the
+noise of the measurement. `LEAK` is 0.02. With several references it is their mean. The measurements are in B0003.
 
 ## Security, Rights and Gear
 

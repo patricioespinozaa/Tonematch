@@ -12,7 +12,8 @@ the tone. Demucs gives part of the low end of the guitar to the bass, or the oth
 
 - The uncertainty of each band of a separated guitar grows with how much louder the rest of the song
   is there. Suggestions that depend on those bands need more evidence.
-- When the low end is too uncertain, a note says that Bass cannot be judged.
+- When the low end is too uncertain, a note says that Bass cannot be judged, and a Bass change that
+  is still suggested has low confidence.
 - `tonematch evaluate` has cases of separated guitars.
 
 **Out of scope**
@@ -34,6 +35,6 @@ None.
 ## Impact
 
 - **New code:** `analysis/separated.py`.
-- **Modified code:** `service.py`, `evaluation/`.
+- **Modified code:** `analysis/compare.py`, `recommend/engine.py`, `service.py`, `evaluation/`.
 - **JSON report:** same shape and version. `curve.sigma_db` and the band thresholds can be larger.
 - **Dependencies:** none.

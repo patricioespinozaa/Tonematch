@@ -117,3 +117,12 @@ def test_register_mismatch_blocks_weak_eq():
         )
     )
     assert not [s for s in rec.suggestions if s.category in ("eq", "graphic_eq")]
+
+
+def test_bass_covered_by_a_song_is_never_certain():
+    covered = recommend(_diff(low_end_masked=True))
+    assert any("No se puede saber si necesitas mover Bass" in n for n in covered.notes)
+    moved = recommend(_diff(_eq_curve({"bass": 40}), low_end_masked=True))
+    assert [(s.control_id, s.confidence) for s in moved.suggestions] == [("bass", "baja")]
+    assert any("El cambio de Bass es poco fiable" in n for n in moved.notes)
+    assert not any("Bass" in n for n in recommend(_diff()).notes)

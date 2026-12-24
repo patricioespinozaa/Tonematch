@@ -289,7 +289,7 @@ def test_bass_lost_in_the_separation_is_not_suggested(tmp_path, monkeypatch, bas
     result = run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "cache")
     notes = [n for n in result.recommendation.notes if "No se puede saber" in n]
     assert any(s.control_id == "bass" for s in result.suggestions) is not masked
-    assert [("Bass" in n and "tema.wav" in n) for n in notes] == [True] * masked
+    assert len(notes) == masked
 
 
 def test_song_and_reference_are_combined(tmp_path, fake_demucs, mine, song):

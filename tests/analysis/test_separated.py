@@ -1,8 +1,15 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from tonematch.analysis.features import analyze
-from tonematch.analysis.separated import analyze_separated, low_end_is_masked, separation_noise_db
+from tonematch.analysis.separated import (
+    analyze_separated,
+    combined_noise_db,
+    low_end_is_masked,
+    separation_noise_db,
+)
 from tonematch.analysis.spectrum import CENTERS_HZ
 from tonematch.evaluation.synth import SR, performance
 
@@ -21,7 +28,8 @@ def bass():
 
 def test_a_guitar_alone_adds_no_uncertainty(guitar):
     assert separation_noise_db(guitar, guitar, SR) == pytest.approx(0, abs=1e-6)
-    assert analyze_separated(guitar, guitar, SR) == analyze(guitar, SR)
+    short = guitar[: 3 * SR]  # its own noise is high, but no instrument covers it
+    assert not low_end_is_masked(combined_noise_db([analyze_separated(short, short, SR)]))
 
 
 def test_uncertainty_grows_with_the_other_instruments_and_only_where_they_are(guitar, bass):
@@ -33,8 +41,15 @@ def test_uncertainty_grows_with_the_other_instruments_and_only_where_they_are(gu
 
 def test_only_the_uncertainty_of_the_profile_changes(guitar, bass):
     alone, masked = analyze(guitar, SR), analyze_separated(guitar, guitar + 4 * bass, SR)
-    assert masked.curve_db == alone.curve_db
-    assert low_end_is_masked(masked) and not low_end_is_masked(alone)
+    assert replace(masked, separation_noise_db=[]) == alone
+    assert low_end_is_masked(combined_noise_db([masked]))
+
+
+def test_more_songs_do_not_lower_the_uncertainty_and_an_isolated_guitar_does(guitar, bass):
+    alone, masked = analyze(guitar, SR), analyze_separated(guitar, guitar + 4 * bass, SR)
+    one = combined_noise_db([masked])
+    assert combined_noise_db([masked] * 3) == pytest.approx(one)
+    assert combined_noise_db([masked, alone]) == pytest.approx(one / 2)
 
 
 def test_the_song_can_be_longer_or_have_no_low_end_of_the_guitar(guitar):

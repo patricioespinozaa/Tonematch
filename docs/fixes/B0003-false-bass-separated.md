@@ -7,7 +7,7 @@
 | **Author** | patricioespinozaa |
 | **Detected** | 2026-12-23, testing F0003 with the real Demucs weights |
 | **Fixed** | 2026-12-24 |
-| **Module** | separation · analysis |
+| **Module** | analysis · recommendations |
 | **Affected feature** | [F0003](../features/F0003-separar-guitarra.md) |
 | **OpenSpec change** | [`trust-separated-low-end`](../../openspec/changes/trust-separated-low-end/proposal.md) |
 | **Issue / PR** | [#32](https://github.com/patricioespinozaa/Tonematch/issues/32) |
@@ -37,12 +37,15 @@ is in that band.
 ## 4. Solution
 
 `analysis/separated.py` measures, per band, how much louder the rest of the song is than the
-separated guitar, and adds that uncertainty to its profile:
+separated guitar. The uncertainty is what the level would change if 2% of the energy of the rest
+were in the wrong track:
 
-`10·log10(1 + 0.03 · rest / guitar)` dB
+`|10·log10(1 − 0.02 · rest / guitar)|` dB
 
-The fit already gives less weight to uncertain bands, so `recommend/` does not change. If the low
-end is too uncertain and no Bass change is suggested, a note says that Bass cannot be judged.
+`compare` adds it to the noise of the measurement, so the fit gives less weight to those bands. It
+is not divided by the number of songs, because Demucs errs in the same direction in all of them.
+If the low end is too uncertain, a note says that Bass cannot be judged. If Bass is still
+suggested, its confidence is low.
 
 **Measured with the real weights.** Sampled guitars (FluidR3), bass and drums, 24 s. My take and the
 guitar of the song are different performances. "Real change" means that the guitar of the song has
@@ -50,9 +53,16 @@ guitar of the song are different performances. "Real change" means that the guit
 
 | set | | before | after |
 |---|---|---|---|
-| used to choose `0.03` | false Bass, of 43 without a change | 10 | 0 |
-| | real change found, of 20 | 12 | 8 |
+| used to design the fix | false Bass, of 43 without a change | 10 | 0 |
+| | real change found, of 20 | 12 | 9 |
 | | wrong direction, of 20 | 1 | 0 |
+| other notes, tempo, bass and drums | false Bass, of 18 without a change | 2 | 0 |
+| | real change found, of 22 | 14 | 12 |
+| | wrong direction, of 22 | 0 | 0 |
+
+The first version of the formula, `10·log10(1 + 0.03 · rest / guitar)`, was fixed before looking at
+the second set and also gave 0 of 18 and 12 of 22 there. The code review showed that it did not
+cover bass left in the guitar track.
 
 **Cost:** some real changes are no longer suggested. They cannot be told apart: before the fix, the
 same clean riff got `bajar bass 30` without any change and `bajar bass 40` with a real one.
@@ -60,15 +70,24 @@ same clean riff got `bajar bass 30` without any change and `bajar bass 40` with 
 **Discarded**
 
 - A fixed uncertainty for the low bands: it also hides Bass where the guitar is alone.
-- `0.01` instead of `0.03`: it keeps more real changes, but leaves two false ones in the first set.
+- `0.03` instead of `0.02`: no fewer false changes, and it finds 16 real ones of 42 instead of 21.
 - Correcting the level: songs with the same levels lose very different amounts.
+
+**Limits**
+
+- A false Bass change is still possible if Demucs errs more than that, for example 6 dB with a bass
+  only 3 dB louder than the guitar. It did not happen in the 61 comparisons above.
+- Of the 21 real changes that are not suggested, 14 come with the note. In the others, the evidence
+  was just not enough.
+- No commercial recording with a real take has been tested.
 
 ## 5. Regression test
 
 | test | file | fails before the fix | passes after |
 |---|---|---|---|
-| cases `song_same_tone` and `song_middle_up` (`test_all_cases_pass`) | `src/tonematch/evaluation/cases.py` | yes | yes |
+| cases `song_same_tone`, `song_middle_up`, `song_leaked_bass` and `song_several` (`test_all_cases_pass`) | `src/tonematch/evaluation/cases.py` | yes | yes |
 | `test_bass_lost_in_the_separation_is_not_suggested` | `tests/test_service.py` | yes | yes |
+| `test_bass_covered_by_a_song_is_never_certain` | `tests/recommend/test_engine.py` | yes | yes |
 | `test_separated.py` | `tests/analysis/` | new module | yes |
 
 `song_bass_down` checks that a real change is still suggested when it can be measured. It passes

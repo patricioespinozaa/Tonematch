@@ -5,7 +5,7 @@ knobs to move on your pedal to get closer. It is built for the **Zoom G1X
 Four**, but the analysis works for any gear.
 
 > Status: v0.3, experimental. Validated with an evaluation with known answers
-> (21/21 cases, no false positives; see
+> (23/23 cases, no false positives; see
 > [F0009](docs/features/F0009-analisis-v2.md)). It still has to be validated with
 > real recordings.
 
@@ -292,7 +292,7 @@ tonematch evaluate
 
 It generates synthetic takes with known changes (EQ, saturation, compressor,
 reverb, delay, tremolo, chorus, another take, another octave, references that
-disagree) and checks what the algorithm suggests. Current result: 21/21 cases, 0
+disagree) and checks what the algorithm suggests. Current result: 23/23 cases, 0
 false positives and a mean EQ error of 3.3 points (version 0.2 got 3/17, with 14
 false positives and an error of 21 points).
 

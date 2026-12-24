@@ -23,7 +23,7 @@ from tonematch.analysis.features import (
     frame_level_db,
     played_part,
 )
-from tonematch.analysis.separated import analyze_separated, low_end_is_masked
+from tonematch.analysis.separated import analyze_separated
 from tonematch.audio.io import DEFAULT_SAMPLE_RATE, AudioLoadError, load_audio, resample
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
@@ -212,14 +212,6 @@ def _separation_note(mix_paths: Sequence[str | Path]) -> str:
     )
 
 
-def _masked_bass_note(names: list[str]) -> str:
-    return (
-        f"No se puede saber si necesitas mover Bass: en {', '.join(names)}, los otros "
-        "instrumentos tapan los graves de la guitarra. Ajústalo de oído o compara con una "
-        "guitarra aislada."
-    )
-
-
 def read_patch(text: str | None) -> list[PatchBlock] | None:
     """Patch written by the user; empty means that none was given."""
     return parse_patch(text, load_catalog()) if text and text.strip() else None
@@ -388,21 +380,14 @@ def run_comparison(
     mixes = [_load_mix(p, mix_segment) for p in mix_paths]
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
-    guitars = [
+    refs += [
         _profile_song(path, mix_segment, mix, cache_dir)
         for path, mix in zip(mix_paths, mixes, strict=True)
     ]
-    result = _finish(mine, refs + guitars, calibration, learn, blocks)
+    result = _finish(mine, refs, calibration, learn, blocks)
     result.song = song
     if mix_paths:
         result.recommendation.notes.append(_separation_note(mix_paths))
-        masked = [
-            Path(path).name
-            for path, guitar in zip(mix_paths, guitars, strict=True)
-            if low_end_is_masked(guitar)
-        ]
-        if masked and not any(s.control_id == "bass" for s in result.suggestions):
-            result.recommendation.notes.append(_masked_bass_note(masked))
     return result
 
 

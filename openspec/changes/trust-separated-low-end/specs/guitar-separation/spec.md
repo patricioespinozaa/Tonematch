@@ -21,12 +21,12 @@ R-03. `tonematch compare --mix <song>...` MUST separate each song and use its gu
 
 ### Requirement: Less trust where other instruments cover the guitar
 
-R-10. With `--mix`, the uncertainty of each band MUST grow with how much louder the rest of the song is than the guitar in that band. Where the guitar dominates, the separation MUST NOT add uncertainty.
+R-10. With `--mix`, the uncertainty of each band MUST grow with how much louder the rest of the song is than the guitar in that band. Where the guitar dominates, the separation MUST NOT add uncertainty. Several songs MUST NOT lower it.
 
 #### Scenario: The separation took low end from the guitar
 
-- **GIVEN** a song with my same tone and a bass louder than the guitar
-- **WHEN** I compare with `--mix` and the separated guitar lost low end
+- **GIVEN** a song with my same tone and a bass 6 dB louder than the guitar
+- **WHEN** I compare with `--mix` and the separated guitar lost 6 dB of low end
 - **THEN** no Bass change is suggested
 
 #### Scenario: A real difference that can be measured
@@ -37,9 +37,9 @@ R-10. With `--mix`, the uncertainty of each band MUST grow with how much louder 
 
 ### Requirement: Say when Bass cannot be judged
 
-R-11. If the low end of a separated guitar is too uncertain to find a normal move of Bass and no Bass change is suggested, the report MUST include a note that names the song and says that Bass cannot be judged.
+R-11. If the separation leaves the low end too uncertain to find a normal move of Bass, the report MUST include a note that says so, and a Bass change that is still suggested MUST have low confidence. An isolated reference in the same comparison lowers that uncertainty.
 
 #### Scenario: Bass louder than the guitar
 
 - **WHEN** I compare with a song whose bass covers the low end of the guitar
-- **THEN** `notes` says "No se puede saber si necesitas mover Bass" and names the song
+- **THEN** `notes` says "No se puede saber si necesitas mover Bass"
