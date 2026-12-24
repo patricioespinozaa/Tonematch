@@ -276,6 +276,22 @@ def test_song_gives_the_same_suggestions_as_its_guitar(tmp_path, fake_demucs, mi
     assert len(fake_demucs) == 1
 
 
+@pytest.mark.parametrize(("bass_gain", "masked"), [(4, True), (0.05, False)])
+def test_bass_lost_in_the_separation_is_not_suggested(tmp_path, monkeypatch, bass_gain, masked):
+    """The guitar comes back without low end: only a loud bass can be the reason."""
+    guitar = Amp(drive_db=6, bass_db=-6)(performance("riff", seed=10, seconds=24))
+    bass = performance("riff", seed=20, seconds=24, transpose=-12, brightness=0.1)
+    mine, song = tmp_path / "mia.wav", tmp_path / "tema.wav"
+    sf.write(mine, Amp(drive_db=6)(performance("riff", seed=1, seconds=24)), SR)
+    sf.write(song, (guitar + bass_gain * bass) / 5, SR)
+    stem = Stem(np.column_stack([guitar, guitar]).astype(np.float32) / 5, SR)
+    monkeypatch.setattr(demucs, "separate_guitar", lambda path: stem)
+    result = run_comparison(mine, [], mix_paths=[song], cache_dir=tmp_path / "cache")
+    notes = [n for n in result.recommendation.notes if "No se puede saber" in n]
+    assert any(s.control_id == "bass" for s in result.suggestions) is not masked
+    assert [("Bass" in n and "tema.wav" in n) for n in notes] == [True] * masked
+
+
 def test_song_and_reference_are_combined(tmp_path, fake_demucs, mine, song):
     result = run_comparison(mine, [mine], mix_paths=[song], cache_dir=tmp_path / "cache")
     assert len(result.references) == 2

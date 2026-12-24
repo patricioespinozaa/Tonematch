@@ -23,6 +23,7 @@ from tonematch.analysis.features import (
     frame_level_db,
     played_part,
 )
+from tonematch.analysis.separated import analyze_separated, low_end_is_masked
 from tonematch.audio.io import DEFAULT_SAMPLE_RATE, AudioLoadError, load_audio, resample
 from tonematch.catalog.loader import Catalog, load_catalog
 from tonematch.catalog.patch import PatchBlock, parse_patch
@@ -175,29 +176,29 @@ def _level_db(samples: np.ndarray) -> float:
     return 20 * float(np.log10(max(rms, 1e-9)))
 
 
-def _mix_level_db(path: str | Path, segment: Segment) -> float:
-    """Level of a song in `segment`. Raises `SeparationError` if it is silent."""
-    level = _level_db(load_audio(path, start_s=segment.start_s, end_s=segment.end_s).samples)
-    if not level >= SILENCE_DBFS:  # also true for NaN
+def _load_mix(path: str | Path, segment: Segment) -> np.ndarray:
+    """Samples of a whole song in `segment`. Raises `SeparationError` if it is silent."""
+    samples = load_audio(path, start_s=segment.start_s, end_s=segment.end_s).samples
+    if not _level_db(samples) >= SILENCE_DBFS:  # also true for NaN
         raise SeparationError(f"{Path(path).name}: ese tramo está en silencio. Prueba con otro.")
-    return level
+    return samples
 
 
 def _profile_song(
-    path: str | Path, segment: Segment, song_db: float, cache_dir: Path | None
+    path: str | Path, segment: Segment, mix: np.ndarray, cache_dir: Path | None
 ) -> ToneProfile:
-    """Profile the guitar of a song. `song_db` is the level of the whole song in `segment`."""
+    """Profile the guitar of a song. `mix` is the whole song in `segment`."""
     guitar, name = separate_song(path, cache_dir), Path(path).name
     try:
         audio = load_audio(guitar, start_s=segment.start_s, end_s=segment.end_s)
     except AudioLoadError as exc:  # name the song, not the cached file
         raise AudioLoadError(str(exc).replace(guitar.name, name, 1)) from exc
-    if _level_db(audio.samples) - song_db < MIN_GUITAR_DB:
+    if _level_db(audio.samples) - _level_db(mix) < MIN_GUITAR_DB:
         raise SeparationError(
             f"{name}: Demucs casi no encontró guitarra en ese tramo. Prueba con otro."
         )
     try:
-        return analyze(audio.samples, audio.sample_rate)
+        return analyze_separated(audio.samples, mix, audio.sample_rate)
     except AnalysisError as exc:
         raise AnalysisError(f"{name}: {exc}") from exc
 
@@ -208,6 +209,14 @@ def _separation_note(mix_paths: Sequence[str | Path]) -> str:
         f"La guitarra de {names} se separó de la mezcla con {demucs.MODEL}. Puede conservar "
         "restos de otros instrumentos y perder graves o brillo: confirma de oído los cambios "
         "de EQ, sobre todo los de Bass."
+    )
+
+
+def _masked_bass_note(names: list[str]) -> str:
+    return (
+        f"No se puede saber si necesitas mover Bass: en {', '.join(names)}, los otros "
+        "instrumentos tapan los graves de la guitarra. Ajústalo de oído o compara con una "
+        "guitarra aislada."
     )
 
 
@@ -251,12 +260,16 @@ def compare_arrays(
     *,
     calibration: Calibration | None = None,
     learn: LearnInput | None = None,
+    mix: np.ndarray | None = None,
 ) -> ComparisonResult:
+    """Compare samples. With `mix`, every reference is a guitar separated from that song."""
     if not refs:
         raise ValueError("Se necesita al menos una referencia.")
-    return _finish(
-        analyze(mine, sample_rate), [analyze(r, sample_rate) for r in refs], calibration, learn
-    )
+    profiles = [
+        analyze(r, sample_rate) if mix is None else analyze_separated(r, mix, sample_rate)
+        for r in refs
+    ]
+    return _finish(analyze(mine, sample_rate), profiles, calibration, learn)
 
 
 def load_target(
@@ -372,17 +385,24 @@ def run_comparison(
     # Before the analysis: a typo fails right away.
     blocks = _start_blocks(patch, song)
     # Separating takes minutes, so everything that can fail quickly goes first.
-    mix_levels = [_mix_level_db(p, mix_segment) for p in mix_paths]
+    mixes = [_load_mix(p, mix_segment) for p in mix_paths]
     mine = profile_file(mine_path, mine_segment)
     refs = [profile_file(p, s) for p, s in zip(reference_paths, segments, strict=True)]
-    refs += [
-        _profile_song(path, mix_segment, level, cache_dir)
-        for path, level in zip(mix_paths, mix_levels, strict=True)
+    guitars = [
+        _profile_song(path, mix_segment, mix, cache_dir)
+        for path, mix in zip(mix_paths, mixes, strict=True)
     ]
-    result = _finish(mine, refs, calibration, learn, blocks)
+    result = _finish(mine, refs + guitars, calibration, learn, blocks)
     result.song = song
     if mix_paths:
         result.recommendation.notes.append(_separation_note(mix_paths))
+        masked = [
+            Path(path).name
+            for path, guitar in zip(mix_paths, guitars, strict=True)
+            if low_end_is_masked(guitar)
+        ]
+        if masked and not any(s.control_id == "bass" for s in result.suggestions):
+            result.recommendation.notes.append(_masked_bass_note(masked))
     return result
 
 
