@@ -61,7 +61,7 @@ A tab opens with the fretboard under it. Playing, moving with the keyboard or pi
 tab makes it sticky at the bottom and scrolls to the current measure. While it plays, the position
 bar shows two lines at most, with the hint of the note first. The step buttons put it back,
 because scrolling would move them away from the pointer, and so does scrolling up to the controls: the
-page does not follow the music until the user goes back to the tab. It never leaves the block that it shares with
+page does not follow the music until the user goes back to the tab or touches nothing for 5 seconds. It never leaves the block that it shares with
 the tab, so it does not cover the controls. On screens lower than 660 px it is never sticky, because
 both would not fit.
 

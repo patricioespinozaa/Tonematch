@@ -13,7 +13,7 @@ import { SLOTS_PER_BEAT } from "./schema.js";
 
 const TEMPO_STEP = 5;
 const MAX_ERRORS_SHOWN = 5;
-const BAR_PX = 150; // top of the screen, about what the position bar takes: controls there are out of reach
+const IDLE_MS = 5000; // without touching anything, the player has the hands on the guitar
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 
@@ -24,6 +24,7 @@ let track = null; // guitar that the user picked; null: the first of each sectio
 let sheet = null;
 let fretboard = null;
 let scrolledTo = 0; // where the page was, to know when the user scrolls up
+let touchedAt = 0; // last time that the user did something, in ms
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -191,8 +192,11 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  // With the neck at rest the user is on the controls: scrolling would take them away.
-  if (newMeasure && player.playing && (following() || !preferences.neck)) showMeasure();
+  if (!player.playing) return;
+  // With the neck at rest the user is on the controls: scrolling at once would take them away.
+  const idle = performance.now() - touchedAt > IDLE_MS;
+  if (newMeasure && (following() || !preferences.neck)) showMeasure();
+  else if (at.slot === 0 && preferences.neck && !following() && idle) follow();
 }
 
 /* Keeps the neck in view from now on, with the current measure above it. */
@@ -203,12 +207,13 @@ function follow() {
 
 const following = () => preferences.neck && $("#practice-neck").classList.contains("is-following");
 
-/* The controls are above the part of the screen where they can be used. */
-const passedControls = () => $("#practice-loop").getBoundingClientRect().top < BAR_PX;
+/* The controls are above the window. */
+const passedControls = () => $("#practice-loop").getBoundingClientRect().bottom < 0;
 
 /* Scrolling up to the controls rests the neck; going back to the tab while it plays brings it. */
 function watchScroll() {
   const up = window.scrollY < scrolledTo;
+  if (window.scrollY !== scrolledTo) touchedAt = performance.now();
   scrolledTo = window.scrollY;
   // At the end of the page nobody scrolled up: a shorter section made the page end sooner.
   const atEnd = scrolledTo + window.innerHeight >= document.documentElement.scrollHeight - 1;
@@ -345,8 +350,14 @@ export function initPractice() {
     resume();
   });
   window.addEventListener("scroll", watchScroll, { passive: true });
+  for (const type of ["pointermove", "pointerdown", "keydown"]) {
+    window.addEventListener(type, () => { touchedAt = performance.now(); }, { passive: true });
+  }
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
 }
 
-export const leavePractice = stop;
+export function leavePractice() {
+  unfollow(); // the view is hidden: there is nothing to scroll to
+  stop();
+}
