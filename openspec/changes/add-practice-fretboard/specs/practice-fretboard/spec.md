@@ -47,13 +47,19 @@ R-02. The fretboard MUST show the next note to play, in the order that the repet
 
 ### Requirement: The neck stays still
 
-R-03. The fretboard MUST cover every fret of the section, with at least 12, and not move while the section plays.
+R-03. The fretboard MUST cover every fret that is shown during the section, with at least 12, and not move while the section plays.
 
 #### Scenario: Section played high on the neck
 
 - **GIVEN** a section with frets 14 to 17 and open strings
 - **WHEN** it is drawn
 - **THEN** the neck goes from fret 6 to 17, with its numbers, and keeps the place for open strings
+
+#### Scenario: The next section is played higher
+
+- **GIVEN** "Canción" chosen, a section on frets 0 to 5 and a next one that starts on fret 15
+- **WHEN** the last note of the first section sounds
+- **THEN** fret 15 is on the neck, outlined
 
 ### Requirement: The fretboard can be hidden
 
@@ -67,13 +73,18 @@ R-04. The view MUST let the user hide the fretboard and remember it in the brows
 
 ### Requirement: The fretboard does not hide the tab
 
-R-05. The fretboard MUST be usable at 390 px wide without horizontal scrolling, and MUST NOT cover the measure that plays.
+R-05. The fretboard MUST be usable at 390 px wide without horizontal scrolling, and MUST NOT cover the measure that plays nor the playback controls.
 
 #### Scenario: Phone
 
 - **GIVEN** a 390 × 844 px screen with the tab playing
 - **WHEN** the cursor enters another measure
 - **THEN** the whole measure is between the position bar and the fretboard
+
+#### Scenario: Tab just opened
+
+- **WHEN** I open a tab
+- **THEN** the fretboard is under the tab and covers nothing
 
 ### Requirement: Same information without the drawing
 

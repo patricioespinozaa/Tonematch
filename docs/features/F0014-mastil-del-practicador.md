@@ -9,7 +9,7 @@
 | **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/add-practice-fretboard/proposal.md) (step 1) |
 | **Views** | Practicar, with the Fretboard component of the design system |
 | **Issue** | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
-| **PR** | PR_LINK |
+| **PR** | [PR 38](https://github.com/patricioespinozaa/Tonematch/pull/38) (step 1) |
 | **Related** | F0012 |
 
 ## Summary
@@ -44,8 +44,8 @@ reading, counting and muting. Requested by the project owner in issue #21.
 - **Delivered:** a fretboard under the tab lights up what sounds and outlines what comes next, at
   any tempo and in any repetition. It stays in view while the tab scrolls and can be hidden.
 - **Differences from the plan:** none.
-- **Evidence:** in Chromium at 1280 × 800 and 390 × 844 px, 14 s of playback of
-  `examples/tabs/tecnicas.json` without differences from the tab and without covering the measure.
+- **Evidence:** in Chromium at 1280 × 800 and 390 × 844 px, 12 s of playback of
+  `examples/tabs/tecnicas.json` with a six-string chord, without differences from the tab and without covering the measure.
 - **Pending debt:** not tried on a real phone, in Firefox or in Safari.
 
 **Step 2, 3D guitar:** pending. It needs an ADR for WebGL and has its own OpenSpec change. It can

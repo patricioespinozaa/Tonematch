@@ -16,7 +16,7 @@ as the 3D guitar, can use too.
 
 ```
 position, guitar, repetition ─▶ neck.js handAt() ─▶ {held, struck, next} ─▶ fretboard.js show()
-section ─────────────────────▶ neck.js fretWindow() ─▶ {first, last} ─────▶ fretboard.js drawFretboard()
+section, guitar, repetition ─▶ neck.js fretWindow() ─▶ {first, last} ─────▶ fretboard.js drawFretboard()
 ```
 
 - `neck.js` decides. It imports only `song.js`, without DOM or sound.
@@ -57,14 +57,17 @@ Components of the ToneMatch design system: Fretboard (new, added for this featur
 (the "Mástil" box and the position bar) and the legend. Tokens: `mine` for what sounds, as in the
 tab, and `text` for what comes next. Amber is not used, because in the tab it means an open note.
 
-The fretboard is sticky at the bottom when the screen is at least 660 px high. Below that it stays
-under the tab, because both would not fit. Playing scrolls to the current measure.
+A tab opens with the fretboard under it. Playing, moving with the keyboard or picking a place on the
+tab makes it sticky at the bottom and scrolls to the current measure. The step buttons put it back,
+because scrolling would move them away from the pointer. It never leaves the block that it shares with
+the tab, so it does not cover the controls. On screens lower than 660 px it is never sticky, because
+both would not fit.
 
 ## Decisions
 
 | # | decision | discarded alternative | why |
 |---|---|---|---|
-| 1 | Under the tab and sticky | above the tab, or fixed always | it is in view during long sections and still ends in its place |
+| 1 | Under the tab, and sticky while practicing | above the tab, or sticky always | it is in view during long sections and covers nothing when a tab opens |
 | 2 | 1st string on top | as the player sees the neck | same order as the tab above it |
 | 3 | Positions in percentages and text in pixels | an SVG with `viewBox` | the numbers do not shrink on a phone |
 | 4 | Window of frets per section | the 24 frets always | on a phone a fret would be 13 px wide |

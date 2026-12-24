@@ -397,15 +397,20 @@ main.wrap { padding-block: 40px 64px; }
 .neck__mark--next text { fill: var(--text); }
 .neck__key { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--mine); }
 .neck__key--next { background: none; border: 1.5px dashed var(--text); }
-/* On a tall enough screen the neck stays in view while the tab scrolls behind it. */
+/* Once the user practices, the neck stays in view while the tab scrolls behind it. It never
+   leaves the block that it shares with the tab, so it does not cover the controls. */
 @media (min-height: 660px) {
-  .neck { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
-  #practice-ready:has(.neck:not([hidden])) :is(.measure, button, input) { scroll-margin-bottom: 250px; }
+  .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
+  #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note) { scroll-margin-bottom: 254px; }
 }
 /* Playing scrolls to the tab, so the position and the pause button stay in view on any screen. */
 @media (min-width: 561px) {
-  #practice-ready:has(.neck:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; border: 1px solid var(--line-2); }
-  #practice-ready:has(.neck:not([hidden])) .now__play { display: grid; }
-  #practice-ready:has(.neck:not([hidden])) .measure { scroll-margin-top: 84px; }
+  #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; border: 1px solid var(--line-2); }
+  #practice-ready:has(.neck.is-following:not([hidden])) .now__play { display: grid; }
+  #practice-ready:has(.neck.is-following:not([hidden])) .measure { scroll-margin-top: 84px; }
 }
-@media (max-width: 560px) { .neck { padding: 10px 12px; gap: 4px; } }
+.neck .legend { flex-wrap: nowrap; }
+@media (max-width: 560px) {
+  .neck { padding: 10px 12px; gap: 4px; }
+  .neck .legend { height: 40px; align-items: flex-start; } /* two lines: a long chord does not move the neck */
+}

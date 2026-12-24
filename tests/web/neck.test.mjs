@@ -74,8 +74,17 @@ test("R-02: a loop without notes has no next one", () => {
 });
 
 test("R-03: the neck covers the section, with at least 12 frets", () => {
-  assert.deepEqual(fretWindow(riff, 0, null), { first: 1, last: 12 });
-  assert.deepEqual(fretWindow(make([[[0, 6, "0"], [2, 6, "x"]]]), 0, null), { first: 1, last: 12 });
-  assert.deepEqual(fretWindow(make([[[0, 1, "14"], [2, 1, "17"], [4, 6, "0"]]]), 0, null), { first: 6, last: 17 });
-  assert.deepEqual(fretWindow(make([[[0, 1, "3"], [2, 1, "17"]]]), 0, null), { first: 2, last: 17 });
+  assert.deepEqual(fretWindow(riff, 0, null, "section"), { first: 1, last: 12 });
+  assert.deepEqual(fretWindow(make([[[0, 6, "0"], [2, 6, "x"]]]), 0, null, "section"), { first: 1, last: 12 });
+  assert.deepEqual(fretWindow(make([[[0, 1, "14"], [2, 1, "17"], [4, 6, "0"]]]), 0, null, "section"), { first: 6, last: 17 });
+  assert.deepEqual(fretWindow(make([[[0, 1, "3"], [2, 1, "17"]]]), 0, null, "section"), { first: 2, last: 17 });
+});
+
+test("R-03: the neck includes what is seen of the sections beside it", () => {
+  const song = make([[[0, 6, "3"]], [[2, 1, "15"]], [[0, 6, "1"]]],
+    [{ name: "A", from: 1, to: 1 }, { name: "B", from: 2, to: 2 }, { name: "C", from: 3, to: 3 }]);
+  assert.deepEqual(fretWindow(song, 0, null, "section"), { first: 1, last: 12 });
+  assert.deepEqual(fretWindow(song, 0, null, "song"), { first: 2, last: 15 }); // B comes next
+  assert.deepEqual(fretWindow(song, 1, null, "section"), { first: 4, last: 15 });
+  assert.deepEqual(fretWindow(song, 1, null, "none"), { first: 1, last: 15 }); // A rings, C comes next
 });

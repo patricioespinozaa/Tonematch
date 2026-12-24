@@ -11,9 +11,9 @@ while reading. That is one more thing to do at tempo, on top of counting and pal
 
 - The practice view draws a 2D fretboard under the tab. It lights up the strings and frets
   that sound at the cursor and outlines the next ones.
-- The fretboard stays at the bottom of the screen while the tab scrolls, and a "Mástil" box
+- While practicing, the fretboard stays at the bottom of the screen, and a "Mástil" box
   hides it.
-- While the fretboard is shown, the current position and its pause button also stay in view.
+- Meanwhile, the current position and its pause button also stay in view.
 
 It changes the Practicar view.
 
