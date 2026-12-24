@@ -15,6 +15,7 @@
   --mine-text: #A9D1FF;
   --ref: #F5A524;
   --ref-soft: #3A2F18;
+  --ref-surface: #24211B;
   --ref-text: #FFC566;
   --ref-line: #6B5320;
   --neutral-bar: #6B727A;
@@ -405,20 +406,26 @@ main.wrap { padding-block: 40px 64px; }
    leaves the block that it shares with the tab, so it does not cover the controls. */
 @media (min-height: 660px) {
   .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
-  #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note) { scroll-margin-bottom: 254px; }
+  #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-bottom: 254px; }
 }
 /* Without 3D, its message makes the card taller. */
 @media (min-height: 660px) {
-  #practice-ready:has(.neck.is-following .neck__message:not([hidden])) :is(.measure, .measure__btn, .note) { scroll-margin-bottom: 300px; }
+  #practice-ready:has(.neck.is-following .neck__message:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-bottom: 300px; }
 }
 /* Playing scrolls to the tab, so the position and the pause button stay in view on any screen. */
 @media (min-width: 561px) {
-  #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; border: 1px solid var(--line-2); }
+  #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; min-height: 86px; border: 1px solid var(--line-2); }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__play { display: grid; }
-  #practice-ready:has(.neck.is-following:not([hidden])) .measure { scroll-margin-top: 84px; }
+  #practice-ready:has(.neck.is-following:not([hidden])) .measure { scroll-margin-top: 92px; }
+  .now__text.is-playing { flex-wrap: nowrap; }
 }
+#practice-ready:has(.neck.is-following:not([hidden])) :is(.measure__btn, .note, .segmented button) { scroll-margin-top: 150px; }
+/* While it plays, a long text does not make the bar grow over the measure. */
+.now__say { flex: none; }
+.now__text.is-playing #practice-where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .neck .legend { flex-wrap: nowrap; }
 @media (max-width: 560px) {
   .neck { padding: 10px 12px; gap: 4px; }
+  #practice-ready :is(.measure__btn, .note, .segmented button) { scroll-margin-top: 150px; } /* the bar is always there */
   .neck .legend { height: 40px; align-items: flex-start; } /* two lines: a long chord does not move the neck */
 }

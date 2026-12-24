@@ -16,4 +16,4 @@
 ## 3. Documentation and review
 
 - [x] 3.1 Update `README.md`, `CHANGELOG.md`, `docs/architecture.md`, the index and the record
-- [ ] 3.2 Run code-review at high, resolve the findings and archive the change
+- [x] 3.2 Run code-review at high, resolve the findings and archive the change

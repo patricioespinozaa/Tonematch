@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -35,10 +36,14 @@ from tonematch.songs.apply import Applied, ApplyError, apply_changes, pick_patch
 from tonematch.songs.io import (
     SongFileError,
     create_sheet,
+    parse_sheet,
     read_sheet,
+    read_text,
     save_sheet,
     sheet_files,
     sheet_path,
+    slug_for,
+    text_version,
 )
 from tonematch.songs.lint import lint_song
 from tonematch.songs.model import Issue, Song, read_song
@@ -420,6 +425,81 @@ def load_song(target: str | Path, folder: str | Path | None = None) -> Validatio
 def create_song(slug: str, folder: str | Path | None = None) -> Path:
     """Create a sheet from the template. Raises `SongFileError` if it exists or cannot be made."""
     return create_sheet(slug, folder)
+
+
+def add_song(title: str, artist: str, folder: str | Path | None = None) -> Path:
+    """Create the sheet of a song, named after its title. Raises `SongFileError`.
+
+    If another song already has that name, the new one includes the artist, or a
+    number if the artist has no Latin letters.
+    """
+    title, artist = title.strip(), artist.strip()
+    if not title or not artist:
+        raise SongFileError("Escribe el título y el artista.")
+    if not slug_for(title):
+        raise SongFileError(
+            f"El título '{title}' necesita alguna letra de la A a la Z o un número."
+        )
+    slug = next(
+        name for name in _song_names(title, artist) if not _is_another(name, title, artist, folder)
+    )
+    return create_sheet(slug, folder, {"title": title, "artist": artist})
+
+
+def _song_names(title: str, artist: str) -> Iterator[str]:
+    slug, by = slug_for(title), slug_for(artist)
+    yield slug
+    if by:
+        yield f"{slug}-{by}"
+    yield from (f"{slug}-{n}" for n in itertools.count(2))
+
+
+def _is_another(slug: str, title: str, artist: str, folder: str | Path | None) -> bool:
+    """Tell whether the name is taken by a song with another title or artist."""
+    if not sheet_path(slug, folder).exists():
+        return False
+    song = load_song(slug, folder).song
+    wanted = (title.casefold(), artist.casefold())
+    return song is not None and (song.title.casefold(), song.artist.casefold()) != wanted
+
+
+@dataclass(frozen=True)
+class OpenSong:
+    """A sheet open to see it or edit it: its text, what it says and which version it is."""
+
+    text: str
+    version: str
+    result: ValidationResult
+
+
+def open_song(path: Path) -> OpenSong:
+    """Read a sheet, valid or not. Raises `SongFileError` only if the file cannot be read."""
+    text = read_text(path)
+    return OpenSong(text, text_version(text), _validate_text(text, path.name))
+
+
+def edit_song(path: Path, text: str, version: str) -> ValidationResult:
+    """Replace a sheet with the edited text, and keep the previous one in a `.bak` file.
+
+    If the text has errors, nothing is written and `song` is None. `version` is the one the
+    edit started from: raises `SongFileError` if the file is no longer that one.
+    """
+    if text_version(read_text(path)) != version:
+        raise SongFileError(
+            "La ficha cambió en el disco después de que la abriste, así que no guardé nada. "
+            "Copia tu texto, descarta la edición y vuelve a editarla."
+        )
+    result = _validate_text(text, path.name)
+    if result.song is not None:
+        save_sheet(path, parse_sheet(text, path.name))
+    return result
+
+
+def _validate_text(text: str, name: str) -> ValidationResult:
+    try:
+        return validate_song(parse_sheet(text, name))
+    except SongFileError as exc:
+        return ValidationResult(None, [Issue("error", "(archivo)", str(exc))])
 
 
 def list_songs(folder: str | Path | None = None) -> list[tuple[str, ValidationResult]]:

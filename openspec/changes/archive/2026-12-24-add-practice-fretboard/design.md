@@ -59,7 +59,8 @@ tab, and `text` for what comes next. Amber is not used, because in the tab it me
 
 A tab opens with the fretboard under it. Playing, moving with the keyboard or picking a place on the
 tab makes it sticky at the bottom and scrolls to the current measure. The step buttons put it back,
-because scrolling would move them away from the pointer. It never leaves the block that it shares with
+because scrolling would move them away from the pointer, and so does scrolling up to the controls: the
+page does not follow the music until the user goes back to the tab. It never leaves the block that it shares with
 the tab, so it does not cover the controls. On screens lower than 660 px it is never sticky, because
 both would not fit.
 

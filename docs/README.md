@@ -46,6 +46,7 @@ table plus one. Numbers are never reused, not even when a document is discarded.
 | [F0012](features/F0012-practicador-de-tablaturas.md) | Tab practice: see the tab, count the rhythm and repeat sections with a metronome | implemented | web · CLI · tabs |
 | [F0013](features/F0013-comparar-desde-ficha.md) | Compare from a song sheet and save to it what was applied | implemented | songs · CLI · web |
 | [F0014](features/F0014-mastil-del-practicador.md) | Show a guitar that follows the tab, first in 2D and later as a 3D model | implemented | web |
+| [F0015](features/F0015-vistas-de-canciones.md) | Song views: find, see, add and edit song sheets in the web interface | implemented | web · songs |
 
 The issue of each open feature is linked in its record.
 

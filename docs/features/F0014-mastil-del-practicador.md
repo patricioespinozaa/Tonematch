@@ -6,7 +6,7 @@
 | **Author** | patricioespinozaa |
 | **Created** | 2026-12-24 |
 | **Modules** | web |
-| **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/add-practice-fretboard/proposal.md) (step 1) and [`add-3d-guitar`](../../openspec/changes/archive/2026-12-24-add-3d-guitar/proposal.md) (step 2) |
+| **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/archive/2026-12-24-add-practice-fretboard/proposal.md) (step 1) and [`add-3d-guitar`](../../openspec/changes/archive/2026-12-24-add-3d-guitar/proposal.md) (step 2) |
 | **Views** | Practicar, with the Fretboard component of the design system |
 | **Issue** | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
 | **PR** | [PR 38](https://github.com/patricioespinozaa/Tonematch/pull/38) (step 1) and [PR 40](https://github.com/patricioespinozaa/Tonematch/pull/40) (step 2) |
@@ -32,10 +32,10 @@ reading, counting and muting. Requested by the project owner in issue #21.
 
 ## Specification
 
-- **Scope:** [`proposal.md`](../../openspec/changes/add-practice-fretboard/proposal.md)
-- **Requirements and scenarios:** [`practice-fretboard`](../../openspec/changes/add-practice-fretboard/specs/practice-fretboard/spec.md)
-- **Design and decisions:** [`design.md`](../../openspec/changes/add-practice-fretboard/design.md)
-- **Tasks and tests:** [`tasks.md`](../../openspec/changes/add-practice-fretboard/tasks.md)
+- **Scope:** [`proposal.md`](../../openspec/changes/archive/2026-12-24-add-practice-fretboard/proposal.md)
+- **Requirements and scenarios:** [`practice-fretboard`](../../openspec/specs/practice-fretboard/spec.md)
+- **Design and decisions:** [`design.md`](../../openspec/changes/archive/2026-12-24-add-practice-fretboard/design.md)
+- **Tasks and tests:** [`tasks.md`](../../openspec/changes/archive/2026-12-24-add-practice-fretboard/tasks.md)
 
 ## Outcome
 
