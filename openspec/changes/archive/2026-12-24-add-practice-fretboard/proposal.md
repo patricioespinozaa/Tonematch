@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0014](../../../docs/features/F0014-mastil-del-practicador.md).
+Feature record: [F0014](../../../../docs/features/F0014-mastil-del-practicador.md).
 
 ## Why
 
