@@ -2,11 +2,12 @@
    brand mark is used. */
 import * as THREE from "../../../vendor/three/three.module.js";
 import { boardHalfWidth, boardZ, fretX, stringY, stringZ } from "./geometry.js";
-import { face, loft, plate, smoothOutline } from "./mesh.js";
+import { clip, face, loft, plate, smoothOutline } from "./mesh.js";
 import {
-  ARM, BOARD_DEPTH, BOARD_END, BOARD_TOP, BODY_DEPTH, BODY_OUTLINE, BRIDGE, COLORS, DOUBLE_DOTS,
-  FRET_HEIGHT, FRETS, GAUGES, HEAD, JACK, KNOBS, NECK_DEPTH, PICKUP_HALF_WIDTH, PICKUPS, SCALE,
-  SELECTOR, SINGLE_DOTS, STRAP_BUTTONS, STRINGS,
+  ARM, BACK_PLATE, BOARD_DEPTH, BOARD_END, BOARD_PAST_NUT, BOARD_TOP, BODY_DEPTH, BODY_OUTLINE,
+  BRIDGE, CAVITY_COVER, COLORS, DOUBLE_DOTS, FOREARM, FRET_HEIGHT, FRETS, GAUGES, HEAD, JACK, KNOBS,
+  NECK_DEPTH, NECK_SCREWS, PICKUP_HALF_WIDTH, PICKUPS, SCALE, SELECTOR, SINGLE_DOTS, STRAP_BUTTONS,
+  STRINGS,
 } from "./spec.js";
 
 const MM_PER_INCH = 25.4;
@@ -20,7 +21,6 @@ function createMaterials() {
   return {
     body: material(COLORS.body, 0.55, 0.42),
     board: material(COLORS.board, 0, 0.7),
-    neck: material(COLORS.neck, 0, 0.55),
     dots: material(COLORS.dots, 0, 0.5),
     chrome: material(COLORS.chrome, 1, 0.16),
     satin: material(COLORS.chrome, 0.9, 0.32),
@@ -51,11 +51,41 @@ const roundedBox = ([x0, y0], [x1, y1], corner) => {
   return shape.getPoints(5).slice(0, -1).map((p) => [p.x, p.y]);
 };
 
+function addPlate(add, name, outline, options) {
+  const { edge, front, back } = plate(outline, options);
+  [edge, front, back].forEach((part) => add(part, name));
+}
+
 const tube = (points, radius) => new THREE.TubeGeometry(
   new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 40, radius, 10);
 
+/* Millimetres past the line where the forearm cut starts; negative on the flat part. */
+function pastForearmLine([x, y]) {
+  const [[x0, y0], [x1, y1]] = [FOREARM.from, FOREARM.to];
+  return ((x - x0) * (y1 - y0) - (y - y0) * (x1 - x0)) / Math.hypot(x1 - x0, y1 - y0);
+}
+
+/* Lowers what is past the forearm line; the lower half of the body stays as it was. */
+function cutForearm(geometry) {
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    if (z > -BODY_DEPTH / 2) position.setZ(i, z - FOREARM.slope * Math.max(0, pastForearmLine([x, y])));
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function addBody(add) {
-  for (const part of plate(smoothOutline(BODY_OUTLINE, 420), { top: 0, depth: BODY_DEPTH, round: 5 })) add(part, "body");
+  const { edge, back, flat } = plate(smoothOutline(BODY_OUTLINE, 420), { top: 0, depth: BODY_DEPTH, round: 5 });
+  add(cutForearm(edge), "body");
+  add(face(clip(flat, (p) => -pastForearmLine(p)), 0), "body");
+  add(cutForearm(face(clip(flat, pastForearmLine), 0)), "body");
+  add(back, "body");
+  const under = -BODY_DEPTH - 0.4;
+  add(face(roundedBox(BACK_PLATE.from, BACK_PLATE.to, 5), under), "black");
+  add(face(smoothOutline(CAVITY_COVER, 80), under), "black");
+  for (const [x, y] of NECK_SCREWS) add(cylinder(5, 1.5, [x, y, -BODY_DEPTH - 1.5]), "chrome");
   for (const { at: [x, y], out: [dx, dy] } of STRAP_BUTTONS) {
     const middle = -BODY_DEPTH / 2;
     add(tube([[x - dx * 2, y - dy * 2, middle], [x + dx * 10, y + dy * 10, middle]], 3), "chrome");
@@ -68,13 +98,13 @@ function addBody(add) {
 
 /* Cross section of the fingerboard and of the neck behind it. */
 function addNeck(add) {
-  const surface = [0, BOARD_END].map((x) => range(0, BOARD_STEPS).map((i) => {
+  const surface = [-BOARD_PAST_NUT, BOARD_END].map((x) => range(0, BOARD_STEPS).map((i) => {
     const y = boardHalfWidth(x) * (1 - (2 * i) / BOARD_STEPS);
     return [x, y, boardZ(y)];
   }));
   add(loft(surface, { closed: false }), "board");
   for (const side of [-1, 1]) {
-    const edge = [0, BOARD_END].map((x) => {
+    const edge = [-BOARD_PAST_NUT, BOARD_END].map((x) => {
       const y = side * boardHalfWidth(x);
       return [[x, y, boardZ(y)], [x, y, BOARD_TOP - BOARD_DEPTH]];
     });
@@ -82,16 +112,16 @@ function addNeck(add) {
   }
   add(loft([surface[1], surface[1].map(([x, y]) => [x, y, BOARD_TOP - BOARD_DEPTH])], { closed: false }), "board");
 
-  const back = [0, 60, 200, 330, 400, BOARD_END].map((x) => {
+  const back = [-BOARD_PAST_NUT, 60, 200, 330, 400, BOARD_END].map((x) => {
     const depth = NECK_DEPTH.first + (NECK_DEPTH.twelfth - NECK_DEPTH.first) * Math.min(1, x / fretX(12)) - BOARD_DEPTH;
     return range(0, 20).map((i) => {
       const angle = (i / 20) * Math.PI;
       return [x, boardHalfWidth(x) * Math.cos(angle), BOARD_TOP - BOARD_DEPTH - depth * Math.sin(angle) ** 0.8];
     });
   });
-  add(loft(back, { closed: false }), "neck");
+  add(loft(back, { closed: false }), "body");
 
-  add(box([-4, -boardHalfWidth(0), BOARD_TOP - BOARD_DEPTH], [0, boardHalfWidth(0), BOARD_TOP + 1.3]), "nut");
+  add(box([-3.5, -boardHalfWidth(0), BOARD_TOP - BOARD_DEPTH], [0, boardHalfWidth(0), BOARD_TOP + 1.3]), "nut");
   for (const fret of range(1, FRETS)) {
     const x = fretX(fret);
     const half = boardHalfWidth(x) - 0.4;
@@ -104,24 +134,25 @@ function addNeck(add) {
 
 /* Positions of the string posts on the headstock, from the 6th string to the 1st. */
 function posts() {
-  const { first, last } = HEAD.tuners;
+  const { first, last } = HEAD.posts;
   return range(0, STRINGS - 1).map((i) => first.map((v, axis) => v + ((last[axis] - v) * i) / (STRINGS - 1)));
 }
 
 function buildHead(add) {
-  const outline = smoothOutline(HEAD.outline, 260);
-  const [edge, front, back] = plate(outline, { top: 0, depth: HEAD.depth, round: 1.5, steps: 3 });
-  add(edge, "neck");
-  add(front, "body");
-  add(back, "neck");
+  addPlate(add, "body", smoothOutline(HEAD.outline, 320), { top: 0, depth: HEAD.depth, round: 1.5, steps: 3 });
+  const [dx, dy] = HEAD.button;
+  const along = Math.atan2(dy, dx) + Math.PI / 2;
+  const axle = -HEAD.depth - 5;
   for (const [x, y] of posts()) {
-    add(cylinder(5, 2, [x, y, 0]), "chrome");
+    add(cylinder(6.5, 1, [x, y, 0]), "chrome");
+    add(cylinder(5, 2.5, [x, y, 0]), "chrome");
     add(cylinder(3, 9, [x, y, 1]), "chrome");
-    add(box([x - 6, y - 14, -HEAD.depth - 9], [x + 6, y + 6, -HEAD.depth]), "chrome");
-    add(tube([[x, y - 10, -HEAD.depth - 4], [x, y - 26, -HEAD.depth - 4]], 2), "chrome");
-    const key = new THREE.SphereGeometry(1, 20, 14).scale(8, 7, 3).translate(x, y - 31, -HEAD.depth - 4);
-    add(key, "chrome");
+    add(new THREE.BoxGeometry(15, 17, 9).rotateZ(along).translate(x, y, -HEAD.depth - 4.5), "satin");
+    add(tube([[x + dx * 0.3, y + dy * 0.3, axle], [x + dx, y + dy, axle]], 2.2), "chrome");
+    const button = new THREE.CylinderGeometry(9, 9, 5, 6).rotateX(Math.PI / 2).scale(1, 0.8, 1);
+    add(button.rotateZ(along).translate(x + dx, y + dy, axle), "chrome");
   }
+  for (const [x, y] of HEAD.retainers) add(box([x - 3, y - 6, 0], [x + 3, y + 6, 5]), "satin");
 }
 
 function addHardware(add) {
@@ -129,13 +160,13 @@ function addHardware(add) {
     const half = PICKUP_HALF_WIDTH;
     add(face(roundedBox([from - 2, -half - 2], [to + 2, half + 2], 3), 0.4), "black");
     add(box([(from + to) / 2 - 5, -half - 8, 0], [(from + to) / 2 + 5, half + 8, 2]), "black");
-    for (const part of plate(roundedBox([from, -half], [to, half], 3), { top: 11, depth: 11, round: 1.5, steps: 4 })) add(part, "satin");
+    addPlate(add, "satin", roundedBox([from, -half], [to, half], 3), { top: 11, depth: 11, round: 1.5, steps: 4 });
     for (const string of range(1, STRINGS)) add(cylinder(2.3, 0.6, [poles, stringY(string, poles), 11]), "chrome");
   }
 
   const { from, to, halfWidth } = BRIDGE;
-  for (const part of plate(roundedBox([from, -halfWidth], [to, halfWidth], 2), { top: 5, depth: 4, round: 1, steps: 3 })) add(part, "satin");
-  for (const part of plate(roundedBox([653, halfWidth - 2], [675, halfWidth + 9], 3), { top: 5, depth: 4, round: 1, steps: 3 })) add(part, "satin");
+  addPlate(add, "satin", roundedBox([from, -halfWidth], [to, halfWidth], 2), { top: 5, depth: 4, round: 1, steps: 3 });
+  addPlate(add, "satin", roundedBox([653, halfWidth - 2], [675, halfWidth + 9], 3), { top: 5, depth: 4, round: 1, steps: 3 });
   add(box([to - 3, -halfWidth, 4], [to, halfWidth, 12]), "satin");
   for (const string of range(1, STRINGS)) {
     const y = stringY(string, SCALE);
@@ -187,7 +218,7 @@ export function buildGuitar() {
 
   const head = new THREE.Group();
   buildHead(adder(head));
-  head.position.set(-3, 0, BOARD_TOP - HEAD.drop);
+  head.position.set(-BOARD_PAST_NUT, 0, BOARD_TOP - HEAD.drop);
   head.rotation.y = -HEAD.tilt;
   head.updateMatrix();
   group.add(head);

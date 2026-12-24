@@ -34,12 +34,13 @@ export function kindOf(fret) {
 }
 
 /* Point where the finger goes, as [x, y, z], just behind the fret. Open and dead strings are
-   marked at the nut; a fret that the guitar does not have, at the end of the neck. */
+   marked at the nut. Returns null for a fret that the guitar does not have: showing it anywhere
+   else would teach a wrong position. */
 export function pressPoint(string, fret) {
   const kind = kindOf(fret);
-  let x = 0;
-  if (kind === "fret") x = fretX(Number(fret)) - PRESS_BEHIND * (fretX(Number(fret)) - fretX(Number(fret) - 1));
-  if (kind === "beyond") x = fretX(FRETS);
+  if (kind === "beyond") return null;
+  const number = Number(fret);
+  const x = kind === "fret" ? fretX(number) - PRESS_BEHIND * (fretX(number) - fretX(number - 1)) : 0;
   const y = stringY(string, x);
   return [x, y, boardZ(y) + FRET_HEIGHT];
 }

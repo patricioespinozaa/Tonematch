@@ -1,9 +1,9 @@
-/* Measurements of the guitar drawn in 3D: an electric with the shape of roku's Ibanez GRX120SP.
+/* Measurements of the guitar drawn in 3D, an electric with the shape of an Ibanez GRX120SP.
    Millimetres. x runs along the strings, from the nut (0) to the bridge; y goes from the 6th
    string (negative) to the 1st; z comes out of the front of the body, whose face is z = 0.
 
    "Published" values come from the maker's specifications. "Photo" values were measured on
-   photos of the front, with the fret spacing as the ruler. "Assumed" ones could not be seen. */
+   photos of the front and the back, with the fret spacing as the ruler. "Assumed" ones could not be seen. */
 
 export const STRINGS = 6;
 export const FRETS = 22; // published
@@ -54,27 +54,41 @@ export const SELECTOR = { from: [575.5, 82], to: [605.5, 111] }; // photo
 export const STRAP_BUTTONS = [{ at: [331, -107], out: [-1, 0] }, { at: [779, 0], out: [1, 0] }]; // photo
 export const JACK = { at: [745, 134], out: [0.62, 0.78] }; // photo
 
-/* Headstock: assumed, because it is not in the photos nor in the specifications. Six tuners in
-   line on the side of the 6th string and a pointed end, as in this family of guitars. */
+/* The top is cut at an angle where the forearm rests: beyond the line from `from` to `to`, it goes
+   down `slope` mm for each mm. Photo; slope assumed. */
+export const FOREARM = { from: [638.6, -142.7], to: [769.8, -16.9], slope: 0.2 };
+
+/* Back of the body. Photo. */
+export const BACK_PLATE = { from: [542, -36], to: [689, 48] };
+export const CAVITY_COVER = [[550, 91], [581, 60], [623, 60], [684, 128], [677, 139], [661, 140], [584, 117]];
+export const NECK_SCREWS = [[400, -16], [413, 14], [447, -16], [447, 18]];
+
+export const BOARD_PAST_NUT = 9; // photo: wood between the nut and the headstock
+
+/* Headstock, with x measured from where the wood past the nut ends. Photo, except the depths and
+   the tilt, which are assumed. The maker's logo is left out on purpose. */
 export const HEAD = {
   depth: 14,
   drop: 5, // its face sits below the fingerboard
   tilt: 0.12, // radians, backwards
   outline: [
-    [0, 21], [-14, 21.5], [-30, 25], [-46, 30], [-66, 31], [-100, 25], [-140, 14], [-172, 1],
-    [-196, -13], [-192, -17], [-176, -22], [-172, -32], [-166, -40], [-140, -39], [-100, -36],
-    [-60, -32.5], [-34, -30], [-24, -27], [-14, -21.5], [0, -21],
+    [0, -20.7], [-6.3, -22.7], [-11.6, -27.2], [-15, -32.5], [-17, -36.5], [-19.3, -37.5],
+    [-42.4, -30.9], [-66.5, -24.2], [-93.3, -17.1], [-120, -10], [-144.1, -3.2], [-167.5, 3.6],
+    [-169.8, 5.9], [-168.5, 11], [-170.2, 17], [-174.9, 24.4], [-182.2, 31.7], [-182.6, 34.4],
+    [-180, 36.1], [-166.8, 35.5], [-140.1, 33], [-106.6, 32.2], [-73.2, 33.3], [-46.4, 36.7],
+    [-32, 38.8], [-29.7, 37.7], [-25, 33], [-17, 26], [-10.3, 22.3], [0, 20.6],
   ],
-  tuners: { first: [-38, -20], last: [-158, -27] }, // 6th string to 1st
+  posts: { first: [-30.4, -21.4], last: [-146, 11.4] }, // 6th string to 1st
+  button: [-13.4, -22.7], // from each post to the middle of its button
+  retainers: [[-33.7, -0.8], [-47.6, 13]],
 };
 
 export const COLORS = {
   body: 0x525f63, // photo: gray metallic matte with a green tint
   board: 0x6b3a22, // photo: jatoba
-  neck: 0xc89a5e, // published: maple
   dots: 0xe9e4d6,
   chrome: 0xd5d8dc,
   steel: 0xb9bdc2,
   black: 0x101113,
-  nut: 0xe6e1d4,
+  nut: 0x26272a, // photo
 };

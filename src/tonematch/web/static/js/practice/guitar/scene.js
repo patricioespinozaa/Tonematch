@@ -10,6 +10,7 @@ const MAX_PIXEL_RATIO = 2;
 const MARKER_RADIUS = 5;
 const MARGIN = 1.03;
 const DRAG_SPEED = 0.006;
+const DARK = new THREE.Color(0);
 const VIEWS = {
   neck: { min: [-26, -32, BOARD_TOP], max: [fretX(FRETS) + 10, 32, BOARD_TOP], turn: 0, lean: -0.42 },
   guitar: { min: [-215, -138, -BODY_DEPTH], max: [792, 157, 20], turn: 0.2, lean: -0.38 },
@@ -25,11 +26,12 @@ function studio(renderer) {
     room.add(mesh);
   };
   room.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16),
-    new THREE.MeshBasicMaterial({ color: 0x2b2f34, side: THREE.BackSide })));
+    new THREE.MeshBasicMaterial({ color: 0x565d66, side: THREE.BackSide })));
   panel(0xffffff, 9, [30, 1, 12], [0, 22, 14]);
   panel(0xdfeaff, 5, [1, 24, 16], [-28, 4, 12]);
   panel(0xfff0dd, 3, [1, 18, 16], [28, -4, 14]);
-  panel(0xffffff, 1.6, [40, 3, 1], [0, -8, 34]);
+  panel(0xffffff, 3, [34, 6, 1], [0, 10, 38]);
+  panel(0xffffff, 4, [30, 12, 1], [0, 14, -34]); // for the back of the guitar
   const generator = new THREE.PMREMGenerator(renderer);
   const texture = generator.fromScene(room, 0.03).texture;
   generator.dispose();
@@ -60,7 +62,7 @@ function frame(camera, { min, max }, { turn, lean }) {
 export function createGuitarScene(canvas, colors) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.85;
+  renderer.toneMappingExposure = 0.78;
   const scene = new THREE.Scene();
   scene.environment = studio(renderer);
   const key = new THREE.DirectionalLight(0xffffff, 1.1);
@@ -91,9 +93,10 @@ export function createGuitarScene(canvas, colors) {
   function place(name, frets) {
     markers[name].forEach((marker, i) => {
       const note = frets[i];
-      marker.visible = !!note;
-      if (!note) return;
-      const [x, y, z] = pressPoint(note.string, note.fret);
+      const point = note && pressPoint(note.string, note.fret);
+      marker.visible = !!point;
+      if (!point) return;
+      const [x, y, z] = point;
       marker.position.set(x, y, z + 1.5);
       marker.material.color = kindOf(note.fret) === "dead" ? palette.dead : palette[name];
     });
@@ -124,13 +127,14 @@ export function createGuitarScene(canvas, colors) {
   });
 
   return {
-    /* Lights up the notes that sound now and rings the next ones: lists of {string, fret}. */
-    show(now, next = []) {
-      place("now", now);
-      place("next", next);
+    /* Lights up the note that sounds and rings the one that comes next: {held, next}, each a note
+       of song.js or null. */
+    show({ held, next }) {
+      place("now", held?.frets ?? []);
+      place("next", next?.frets ?? []);
       strings.forEach((mesh, i) => {
-        const note = now.find((n) => n.string === i + 1 && n.fret !== "x");
-        mesh.material.emissive = note ? palette.now : new THREE.Color(0);
+        const sounds = held?.frets.some((n) => n.string === i + 1 && !["dead", "beyond"].includes(kindOf(n.fret)));
+        mesh.material.emissive = sounds ? palette.now : DARK;
       });
       redraw();
     },

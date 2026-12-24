@@ -46,7 +46,19 @@ function inset(outline, distance) {
   });
 }
 
-/* Plate with rounded edges between z = top - depth and z = top: [edge, front, back]. */
+/* Part of an outline on one side of a line: where side([x, y]) is positive. */
+export function clip(outline, side) {
+  return outline.flatMap((point, i) => {
+    const next = outline[(i + 1) % outline.length];
+    const [a, b] = [side(point), side(next)];
+    const kept = a >= 0 ? [point] : [];
+    if (a * b < 0) kept.push(point.map((v, axis) => v + ((next[axis] - v) * a) / (a - b)));
+    return kept;
+  });
+}
+
+/* Plate with rounded edges between z = top - depth and z = top. Returns its three surfaces and `flat`, the
+   outline of the flat front. */
 export function plate(outline, { top, depth, round, steps = 6 }) {
   const quarter = Array.from({ length: steps + 1 }, (_, i) => (i / steps) * (Math.PI / 2));
   const profile = [
@@ -55,5 +67,5 @@ export function plate(outline, { top, depth, round, steps = 6 }) {
   ];
   const rings = profile.map(([distance, z]) => inset(outline, distance).map(([x, y]) => [x, y, z]));
   const flat = inset(outline, round);
-  return [loft(rings), face(flat, top), face(flat, top - depth)];
+  return { edge: loft(rings), front: face(flat, top), back: face(flat, top - depth), flat };
 }
