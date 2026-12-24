@@ -54,6 +54,7 @@ STATIC_FILES = {
     "/app.js": "app.js",
     "/sheets.css": "sheets.css",
     "/examples/riff-de-ejemplo.json": "examples/riff-de-ejemplo.json",
+    "/js/charts.js": "js/charts.js",
     "/js/dom.js": "js/dom.js",
     "/js/format.js": "js/format.js",
     "/js/history.js": "js/history.js",
@@ -82,6 +83,7 @@ STATIC_FILES = {
     "/js/state.js": "js/state.js",
     "/js/target.js": "js/target.js",
     "/js/upload.js": "js/upload.js",
+    "/js/wording.js": "js/wording.js",
 }
 
 
