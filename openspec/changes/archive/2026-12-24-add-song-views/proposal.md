@@ -1,6 +1,6 @@
 # Proposal
 
-Feature record: [F0015](../../../docs/features/F0015-vistas-de-canciones.md).
+Feature record: [F0015](../../../../docs/features/F0015-vistas-de-canciones.md).
 
 ## Why
 

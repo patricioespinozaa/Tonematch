@@ -18,4 +18,4 @@
 ## 3. Close
 
 - [x] 3.1 Update `README.md`, `CHANGELOG.md`, `docs/architecture.md` and the feature record
-- [ ] 3.2 Run `code-review` at `high`, resolve the findings and archive the change
+- [x] 3.2 Run `code-review` at `high`, resolve the findings and archive the change
