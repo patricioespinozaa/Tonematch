@@ -35,6 +35,14 @@ Changes that a user of ToneMatch can notice. The format follows
 
 ### Changed
 
+- The report in the web interface opens with the knob to move first, and folds the
+  character, the frequency profile and the effects (F0016).
+- Amber means that your tone lacks something and blue that it has too much, in the
+  report, the live mode and the table of bands (F0016).
+- Iteraciones says if you are closer, what you applied in each take and what it
+  changed. The table of bands can be read on a phone (F0016).
+- The top bar separates Comparar, En vivo and Practicar from the steps of a
+  comparison (F0016).
 - JSON report 0.4: adds `device` and `value_db` (F0002).
 - JSON report 0.5: adds `song` (F0013).
 

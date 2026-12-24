@@ -78,7 +78,7 @@ export function resetSongSave() {
 
 export function renderSongSave() {
   const song = state.report?.song;
-  $("#song-save").hidden = !song || !state.song;
+  $("#song-save").hidden = !song || !state.song || !state.report.suggestions.length;
   if (!song) return;
   $("#song-save-text").textContent = `Ficha: ${song.title} · ${song.patch}`;
   const count = pending().length;

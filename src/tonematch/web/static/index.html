@@ -11,18 +11,21 @@
 </head>
 <body>
 <header class="topbar">
-  <nav class="wrap topbar__inner" aria-label="Pasos">
+  <nav class="wrap topbar__inner" aria-label="Secciones">
     <a class="brand" href="#subir">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-9 2 5 2-2h5"/></svg>
       <span>tonematch</span>
     </a>
     <div class="tabs">
-      <a href="#subir" data-tab="subir">1 · Subir</a>
-      <a href="#informe" data-tab="informe">2 · Informe</a>
-      <a href="#iteraciones" data-tab="iteraciones">3 · Iteraciones</a>
+      <a href="#subir" data-tab="comparar">Comparar</a>
       <a href="#vivo" data-tab="vivo">En vivo</a>
       <a href="#practicar" data-tab="practicar">Practicar</a>
     </div>
+  </nav>
+  <nav class="wrap subnav" aria-label="Pasos de la comparación">
+    <a href="#subir"><span class="subnav__n">1</span>Subir</a>
+    <a href="#informe"><span class="subnav__n">2</span>Informe</a>
+    <a href="#iteraciones"><span class="subnav__n">3</span>Iteraciones</a>
   </nav>
 </header>
 
@@ -30,16 +33,15 @@
   <!-- 1 · UPLOAD -->
   <section id="view-subir" class="view" aria-labelledby="h-subir">
     <div class="intro">
-      <h1 id="h-subir">Compara tu tono con el de la canción</h1>
+      <h1 id="h-subir" class="h1-sm">Compara tu tono con el de la canción</h1>
       <p class="muted lead">Elige tu grabación y la guitarra de referencia. Te diremos qué perillas mover y en qué orden.</p>
     </div>
 
     <form id="form" class="stack" novalidate>
-      <div class="grid-2">
+      <div class="grid-main">
         <section class="card stack" aria-labelledby="h-mine">
           <div class="card__head">
             <h2 id="h-mine" class="h2"><span class="swatch swatch--mine"></span>Tu grabación</h2>
-            <span class="muted small">1 archivo</span>
           </div>
           <label class="drop" id="drop-mine">
             <input type="file" id="in-mine" accept=".wav,.flac,.ogg,.mp3,audio/*" class="visually-hidden">
@@ -50,7 +52,7 @@
           <div id="mine-chosen" class="file file--big" hidden>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--mine)" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             <div class="file__body">
-              <div class="mono ellipsis" id="mine-name"></div>
+              <div class="mono file__name" id="mine-name"></div>
               <div class="muted small" id="mine-size"></div>
             </div>
             <button type="button" class="btn btn--ghost" id="mine-clear">Cambiar</button>
@@ -60,15 +62,15 @@
         <section class="card stack" aria-labelledby="h-ref">
           <div class="card__head">
             <h2 id="h-ref" class="h2"><span class="swatch swatch--ref"></span>Referencias</h2>
-            <span class="muted small" id="ref-count">0 archivos</span>
+            <span class="muted small" id="ref-count"></span>
           </div>
+          <ul id="ref-list" class="file-list" hidden></ul>
           <label class="drop" id="drop-ref">
             <input type="file" id="in-ref" multiple accept=".wav,.flac,.ogg,.mp3,audio/*" class="visually-hidden">
             <svg class="drop__icon drop__icon--ref" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            <span class="drop__title">Agregar uno o más archivos</span>
-            <span class="muted small">Guitarra aislada del original o covers · se promedian</span>
+            <span class="drop__title" id="drop-ref-title">Agregar uno o más archivos</span>
+            <span class="muted small" id="drop-ref-help">Guitarra aislada del original o covers · se promedian</span>
           </label>
-          <ul id="ref-list" class="file-list" hidden></ul>
         </section>
       </div>
 
@@ -130,14 +132,9 @@
         <div class="bar"><div class="bar__fill" id="progress-fill"></div></div>
       </div>
 
-      <div class="card action-bar">
-        <ul class="tips">
-          <li>Graba por línea, no con el micrófono del celular</li>
-          <li>Usa acordes o riffs, no notas sueltas</li>
-          <li>Recorta el mismo pasaje en ambos lados</li>
-        </ul>
-        <div class="action-bar__cta">
-          <span class="muted small" id="missing" aria-live="polite"></span>
+      <div class="card sticky-bar">
+        <p id="selection" aria-live="polite"></p>
+        <div class="sticky-bar__cta">
           <a class="btn btn--ghost" href="#vivo">Tocar en vivo</a>
           <button type="submit" class="btn btn--primary" id="btn-compare" disabled>
             Comparar
@@ -145,119 +142,119 @@
           </button>
         </div>
       </div>
+      <ul class="tips">
+        <li>Graba por línea, no con el micrófono del celular</li>
+        <li>Usa acordes o riffs, no notas sueltas</li>
+        <li>Recorta el mismo pasaje en ambos lados</li>
+      </ul>
     </form>
   </section>
 
   <!-- 2 · REPORT -->
-  <section id="view-informe" class="view" aria-labelledby="h-informe" hidden>
+  <section id="view-informe" class="view" aria-label="Informe" hidden>
     <div id="report-empty" class="card empty">
-      <h1 id="h-informe" class="h1-sm">Todavía no hay informe</h1>
+      <h1 class="h1-sm">Todavía no hay informe</h1>
       <p class="muted">Sube tu grabación y al menos una referencia para ver qué cambiar.</p>
       <a class="btn btn--primary" href="#subir">Subir archivos</a>
     </div>
     <div id="report" class="stack-lg" hidden>
       <div class="page-head">
         <div class="stack-sm">
-          <h1 class="h1-sm">Informe de comparación</h1>
+          <h1 class="h1-sm" id="report-title"></h1>
           <div class="sources" id="sources"></div>
         </div>
-        <div class="row-wrap">
-          <button type="button" class="btn btn--ghost" id="btn-download">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-            Descargar JSON
-          </button>
-          <a class="btn btn--primary" href="#subir" id="btn-new-take">Subir nueva toma</a>
-        </div>
+        <a class="btn btn--primary" href="#subir" id="btn-new-take">Subir nueva toma</a>
       </div>
 
       <div id="warnings" class="stack-sm"></div>
 
-      <div class="kpis" id="kpis"></div>
-
-      <section id="suggestions-section" class="stack" aria-labelledby="h-cambios">
-        <div class="section-head">
-          <h2 id="h-cambios" class="h2-lg">Qué cambiar, en orden</h2>
-          <span class="muted small">Aplica uno o dos, vuelve a grabar y compara otra vez.</span>
-        </div>
-        <ol class="suggestions" id="suggestions"></ol>
-        <div id="song-save" class="card stack-sm" hidden>
-          <div class="action-bar__cta song-save__row">
-            <p id="song-save-text"></p>
-            <button type="button" class="btn btn--ghost" id="btn-song-save" disabled>Guardar en la ficha</button>
+      <div class="grid-main grid-main--aside">
+        <section class="stack" aria-label="Qué cambiar, en orden">
+          <ol class="suggestions" id="suggestions"></ol>
+          <div id="no-changes" class="card row-start" hidden>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--mine)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
+            <p id="no-changes-text"></p>
           </div>
-          <p class="muted small" id="song-save-hint"></p>
-          <div id="song-save-result" class="stack-sm" role="status"></div>
-        </div>
-      </section>
-
-      <section id="no-changes" class="card stack" hidden>
-        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--mine)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
-        <h2 class="h2-lg">Tu tono ya se parece a la referencia</h2>
-        <p class="muted">Todas las bandas están dentro del umbral y la saturación y la dinámica coinciden. Lo que queda depende más de la guitarra y la mezcla que del patch.</p>
-      </section>
-
-      <section id="curve-section" class="card stack" aria-labelledby="h-curva">
-        <div class="section-head">
-          <h2 id="h-curva" class="h2">Curva de diferencia</h2>
-          <div class="legend">
-            <span><span class="legend-line legend-line--diff"></span>referencia − tú</span>
-            <span><span class="legend-area"></span>incertidumbre</span>
-            <span><span class="legend-line legend-line--fit"></span>lo que corrigen las perillas</span>
+          <div id="song-save" class="card stack-sm" hidden>
+            <div class="song-save__row">
+              <p id="song-save-text"></p>
+              <button type="button" class="btn btn--ghost" id="btn-song-save" disabled>Guardar en la ficha</button>
+            </div>
+            <p class="muted small" id="song-save-hint"></p>
+            <div id="song-save-result" class="stack-sm" role="status"></div>
           </div>
-        </div>
-        <div id="curve" class="curve-wrap"></div>
-        <p class="muted small">Por encima de 0 a tu tono le falta esa zona; por debajo, le sobra. Lo que la línea azul no alcanza a cubrir es lo que no se arregla con Bass/Middle/Treble/Presence. Los puntos huecos pesan poco (fuera del registro que tocaste).</p>
-      </section>
+        </section>
+        <section class="card score" id="score" aria-label="Resumen"></section>
+      </div>
 
-      <section class="card stack" aria-labelledby="h-bandas">
-        <div class="section-head">
-          <h2 id="h-bandas" class="h2">Diferencia por banda</h2>
-          <span class="muted small" id="bands-caption"></span>
-        </div>
-        <div id="diverging" class="diverging" role="img"></div>
-      </section>
+      <div class="grid-main grid-main--wide">
+        <section id="curve-section" class="card stack" aria-labelledby="curve-title">
+          <div class="stack-sm">
+            <h2 id="curve-title" class="h2"></h2>
+            <div class="legend">
+              <span><span class="legend-line"></span>referencia − tú</span>
+              <span><span class="legend-area"></span>incertidumbre</span>
+              <span><span class="legend-line legend-line--fit"></span>lo que corrigen las perillas</span>
+            </div>
+          </div>
+          <div id="curve" class="plot"></div>
+          <p class="muted small">Sobre 0 te falta; bajo 0 te sobra. Donde la línea azul no alcanza a la ámbar, las perillas no llegan.</p>
+        </section>
 
-      <div class="grid-2">
-        <section class="card stack" aria-labelledby="h-perfil">
-          <div class="section-head">
-            <h2 id="h-perfil" class="h2">Perfil de frecuencias</h2>
+        <section class="card stack" aria-labelledby="h-bandas">
+          <div class="stack-xs">
+            <h2 id="h-bandas" class="h2">Diferencia por banda</h2>
+            <span class="muted small">En dB. Dentro de la zona sombreada no hace falta cambiar nada.</span>
+          </div>
+          <div id="diverging" class="diverging" role="img"></div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <details class="more">
+          <summary>Carácter: saturación, brillo y sustain</summary>
+          <div class="more__body stack">
+            <div id="meters" class="stack"></div>
+            <div class="legend">
+              <span><span class="dot dot--mine"></span>Tú (círculo)</span>
+              <span><span class="dot dot--ref"></span>Referencia (cuadrado)</span>
+            </div>
+          </div>
+        </details>
+        <details class="more">
+          <summary>Perfil de frecuencias</summary>
+          <div class="more__body stack">
             <div class="legend">
               <span><span class="swatch swatch--mine"></span>Tú</span>
               <span><span class="swatch swatch--ref"></span>Referencia</span>
             </div>
+            <div id="profile" role="img"></div>
+            <p class="muted small">Energía de cada banda relativa al total; no depende del volumen de la grabación.</p>
           </div>
-          <div id="profile" role="img" aria-label="Energía relativa por banda, tú frente a la referencia"></div>
-          <p class="muted small">Energía de cada banda relativa al total; no depende del volumen de la grabación.</p>
-        </section>
-
-        <section class="card stack" aria-labelledby="h-caracter">
-          <h2 id="h-caracter" class="h2">Carácter del sonido</h2>
-          <div id="meters" class="stack"></div>
-          <div class="legend legend--top">
-            <span><span class="dot dot--mine"></span>Tú (círculo)</span>
-            <span><span class="dot dot--ref"></span>Referencia (cuadrado)</span>
+        </details>
+        <details class="more" id="effects-section">
+          <summary id="effects-title"></summary>
+          <div class="more__body">
+            <ul id="effects" class="fx-list"></ul>
+            <ul id="notes" class="notes"></ul>
           </div>
-        </section>
+        </details>
       </div>
 
-      <section id="effects-section" class="card stack" aria-labelledby="h-efectos">
-        <h2 id="h-efectos" class="h2">Efectos</h2>
-        <ul id="effects" class="fx-list"></ul>
-        <ul id="notes" class="notes"></ul>
-      </section>
-
-      <p class="muted small" id="calibration-line"></p>
-
-      <a href="#iteraciones" class="link-arrow">Ver cómo evolucionó entre tomas
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
+      <div class="report-foot">
+        <p class="muted small" id="calibration-line"></p>
+        <button type="button" class="btn btn--ghost" id="btn-download">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Descargar JSON
+        </button>
+      </div>
     </div>
   </section>
 
   <!-- LIVE -->
   <section id="view-vivo" class="view" aria-labelledby="h-vivo" hidden>
     <div class="intro">
-      <h1 id="h-vivo">Compara mientras tocas</h1>
+      <h1 id="h-vivo" class="h1-sm">Compara mientras tocas</h1>
       <p class="lead muted">Conecta la guitarra a tu interfaz de audio, toca el pasaje y mueve las perillas. Verás si te acercas.</p>
     </div>
 
@@ -323,16 +320,13 @@
   </section>
 
   <!-- 3 · ITERATIONS -->
-  <section id="view-iteraciones" class="view" aria-labelledby="h-iter" hidden>
+  <section id="view-iteraciones" class="view stack-lg" aria-labelledby="h-iter" hidden>
     <div class="page-head">
       <div class="stack-sm">
-        <h1 id="h-iter" class="h1-sm">Cómo te vas acercando</h1>
-        <p class="muted" id="iter-sub">Misma referencia, varias tomas tuyas. Cuanto más baja la barra, más parecido el tono.</p>
+        <h1 id="h-iter" class="h1-sm"></h1>
+        <p class="muted iter-sub" id="iter-sub"></p>
       </div>
-      <div class="row-wrap">
-        <button type="button" class="btn btn--ghost" id="btn-clear-history">Borrar historial</button>
-        <a class="btn btn--primary" href="#subir" id="btn-next-take">Subir otra toma</a>
-      </div>
+      <a class="btn btn--primary" href="#subir" id="btn-next-take">Subir otra toma</a>
     </div>
 
     <div id="iter-empty" class="card empty">
@@ -341,17 +335,16 @@
     </div>
 
     <div id="iter-content" class="stack-lg" hidden>
-      <div class="grid-2">
+      <div class="grid-main">
         <section class="card stack" aria-labelledby="h-evol">
           <div class="stack-xs">
             <h2 id="h-evol" class="h2">Distancia de tono</h2>
-            <span class="muted small">dB · objetivo: reducir a la mitad la de la primera toma</span>
+            <span class="muted small">En dB. El objetivo es la mitad de la primera toma.</span>
           </div>
-          <div id="evolution" role="img"></div>
-          <p class="small" id="evolution-note"></p>
+          <div id="evolution" class="evo2" role="img"></div>
         </section>
         <section class="card stack" aria-labelledby="h-tomas">
-          <h2 id="h-tomas" class="h2">Sugerencias en cada toma</h2>
+          <h2 id="h-tomas" class="h2">Qué cambiaste en cada toma</h2>
           <ol class="takes" id="takes"></ol>
         </section>
       </div>
@@ -359,11 +352,16 @@
       <section class="card stack" aria-labelledby="h-matriz">
         <div class="section-head">
           <h2 id="h-matriz" class="h2">Bandas en cada toma</h2>
-          <span class="legend"><span class="swatch swatch--warn"></span>fuera del umbral, requiere ajuste</span>
+          <div class="legend">
+            <span><span class="swatch swatch--out"></span>te falta</span>
+            <span><span class="swatch swatch--over"></span>te sobra</span>
+          </div>
         </div>
-        <div class="table-scroll"><table class="matrix" id="matrix"></table></div>
+        <div class="table-scroll" tabindex="0" role="group" aria-labelledby="h-matriz"><table class="matrix" id="matrix"></table></div>
       </section>
     </div>
+
+    <div><button type="button" class="btn btn--ghost" id="btn-clear-history">Borrar historial</button></div>
   </section>
 
   <!-- PRACTICE (F0012) -->
