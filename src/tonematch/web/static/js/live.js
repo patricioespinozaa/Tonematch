@@ -1,9 +1,10 @@
 /* View "En vivo" (F0006): listen to the audio input and compare it while the user plays.
    The browser only keeps the last seconds and sends them; the server measures them. */
+import { renderDiverging } from "./charts.js";
 import { $, el } from "./dom.js";
 import { nf0, nf1 } from "./format.js";
 import { forgetLearning } from "./history.js";
-import { changeTitle, kpi, openReport, renderDiverging, renderWarnings } from "./report.js";
+import { changeTitle, openReport, renderWarnings } from "./report.js";
 import { state } from "./state.js";
 import { appendTarget, patchKey, refsKey, sheetVersion } from "./target.js";
 
@@ -218,6 +219,12 @@ function showError(text) {
   $("#live-error-text").textContent = text;
 }
 
+function kpi(label, value) {
+  return el("div", { class: "kpi" },
+    el("div", { class: "kpi__label" }, label),
+    el("div", { class: "kpi__value" }, `${nf1.format(value)} `, el("small", {}, "dB")));
+}
+
 function show(update, session) {
   if (update.heard === "noisy") {
     const tries = session.tries + 1;
@@ -259,8 +266,8 @@ export function renderLive() {
 
   const { summary, suggestions } = last.report;
   $("#live-kpis").replaceChildren(...[
-    kpi("Distancia de tono", el("span", {}, nf1.format(summary.distance_db), " ", el("small", {}, "dB"))),
-    before == null ? null : kpi("Antes del último cambio", el("span", {}, nf1.format(before), " ", el("small", {}, "dB"))),
+    kpi("Distancia de tono", summary.distance_db),
+    before == null ? null : kpi("Antes del último cambio", before),
   ].filter(Boolean));
   $("#live-moved").hidden = !moved;
   renderWarnings($("#live-warnings"), last.report);
