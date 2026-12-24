@@ -47,8 +47,8 @@ def say(run_js):
         ([MIDDLE, TREBLE_DOWN, COMPRESSOR], "Sube Middle y después baja Treble"),
         ([TREBLE_DOWN], "Baja Treble"),
         (
-            [_suggestion("EQ gráfico", control_id="graphic_eq", value_num=1600.0)],
-            "Sube el EQ gráfico en 1,6 kHz",
+            [_suggestion("EQ gráfico", control_id="graphic_eq", value="+4,0 dB en 1,2 kHz", value_num=1250.0)],
+            "Sube el EQ gráfico en 1,2 kHz",
         ),
         ([MIDDLE, _suggestion("Delay")], "Sube Middle y después agrega un delay"),
         ([_suggestion("Chorus", control_id="modulation")], "Agrega un chorus"),
@@ -63,7 +63,7 @@ def test_title_says_what_to_move(say, suggestions, title):
 def test_title_without_suggestions(say):
     assert say("reportTitle", _report()) == "Tu tono ya se parece a la referencia"
     left = _report(presence=-4.4)
-    assert say("reportTitle", left) == "Lo que queda no se arregla con las perillas"
+    assert say("reportTitle", left) == "No hay un cambio claro que sugerir"
     assert "Presencia (−4,4 dB)" in say("nothingToMove", left)
 
 
@@ -111,7 +111,9 @@ def test_effects_title(say):
         ([3.1], "Empiezas a 3,1 dB de la referencia", "Sube otra toma"),
         ([3.1, 2.2, 1.1], "Llegaste al objetivo en la toma 3", "un 65 % más cerca"),
         ([4, 2, 3, 1.5], "Llegaste al objetivo en la toma 2", "más cerca"),
-        ([4, 1, 3], "Te estás acercando", "un 25 % más cerca"),
+        ([4, 3.5, 3], "Te estás acercando", "un 25 % más cerca"),
+        ([4, 1, 3], "Llegaste al objetivo en la toma 2, pero la última se alejó", "un 25 %"),
+        ([4, 2.5, 3], "La última toma se alejó de la referencia", "un 25 % más cerca"),
         ([3.1, 3.8], "Te alejaste de la referencia", "más lejos"),
         ([3.1, 3.1], "Sigues a la misma distancia", "misma distancia"),
         ([0, 0], "Llegaste al objetivo en la toma 1", "misma distancia"),

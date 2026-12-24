@@ -18,11 +18,11 @@ R-01. The title of the report MUST name the first control to move and its direct
 - **WHEN** I open it
 - **THEN** its title is "Tu tono ya se parece a la referencia"
 
-#### Scenario: Nothing that a knob can fix
+#### Scenario: No reliable change
 
 - **GIVEN** a report without suggestions and with a band outside its threshold
 - **WHEN** I open it
-- **THEN** it says that the knobs do not fix what is left, and does not say that the tone already matches
+- **THEN** it says that there is no clear change to suggest and which bands are left, and does not say that the tone already matches
 
 ### Requirement: The detail is folded
 
@@ -75,13 +75,19 @@ R-05. At 390 px wide, the table of bands MUST show the values of three takes wit
 
 ### Requirement: Iterations say if you are closer
 
-R-06. The title of Iteraciones MUST say whether the goal was reached, or whether the last take is closer or further than the first one.
+R-06. The title of Iteraciones MUST say whether the goal was reached, or whether the last take is closer or further than the first one. It MUST say so if the last take moved away.
 
 #### Scenario: Goal reached
 
 - **GIVEN** takes at 3.1, 2.2 and 1.1 dB
 - **WHEN** I open Iteraciones
 - **THEN** the title is "Llegaste al objetivo en la toma 3"
+
+#### Scenario: Goal reached and lost
+
+- **GIVEN** takes at 4.0, 1.0 and 3.9 dB
+- **WHEN** I open Iteraciones
+- **THEN** the title says that take 2 reached the goal and that the last one moved away
 
 #### Scenario: Further than at the start
 

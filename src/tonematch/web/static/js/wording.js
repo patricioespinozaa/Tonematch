@@ -1,5 +1,5 @@
 /* Sentences that sum up a report or a set of takes (F0016). Pure: they need no page. */
-import { nf0, nf1, signed } from "./format.js";
+import { nf1, signed } from "./format.js";
 import { BANDS } from "./state.js";
 
 const NOTHING_TO_ADD = new Set(["similar", "sin medir"]);
@@ -18,13 +18,10 @@ function order(s) {
   if (up && ADDED[s.control]) return { verb: "agrega", what: ADDED[s.control] };
   if (s.control_id === "modulation") return { verb: "baja", what: "la modulación" };
   const name = NAMES[s.control_id] ?? s.control;
-  const where = s.control_id === "graphic_eq" && s.value_num ? ` en ${hertz(s.value_num)}` : "";
+  // Its value is "+4,0 dB en 1,6 kHz". Rounding the frequency again could give another one.
+  const [, band] = s.control_id === "graphic_eq" ? (s.value ?? "").split(" en ") : [];
+  const where = band ? ` en ${band}` : "";
   return { verb: up ? "sube" : "baja", what: name + where };
-}
-
-function hertz(f) {
-  if (f < 1000) return `${nf0.format(f)} Hz`;
-  return `${f % 1000 ? nf1.format(f / 1000) : nf0.format(f / 1000)} kHz`;
 }
 
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -45,7 +42,7 @@ export function reportTitle(report) {
   const [first, second] = report.suggestions.map(order);
   if (!first) {
     return bandsOut(report).length
-      ? "Lo que queda no se arregla con las perillas"
+      ? "No hay un cambio claro que sugerir"
       : "Tu tono ya se parece a la referencia";
   }
   if (!second) return `${capital(first.verb)} ${first.what}`;
@@ -60,7 +57,7 @@ export function nothingToMove(report) {
     return "Todas las bandas están dentro del umbral y la saturación y la dinámica coinciden. Lo que queda depende más de la guitarra y la mezcla que del patch.";
   }
   const list = out.map((b) => `${b.name} (${signed(b.value)} dB)`).join(", ");
-  return `Quedan fuera del umbral: ${list}. No hay un cambio claro que lo corrija: depende más de la guitarra, la mezcla o el pasaje que tocaste.`;
+  return `Quedan fuera del umbral: ${list}. Puede depender de la guitarra, de la mezcla o del pasaje. Prueba con el mismo pasaje que la referencia.`;
 }
 
 function bandsOut(report) {
@@ -106,9 +103,13 @@ export function progress(takes) {
   const detail = same ? "La última toma está a la misma distancia que la primera."
     : first > 0 ? `Estás un ${change} % más ${last < first ? "cerca" : "lejos"} que en la primera.`
       : "Estás más lejos que en la primera.";
-  if (last <= goal) return { title: `Llegaste al objetivo en la toma ${all.findIndex((d) => d <= goal) + 1}`, detail };
+  const hit = all.findIndex((d) => d <= goal) + 1; // number of the first take that reached the goal, or 0
+  if (last <= goal) return { title: `Llegaste al objetivo en la toma ${hit}`, detail };
+  if (hit) return { title: `Llegaste al objetivo en la toma ${hit}, pero la última se alejó`, detail };
   if (same) return { title: "Sigues a la misma distancia", detail };
-  return { title: last < first ? "Te estás acercando" : "Te alejaste de la referencia", detail };
+  if (last > first) return { title: "Te alejaste de la referencia", detail };
+  const worse = signed(last - all[all.length - 2]).startsWith("+");
+  return { title: worse ? "La última toma se alejó de la referencia" : "Te estás acercando", detail };
 }
 
 /** What was done after a take and what it changed. `next` is the following take, if any. */

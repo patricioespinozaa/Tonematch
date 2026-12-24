@@ -44,7 +44,7 @@ the pedal.
 
 | view | states |
 |---|---|
-| Informe | no report, changes to make, nothing to change, difference that the knobs do not fix |
+| Informe | no report, changes to make, nothing to change, a difference without a reliable change |
 | Subir | nothing chosen, one side missing, ready, analyzing, error. The card to listen and the one for the patch stay |
 | Iteraciones | no takes, one take, closer, further, goal reached |
 | En vivo | the same states; only the colors of the bands and the size of the title change |
