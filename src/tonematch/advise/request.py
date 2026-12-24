@@ -7,6 +7,7 @@ picked here is never sent, so the audio, the file names and the calibration stay
 from __future__ import annotations
 
 import json
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -190,8 +191,16 @@ def _starting_patch(
 
 
 def printable(text: str) -> str:
-    """Escape, as JSON does, the characters that a terminal would obey instead of showing."""
-    return "".join(c if c.isprintable() or c == "\n" else json.dumps(c)[1:-1] for c in text)
+    """Escape, as JSON does, the characters that a terminal would obey instead of showing.
+
+    Every kind of space stays, such as the no-break space: a path must still work when copied.
+    """
+    return "".join(
+        c
+        if c.isprintable() or c == "\n" or unicodedata.category(c) == "Zs"
+        else json.dumps(c)[1:-1]
+        for c in text
+    )
 
 
 def catalog_text(catalog: Catalog) -> str:

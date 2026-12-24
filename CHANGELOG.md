@@ -44,6 +44,8 @@ Changes that a user of ToneMatch can notice. The format follows
 ### Fixed
 
 - Dry takes with short notes no longer trigger a reverb suggestion (B0001).
+- The text of a song sheet can no longer clear or recolor the terminal: control
+  characters are shown escaped (B0002).
 
 ## [0.3.0] - 2026-11-30
 

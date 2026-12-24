@@ -1,5 +1,5 @@
 from tonematch.songs.model import Issue, read_song
-from tonematch.songs.render import render_issues, render_list, render_song
+from tonematch.songs.render import render_applied, render_issues, render_list, render_song
 
 
 def test_show_renders_each_patch_in_chain_order(sheet):
@@ -48,3 +48,17 @@ def test_errors_show_the_field_path():
     text = render_issues("a.json", [Issue("error", "artist", "campo obligatorio")] * 2, None)
     assert "error artist: campo obligatorio" in text
     assert text.endswith("Ficha no válida: 2 errores.")
+
+
+def test_a_line_break_cannot_forge_a_line(sheet):
+    fake = "x\nz.json: Ficha válida."
+    sheet["title"] = sheet["patches"][0]["id"] = fake
+    song, _ = read_song(sheet)
+    issues = [Issue("error", fake, fake), Issue("warning", "patches[0]", fake)]
+    texts = [
+        render_list([("z", song)]),
+        render_issues("z.json", issues, song),
+        render_applied("z.json", [fake], [fake]),
+    ]
+    for text in texts:
+        assert not any(line.startswith("z.json: Ficha válida.") for line in text.splitlines())
