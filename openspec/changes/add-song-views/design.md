@@ -57,7 +57,7 @@ Routes: `#canciones` and `#ficha/<name>`. The section "Canciones" is marked in b
 | Ficha | loading | "Cargando la ficha…" |
 | | success | facts, Segmented (if there are several patches), AmpPanel, PatchChain, Tweaks, LintNotice |
 | | sheet with errors | the errors by field and the editor open |
-| | editing | text, "Guardar ficha" and "Descartar"; errors above the text |
+| | editing | text, "Guardar ficha" and "Descartar cambios"; errors above the text |
 | | error | Card with the message and a way back to the list |
 
 Components: SongRow, Card, Field, Button, Segmented, AmpPanel, PatchChain, Tweaks and LintNotice.

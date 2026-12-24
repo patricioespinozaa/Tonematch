@@ -49,7 +49,7 @@ there and to this table.
 | `songs/model.py` | shape of a song sheet and its errors by field (F0011) | read files or give advice |
 | `songs/lint.py` | assembly rules of a sheet, with the roles and ranges of `catalog/` | reject a sheet |
 | `songs/apply.py` | patch of a sheet for `compare`, and changes of a report back to the sheet (F0013) | read or write files |
-| `songs/io.py` | folder, names, reading, creation and safe writing of sheets | validate them |
+| `songs/io.py` | folder, names, versions, reading, creation and safe writing of sheets | validate them |
 | `songs/render.py` | sheet, list, issues and saved changes as terminal text | read files |
 | `advise/request.py` | fields sent to the LLM, prompt and reply schema (F0004) | use the network |
 | `advise/client.py` | call to the Claude API; the only module that sends user data over the network | choose what is sent or check the reply |
@@ -60,10 +60,11 @@ there and to this table.
 | `service.py` | use cases: compare and learn, song sheets, advice, validate a tab; shared by CLI, web and evaluation | format or know about HTTP |
 | `cli.py` | analyze, separate, compare, calibrate, catalog, song, advise, tab, evaluate, serve | contain analysis logic |
 | `web/server.py` | local server (stdlib), `POST /api/compare` (+ `learn`, `ref_segments`), static files | analyze; listen outside 127.0.0.1 |
-| `web/songs.py` | `GET /api/songs` and `POST /api/songs/apply`: sheets by name, never by path (F0013) | change a sheet without `service.py` |
+| `web/songs.py` | `/api/songs` (list, `sheet`, `new`, `save`, `apply`): sheets by name, never by path, as the JSON the views draw (F0013, F0015) | change a sheet without `service.py` |
 | `web/live.py` | sessions of the live mode: measurements of the references and one update after another (F0006) | keep audio |
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute audio measurements; the waveform and the playback volume serve to choose and to listen, and are never a result |
 | `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`, `songs.js`, `target.js`). `live.js` listens through `live-worklet.js`, which runs in the audio thread. `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js` and `live.js`, which open the report |
+| `web/static/js/sheets/` | the song views (F0015): `list.js` ("Canciones"), `view.js` ("Ficha"), `draw.js` draws a setup, `editor.js` keeps the unsaved text and `api.js` makes the requests. Its styles are in `sheets.css` | validate a sheet; choose the starting point without `songs.js` |
 | `web/static/js/practice/` | the practice view: `file.js` opens the tab, `schema.js` validates it, `song.js` says what comes next and for how long, `player.js` sounds, `sheet.js` draws and `view.js` connects them | send the tab to the server; touch the DOM in `schema.js`, `song.js` or `player.js` |
 
 ## Decision flow (F0009)

@@ -35,10 +35,14 @@ from tonematch.songs.apply import Applied, ApplyError, apply_changes, pick_patch
 from tonematch.songs.io import (
     SongFileError,
     create_sheet,
+    parse_sheet,
     read_sheet,
+    read_text,
     save_sheet,
     sheet_files,
     sheet_path,
+    slug_for,
+    text_version,
 )
 from tonematch.songs.lint import lint_song
 from tonematch.songs.model import Issue, Song, read_song
@@ -420,6 +424,65 @@ def load_song(target: str | Path, folder: str | Path | None = None) -> Validatio
 def create_song(slug: str, folder: str | Path | None = None) -> Path:
     """Create a sheet from the template. Raises `SongFileError` if it exists or cannot be made."""
     return create_sheet(slug, folder)
+
+
+def add_song(title: str, artist: str, folder: str | Path | None = None) -> Path:
+    """Create the sheet of a song, named after its title. Raises `SongFileError`.
+
+    If another artist already has a song with that title, the name includes the artist.
+    """
+    title, artist = title.strip(), artist.strip()
+    if not title or not artist:
+        raise SongFileError("Escribe el título y el artista.")
+    slug = slug_for(title)
+    if not slug:
+        raise SongFileError(
+            f"El título '{title}' necesita alguna letra de la A a la Z o un número."
+        )
+    if sheet_path(slug, folder).is_file():
+        other = load_song(slug, folder).song
+        if other and other.artist.casefold() != artist.casefold():
+            slug = slug_for(f"{title} {artist}")
+    return create_sheet(slug, folder, {"title": title, "artist": artist})
+
+
+@dataclass(frozen=True)
+class OpenSong:
+    """A sheet open to see it or edit it: its text, what it says and which version it is."""
+
+    text: str
+    version: str
+    result: ValidationResult
+
+
+def open_song(path: Path) -> OpenSong:
+    """Read a sheet, valid or not. Raises `SongFileError` only if the file cannot be read."""
+    text = read_text(path)
+    return OpenSong(text, text_version(text), _validate_text(text, path.name))
+
+
+def edit_song(path: Path, text: str, version: str) -> ValidationResult:
+    """Replace a sheet with the edited text, and keep the previous one in a `.bak` file.
+
+    If the text has errors, nothing is written and `song` is None. `version` is the one the
+    edit started from: raises `SongFileError` if the file is no longer that one.
+    """
+    if text_version(read_text(path)) != version:
+        raise SongFileError(
+            "La ficha cambió en el disco después de que la abriste, así que no guardé nada. "
+            "Copia tu texto, descarta la edición y vuelve a editarla."
+        )
+    result = _validate_text(text, path.name)
+    if result.song is not None:
+        save_sheet(path, parse_sheet(text, path.name))
+    return result
+
+
+def _validate_text(text: str, name: str) -> ValidationResult:
+    try:
+        return validate_song(parse_sheet(text, name))
+    except SongFileError as exc:
+        return ValidationResult(None, [Issue("error", "(archivo)", str(exc))])
 
 
 def list_songs(folder: str | Path | None = None) -> list[tuple[str, ValidationResult]]:
