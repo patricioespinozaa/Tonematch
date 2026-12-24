@@ -4,6 +4,7 @@ import {
   NUT_MARGIN, NUT_WIDTH, SCALE, STRINGS,
 } from "./spec.js";
 
+const DEAD_X = -11; // on the headstock side of the nut, so that it does not cover an open string
 const PRESS_BEHIND = 0.35; // share of the space between frets, measured from the fret pressed
 
 /* Distance from the nut to a fret; 0 is the nut itself. */
@@ -33,14 +34,14 @@ export function kindOf(fret) {
   return number === 0 ? "open" : number <= FRETS ? "fret" : "beyond";
 }
 
-/* Point where the finger goes, as [x, y, z], just behind the fret. Open and dead strings are
-   marked at the nut. Returns null for a fret that the guitar does not have: showing it anywhere
+/* Point where the finger goes, as [x, y, z], just behind the fret. Open strings are
+   marked at the nut and dead ones behind it. Returns null for a fret that the guitar does not have: showing it anywhere
    else would teach a wrong position. */
 export function pressPoint(string, fret) {
   const kind = kindOf(fret);
   if (kind === "beyond") return null;
   const number = Number(fret);
-  const x = kind === "fret" ? fretX(number) - PRESS_BEHIND * (fretX(number) - fretX(number - 1)) : 0;
+  const x = kind === "dead" ? DEAD_X : kind === "fret" ? fretX(number) - PRESS_BEHIND * (fretX(number) - fretX(number - 1)) : 0;
   const y = stringY(string, x);
   return [x, y, boardZ(y) + FRET_HEIGHT];
 }

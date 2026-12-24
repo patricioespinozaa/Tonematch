@@ -34,10 +34,10 @@ test("every fret is pressed between its two wires and on its string", () => {
   }
 });
 
-test("open and dead strings are marked at the nut", () => {
+test("open strings are marked at the nut and dead ones behind it", () => {
   assert.deepEqual([kindOf("0"), kindOf("x")], ["open", "dead"]);
   assert.equal(pressPoint(3, "0")[0], 0);
-  assert.equal(pressPoint(3, "x")[0], 0);
+  assert.ok(pressPoint(3, "x")[0] < 0);
 });
 
 test("a fret that the guitar does not have is not placed anywhere", () => {

@@ -19,7 +19,7 @@ R-07. The practice view MUST show on a 3D guitar the same held, struck and next 
 #### Scenario: Open and dead strings
 
 - **WHEN** a chord with "0" and "x" sounds
-- **THEN** the open string has a dot at the nut and the dead one a cross, and only the open one lights up
+- **THEN** the open string has a dot at the nut and the dead one a cross behind it, and only the open one lights up
 
 ### Requirement: Same order as the tab
 

@@ -7,7 +7,7 @@ import { BODY_DEPTH, BOARD_TOP, FRETS, STRINGS } from "./spec.js";
 
 const FIELD_OF_VIEW = 28;
 const MAX_PIXEL_RATIO = 2;
-const MARKER_RADIUS = 5; // mm; the strings are at least 7 mm apart
+const MARKER_RADIUS = 4.2; // mm; the strings are at least 7 mm apart
 const HELD_SCALE = 0.6; // a note that keeps ringing is smaller than one to play
 const MARGIN = 1.03;
 const DRAG_SPEED = 0.006;
@@ -99,7 +99,7 @@ export function createGuitarScene(canvas, colors) {
     const mark = name === "now"
       ? new THREE.SphereGeometry(MARKER_RADIUS, 24, 16).scale(1, 1, 0.55)
       : new THREE.TorusGeometry(MARKER_RADIUS + 0.8, 0.9, 10, 32);
-    const cross = crossGeometry(MARKER_RADIUS);
+    const cross = crossGeometry(MARKER_RADIUS + 0.6);
     return Array.from({ length: STRINGS }, () => {
       const mesh = new THREE.Mesh(mark, new THREE.MeshBasicMaterial({ color: palette[name], toneMapped: false }));
       mesh.visible = false;

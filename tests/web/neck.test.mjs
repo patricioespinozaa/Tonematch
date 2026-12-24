@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { fretWindow, handAt } from "../../src/tonematch/web/static/js/practice/neck.js";
+import { fretWindow, handAt, highestFret } from "../../src/tonematch/web/static/js/practice/neck.js";
 import { buildSong } from "../../src/tonematch/web/static/js/practice/song.js";
 
 const read = (name) => buildSong(JSON.parse(readFileSync(new URL(`../../examples/tabs/${name}`, import.meta.url), "utf8")));
@@ -78,4 +78,9 @@ test("R-03: the neck covers the section, with at least 12 frets", () => {
   assert.deepEqual(fretWindow(make([[[0, 6, "0"], [2, 6, "x"]]]), 0, null), { first: 1, last: 12 });
   assert.deepEqual(fretWindow(make([[[0, 1, "14"], [2, 1, "17"], [4, 6, "0"]]]), 0, null), { first: 6, last: 17 });
   assert.deepEqual(fretWindow(make([[[0, 1, "3"], [2, 1, "17"]]]), 0, null), { first: 2, last: 17 });
+});
+
+test("R-11: the highest fret of the section, without open and dead strings", () => {
+  assert.equal(highestFret(make([[[0, 1, "14"], [2, 6, "0"], [4, 6, "x"]]]), 0, null), 14);
+  assert.equal(highestFret(make([[[0, 6, "0"], [2, 6, "x"]]]), 0, null), 0);
 });

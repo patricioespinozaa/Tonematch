@@ -31,7 +31,7 @@ def test_library_keeps_its_license():
 def test_library_loads_only_with_the_3d_view():
     # A static import from the rest of the interface would load 2 MB for everyone.
     static_import = re.compile(
-        r"""^import .*from "[^"]*(three|guitar/(scene|model|mesh))[^"]*";""", re.M
+        r"""^import .*from "[^"]*(three|guitar/(scene|model|mesh))[^"]*";""", re.MULTILINE
     )
     modules = [p for p in STATIC.rglob("*.js") if "vendor" not in p.parts and p.parent != GUITAR]
     assert [p.name for p in modules if static_import.search(p.read_text(encoding="utf-8"))] == []
