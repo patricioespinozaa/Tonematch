@@ -60,6 +60,7 @@ The issue of each open feature is linked in its record.
 | ID | title | severity | status |
 |---|---|---|---|
 | [B0001](fixes/B0001-reverb-falsa-notas-cortas.md) | False reverb in dry takes with short notes | high | fixed |
+| [B0002](fixes/B0002-terminal-control-codes.md) | Song sheets can send control codes to the terminal | low | fixed |
 
 ## Audits
 
