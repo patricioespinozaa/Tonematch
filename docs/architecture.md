@@ -73,8 +73,8 @@ there and to this table.
 ```
 profile (mine) ──┐
 profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ disagreement, weights by register
-                      └─▶ engine: Gain (crest+sustain) → Compressor → EQ fit (σ ×1.5 if the
-                          effects differ) → graphic EQ (residual) → effects → notes/warnings
+                      └─▶ engine: Gain (crest+sustain) → Compressor → effects → EQ fit (σ ×1.5 if
+                          the effects differ) → graphic EQ (residual) → notes/warnings
                             └─▶ device: each suggestion → block · parameter · value (catalog + patch)
 ```
 

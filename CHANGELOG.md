@@ -57,6 +57,8 @@ Changes that a user of ToneMatch can notice. The format follows
 - `compare --mix` asks for more evidence where the song covers the guitar, so separating
   it no longer causes the false Bass changes seen in the tests. When its low end is
   covered, the report says that Bass cannot be judged (B0003).
+- A different delay, reverb or modulation is suggested before the EQ changes, as the
+  warning of the report says (B0006).
 
 ## [0.3.0] - 2026-11-30
 

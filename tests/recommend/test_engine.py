@@ -96,9 +96,18 @@ def test_effects():
     assert got["reverb"].action == "subir" and got["reverb"].value_num == 1.8
     assert got["delay"].value_num == 375
     assert got["modulation"].control == "Trémolo"
-    assert any(
-        "Ajusta primero el efecto" in w for w in rec.warnings
-    )  # the EQ is marked as less reliable
+    # The EQ is marked as less reliable.
+    assert any("Ajusta el efecto antes que la ecualización" in w for w in rec.warnings)
+
+
+def test_effects_go_after_the_gain_and_before_the_eq():
+    """The list follows the warnings: what changes the whole spectrum goes first (B0006)."""
+    delay = {"delay_ms": 375, "delay_strength": 0.5, "delay_ref_level": 0.5}
+    curve = _eq_curve({"middle": 40})
+    assert [c for c, _ in ids(recommend(_diff(curve, **delay)))] == ["delay", "middle"]
+    dirty = recommend(_diff(curve, crest_db=-8, sustain_ratio=0.2, level_range_db=-4, **delay))
+    assert [c for c, _ in ids(dirty)] == ["gain", "delay", "middle"]
+    assert [s.priority for s in dirty.suggestions] == [1, 2, 3]
 
 
 def test_unmeasurable_effects_are_explained():
