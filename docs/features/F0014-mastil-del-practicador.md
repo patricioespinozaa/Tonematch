@@ -2,15 +2,15 @@
 
 | field | value |
 |---|---|
-| **Status** | `in progress`: the 2D fretboard is implemented, the 3D guitar is pending |
+| **Status** | `implemented` |
 | **Author** | patricioespinozaa |
 | **Created** | 2026-12-24 |
 | **Modules** | web |
-| **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/add-practice-fretboard/proposal.md) (step 1) |
+| **OpenSpec change** | [`add-practice-fretboard`](../../openspec/changes/add-practice-fretboard/proposal.md) (step 1) and [`add-3d-guitar`](../../openspec/changes/add-3d-guitar/proposal.md) (step 2) |
 | **Views** | Practicar, with the Fretboard component of the design system |
 | **Issue** | [#21](https://github.com/patricioespinozaa/Tonematch/issues/21) |
 | **PR** | [PR 38](https://github.com/patricioespinozaa/Tonematch/pull/38) (step 1) |
-| **Related** | F0012 |
+| **Related** | F0012, [ADR-0007](../adr/ADR-0007-three-js-served-locally.md) |
 
 ## Summary
 
@@ -48,11 +48,21 @@ reading, counting and muting. Requested by the project owner in issue #21.
   `examples/tabs/tecnicas.json` with a six-string chord, without differences from the tab and without covering the measure.
 - **Pending debt:** not tried on a real phone, in Firefox or in Safari.
 
-**Step 2, 3D guitar:** pending. It needs an ADR for WebGL and has its own OpenSpec change. It can
-reuse `practice/neck.js`, which says what to show without drawing it.
+**Step 2, 3D guitar**
+
+- **Delivered:** a model of the owner's Ibanez GRX120SP, built with code from its published
+  measurements and from photos that are not in the repository. It shows the same notes as the 2D
+  fretboard, on the neck or on the whole guitar. It loads only when chosen and works offline.
+- **Differences from the plan:** none.
+- **Evidence:** the owner recognized the model and asked to show the tuners up, which was done. In
+  Chromium at 1280 × 800 and 390 × 844 px: no horizontal scrolling, the neck never covered the measure
+  that played, nothing drawn in 2.5 s of pause, and the 2D fretboard and a message without WebGL.
+- **Pending debt:** not tried on a real phone, in Firefox or in Safari. The depth of the body and the
+  tilt of the headstock are assumed. The belly cut on the back is missing.
 
 ## History
 
 | date | author | change |
 |---|---|---|
 | 2026-12-24 | patricioespinozaa | created; step 1 implemented |
+| 2026-12-24 | patricioespinozaa | step 2 implemented |
