@@ -1,6 +1,8 @@
 /* View "Practicar": opens a tab and connects the controls, the player and the sheet. */
 import { $, el, wireDrop } from "../dom.js";
 import { openTab, TabFileError } from "./file.js";
+import { drawFretboard } from "./fretboard.js";
+import { fretWindow, handAt } from "./neck.js";
 import { Player } from "./player.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
 import { describe, drawSection, stringsAndFrets, techniquesUsed } from "./sheet.js";
@@ -11,6 +13,7 @@ import { SLOTS_PER_BEAT } from "./schema.js";
 
 const TEMPO_STEP = 5;
 const MAX_ERRORS_SHOWN = 5;
+const IDLE_MS = 5000; // without touching anything, the player has the hands on the guitar
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 
@@ -19,6 +22,9 @@ let song = null;
 let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
+let fretboard = null;
+let scrolledTo = 0; // where the page was, to know when the user scrolls up
+let touchedAt = 0; // last time that the user did something, in ms
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -47,6 +53,7 @@ async function open(getFile) {
     song = opened;
     track = null;
     ended = false;
+    unfollow();
     $("#practice-error").hidden = true;
     renderSong(file.name);
     moveTo({ measure: 0, slot: 0 });
@@ -107,6 +114,7 @@ function renderLoop() {
   renderChoice($("#practice-loop"), Object.entries(LOOP_NAMES), preferences.loop, (loop) => {
     set({ loop });
     renderLoop();
+    redraw(); // what comes next depends on what repeats
     focusCurrent("#practice-loop");
   });
 }
@@ -128,17 +136,18 @@ function renderPlay() {
 function renderSection() {
   const section = sectionOf(song, at.measure);
   const shownTrack = trackAt(song, at.measure, track);
-  const key = JSON.stringify([section.first, shownTrack, tempo()]);
+  const key = JSON.stringify([section.first, shownTrack, track, tempo(), preferences.loop]);
   if (key === shown) return;
   shown = key;
   renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
-    (s) => { seek({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
+    (s) => { pick({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
   $("#practice-sections").hidden = song.sections.length < 2;
   const names = new Map(song.tracks.map((t) => [t.id, t.name]));
   renderChoice($("#practice-tracks"), section.tracks.map((id) => [id, names.get(id)]), shownTrack,
     (id) => { track = id; renderSection(); showPosition(); focusCurrent("#practice-tracks"); });
   $("#practice-tracks").hidden = section.tracks.length < 2;
-  sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, seek);
+  sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, pick);
+  fretboard = drawFretboard($("#practice-fretboard"), { ...fretWindow(song, at.measure, track, preferences.loop), tuning: song.tuning });
 }
 
 /* The buttons of a group are drawn again after a click: keep the focus on the chosen one. */
@@ -150,16 +159,31 @@ function say(text) {
   $("#practice-say").textContent = text;
 }
 
+function showNeck() {
+  const hand = handAt(song, at, track, preferences.loop);
+  fretboard.show(hand);
+  $("#practice-next").textContent = hand.next ? stringsAndFrets(hand.next) : "nada más";
+}
+
+/* After a change of settings. It leaves the text alone: a count-in may be on screen. */
+function redraw() {
+  renderSection();
+  sheet.moveTo(at);
+  showNeck();
+}
+
 function showPosition() {
   sheet.moveTo(at);
+  showNeck();
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
+    // The note goes first: with the neck in view the bar shows two lines.
+    note && `${stringsAndFrets(note)}, ${describe(note)}`,
+    note?.hint,
     sectionOf(song, at.measure).name,
     `compás ${song.measures[at.measure].number}`,
     `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
-    note && `${stringsAndFrets(note)}, ${describe(note)}`,
-    note?.hint,
   ].filter(Boolean).join(" · ");
 }
 
@@ -168,7 +192,48 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (newMeasure && player.playing) sheet.node(at.measure).scrollIntoView({ block: "nearest" });
+  if (!newMeasure || !player.playing) return;
+  // With the neck at rest the user is on the controls: scrolling at once would take them away.
+  const idle = performance.now() - touchedAt > IDLE_MS;
+  if (following() || !preferences.neck) showMeasure();
+  else if (idle) follow();
+}
+
+/* Keeps the neck in view from now on, with the current measure above it. */
+function follow() {
+  $("#practice-neck").classList.add("is-following");
+  if (preferences.neck) showMeasure();
+}
+
+const following = () => preferences.neck && $("#practice-neck").classList.contains("is-following");
+
+/* The controls are above the window. */
+const passedControls = () => $("#practice-loop").getBoundingClientRect().bottom < 0;
+
+/* Scrolling up to the controls rests the neck; going back to the tab while it plays brings it. */
+function watchScroll() {
+  const up = window.scrollY < scrolledTo;
+  if (window.scrollY !== scrolledTo) touchedAt = performance.now();
+  scrolledTo = window.scrollY;
+  // At the end of the page nobody scrolled up: a shorter section made the page end sooner.
+  const atEnd = scrolledTo + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  if (passedControls()) resume();
+  else if (up && !atEnd) unfollow();
+}
+
+/* Follows the music again, without scrolling, if the user left the controls behind. */
+function resume() {
+  if (player.playing && passedControls()) $("#practice-neck").classList.add("is-following");
+}
+
+/* Puts the neck back under the tab, where it covers nothing. */
+function unfollow() {
+  $("#practice-neck").classList.remove("is-following");
+}
+
+function showMeasure() {
+  sheet.node(at.measure).scrollIntoView({ block: "nearest" });
+  scrolledTo = window.scrollY; // this was not the user
 }
 
 /* ---------- controls ---------- */
@@ -184,6 +249,7 @@ function toggle() {
   ended = false;
   player.play(at);
   renderPlay();
+  follow();
 }
 
 function stop() {
@@ -199,11 +265,16 @@ function seek(position) {
   moveTo(position);
 }
 
+/* A place chosen on the tab itself. */
+function pick(position) {
+  seek(position);
+  follow();
+}
+
 function changeTempo(step) {
   set({ tempo: clampTempo(tempo() + step), tab: tabKey() });
   renderTempo();
-  renderSection();
-  sheet.moveTo(at);
+  redraw();
 }
 
 function previousMeasure() {
@@ -235,7 +306,9 @@ function onKey(event) {
   };
   if (!Object.hasOwn(actions, event.key)) return;
   event.preventDefault(); // space would also scroll, or press the focused button
-  if (event.type === "keydown") actions[event.key]();
+  if (event.type !== "keydown") return;
+  actions[event.key]();
+  if (!isSpace) follow();
 }
 
 export function initPractice() {
@@ -248,17 +321,43 @@ export function initPractice() {
   document.querySelectorAll("[data-practice-play]").forEach((b) => b.addEventListener("click", toggle));
   $("#practice-slower").addEventListener("click", () => changeTempo(-TEMPO_STEP));
   $("#practice-faster").addEventListener("click", () => changeTempo(TEMPO_STEP));
-  $("#practice-prev-measure").addEventListener("click", previousMeasure);
-  $("#practice-next-measure").addEventListener("click", nextMeasure);
-  $("#practice-prev-note").addEventListener("click", () => stepNote(-1));
-  $("#practice-next-note").addEventListener("click", () => stepNote(1));
+  const steps = {
+    "prev-measure": previousMeasure, "next-measure": nextMeasure,
+    "prev-note": () => stepNote(-1), "next-note": () => stepNote(1),
+  };
+  for (const [name, step] of Object.entries(steps)) {
+    $(`#practice-${name}`).addEventListener("click", () => {
+      step();
+      if (following()) showMeasure();
+    });
+  }
   for (const name of ["click", "notes"]) {
     const box = $(`#practice-${name}`);
     box.checked = preferences[name];
     box.addEventListener("change", () => set({ [name]: box.checked }));
   }
+  const neck = $("#practice-show-neck");
+  neck.checked = preferences.neck;
+  $("#practice-neck").hidden = !preferences.neck;
+  neck.addEventListener("change", () => {
+    set({ neck: neck.checked });
+    $("#practice-neck").hidden = !neck.checked;
+    resume();
+  });
+  window.addEventListener("scroll", watchScroll, { passive: true });
+  // Scrolling to the tab would move a control away from the pointer. Before it acts, rest the neck,
+  // unless it was pressed with the keyboard and is out of view.
+  $("#practice-controls").addEventListener("click", (event) => {
+    if (!passedControls() && !event.target.closest("[data-practice-play]")) unfollow();
+  }, { capture: true });
+  for (const type of ["pointermove", "pointerdown", "keydown"]) {
+    window.addEventListener(type, () => { touchedAt = performance.now(); }, { passive: true });
+  }
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
 }
 
-export const leavePractice = stop;
+export function leavePractice() {
+  unfollow(); // the view is hidden: there is nothing to scroll to
+  stop();
+}

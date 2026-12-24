@@ -521,7 +521,7 @@
         </label>
       </div>
 
-      <section class="card stack" aria-label="Reproducción">
+      <section class="card stack" id="practice-controls" aria-label="Reproducción">
         <div class="transport">
           <button type="button" class="play play--main" id="practice-play" data-practice-play aria-label="Tocar">
             <svg data-icon="play" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
@@ -541,6 +541,7 @@
           <div class="transport__group transport__group--wide">
             <label class="check"><input type="checkbox" id="practice-click">Metrónomo</label>
             <label class="check"><input type="checkbox" id="practice-notes">Notas</label>
+            <label class="check"><input type="checkbox" id="practice-show-neck">Mástil</label>
           </div>
         </div>
         <div class="row-wrap row-wrap--center">
@@ -560,19 +561,28 @@
         </div>
       </div>
 
-      <section class="card stack" aria-label="Tablatura">
-        <div class="page-head">
-          <div class="segmented" role="group" aria-label="Sección" id="practice-sections"></div>
-          <div class="segmented" role="group" aria-label="Guitarra" id="practice-tracks"></div>
-        </div>
-        <div class="sheet" id="practice-sheet"></div>
-        <div class="legend legend--top">
-          <span class="legend__mute">P.M. palm mute</span>
-          <span class="legend__open">Abierta</span>
-          <span>(0) Ligada: sigue sonando, no la toques</span>
-          <span class="legend__more" id="practice-techniques"></span>
-        </div>
-      </section>
+      <div class="stack-lg">
+        <section class="card stack" aria-label="Tablatura">
+          <div class="page-head">
+            <div class="segmented" role="group" aria-label="Sección" id="practice-sections"></div>
+            <div class="segmented" role="group" aria-label="Guitarra" id="practice-tracks"></div>
+          </div>
+          <div class="sheet" id="practice-sheet"></div>
+          <div class="legend legend--top">
+            <span class="legend__mute">P.M. palm mute</span>
+            <span class="legend__open">Abierta</span>
+            <span>(0) Ligada: sigue sonando, no la toques</span>
+            <span class="legend__more" id="practice-techniques"></span>
+          </div>
+        </section>
+        <section class="card neck" id="practice-neck" aria-label="Mástil">
+          <div id="practice-fretboard"></div>
+          <div class="legend">
+            <span><i class="neck__key"></i>Suena</span>
+            <span><i class="neck__key neck__key--next"></i><span>Sigue: <span id="practice-next"></span></span></span>
+          </div>
+        </section>
+      </div>
       <p class="muted small">Teclado: espacio toca o pausa, ← y → cambian de nota, Shift con ← o → cambia de compás.</p>
     </div>
   </section>

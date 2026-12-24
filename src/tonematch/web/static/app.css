@@ -437,6 +437,48 @@ main.wrap { padding-block: 40px 64px; }
   .now__play { display: grid; }
 }
 
+/* Practice: Fretboard from the design system (F0014) */
+.neck { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.neck__board { display: block; overflow: visible; }
+.neck__wood { fill: var(--panel-2); }
+.neck__inlay { fill: var(--line-2); }
+.neck__fret { stroke: var(--line-2); stroke-width: 2; }
+.neck__nut { stroke: var(--text-2); stroke-width: 5; }
+.neck__string { stroke: var(--axis); stroke-width: 1.5; }
+.neck__string.is-on { stroke: var(--mine); stroke-width: 3; }
+.neck__name, .neck__number { fill: var(--muted); font-family: var(--mono); font-size: 12px; }
+.neck__mark { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.neck__mark circle { stroke-width: 1.5; }
+.neck__mark--now circle { fill: var(--mine); stroke: var(--mine); }
+.neck__mark--now text { fill: var(--on-accent); }
+.neck__mark--held circle { fill: var(--mine-soft); stroke: var(--mine); }
+.neck__mark--held text { fill: var(--mine-text); }
+.neck__mark--next circle { fill: var(--panel); stroke: var(--text); stroke-dasharray: 4 3; }
+.neck__mark--next text { fill: var(--text); }
+.neck__key { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--mine); }
+.neck__key--next { background: none; border: 1.5px dashed var(--text); }
+/* Once the user practices, the neck stays in view while the tab scrolls behind it. It never
+   leaves the block that it shares with the tab, so it does not cover the controls. */
+@media (min-height: 660px) {
+  .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
+  #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-block: 124px 254px; }
+  /* The bar shows two lines at most: a long text does not make it grow over the measure. */
+  #practice-ready:has(.neck.is-following:not([hidden])) #practice-where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
+/* The position and the pause button stay in view too, as they do on a phone. */
+@media (min-width: 561px) and (min-height: 660px) {
+  #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; min-height: 86px; border: 1px solid var(--line-2); }
+  #practice-ready:has(.neck.is-following:not([hidden])) .now__play { display: grid; }
+  #practice-ready:has(.neck.is-following:not([hidden])) .now__text { flex-wrap: nowrap; }
+}
+.now__say { flex: none; }
+.neck .legend { flex-wrap: nowrap; }
+@media (max-width: 560px) {
+  .neck { padding: 10px 12px; gap: 4px; }
+  #practice-ready :is(.measure__btn, .note, .segmented button) { scroll-margin-top: 150px; } /* the bar is always there */
+  .neck .legend { height: 40px; align-items: flex-start; } /* two lines: a long chord does not move the neck */
+}
+
 @media (prefers-reduced-motion: reduce) {
   .steps li.is-active::before { animation: none; }
   .bar__fill, .sugg, .drop { transition: none; }

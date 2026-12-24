@@ -149,6 +149,9 @@ and the count for each note. Repeat a measure, a section or the whole song, and 
 tempo between 40 and 200 BPM. Space plays or pauses, the arrows change the note, and Shift
 with the arrows changes the measure.
 
+Under the tab, a fretboard lights up the strings and frets that sound and outlines the next
+ones with a dashed ring. Uncheck "Mástil" to hide it.
+
 Try it with the example riff, or write your own tab with the
 [format guide](examples/tabs/README.md) and check it with:
 
