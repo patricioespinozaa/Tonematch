@@ -68,7 +68,8 @@ What the drawing did not include:
 | 1 | Write the sentences in the browser | add them to the JSON report | they are presentation, and the report would need a new version |
 | 2 | Labels of the curve in HTML over the drawing | text inside the SVG | it shrinks with the drawing and cannot be read on a phone |
 | 3 | Remove the points of the curve | keep them | the drawing stretches to the width, and they would turn into ellipses. The values stay in its text alternative |
-| 4 | The last take first in the list | the oldest first | the last one is the one with something left to try |
+| 4 | The sentence about the bands goes over the difference per band | over the curve, as in the drawing | the curve is centered in another way, so the sentence could contradict it |
+| 5 | The last take first in the list | the oldest first | the last one is the one with something left to try |
 
 ## Risks / Trade-offs
 

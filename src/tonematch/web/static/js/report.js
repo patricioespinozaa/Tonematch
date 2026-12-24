@@ -37,10 +37,8 @@ export function renderReport() {
   renderScore(r.summary, r.suggestions.length > 0);
 
   $("#curve-section").hidden = !r.curve;
-  if (r.curve) {
-    $("#curve-title").textContent = bandsTitle(r);
-    renderCurve($("#curve"), r.curve);
-  }
+  if (r.curve) renderCurve($("#curve"), r.curve);
+  $("#bands-title").textContent = bandsTitle(r);
   renderDiverging($("#diverging"), r);
   renderMeters($("#meters"), r);
   renderProfile($("#profile"), r.mine.band_levels_db, r.reference.band_levels_db);

@@ -103,13 +103,15 @@ export function progress(takes) {
   const detail = same ? "La última toma está a la misma distancia que la primera."
     : first > 0 ? `Estás un ${change} % más ${last < first ? "cerca" : "lejos"} que en la primera.`
       : "Estás más lejos que en la primera.";
+  const worse = signed(last - all[all.length - 2]).startsWith("+"); // than the previous take
   const hit = all.findIndex((d) => d <= goal) + 1; // number of the first take that reached the goal, or 0
-  if (last <= goal) return { title: `Llegaste al objetivo en la toma ${hit}`, detail };
-  if (hit > 1) return { title: `Llegaste al objetivo en la toma ${hit}, pero la última se alejó`, detail };
-  if (same) return { title: "Sigues a la misma distancia", detail };
-  if (last > first) return { title: "Te alejaste de la referencia", detail };
-  const worse = signed(last - all[all.length - 2]).startsWith("+");
-  return { title: worse ? "La última toma se alejó de la referencia" : "Te estás acercando", detail };
+  if (last <= goal || hit > 1) {
+    const now = worse ? ", pero la última se alejó" : last > goal ? ", pero la última no llega" : "";
+    return { title: `Llegaste al objetivo en la toma ${hit}${now}`, detail };
+  }
+  if (last > first && !same) return { title: "Te alejaste de la referencia", detail };
+  if (worse) return { title: "La última toma se alejó de la referencia", detail };
+  return { title: same ? "Sigues a la misma distancia" : "Te estás acercando", detail };
 }
 
 /** What was done after a take and what it changed. `next` is the following take, if any. */
