@@ -13,7 +13,8 @@ import { SLOTS_PER_BEAT } from "./schema.js";
 
 const TEMPO_STEP = 5;
 const MAX_ERRORS_SHOWN = 5;
-const BAR_PX = 150; // top of the screen that the position bar takes at most
+const BAR_PX = 150; // top of the screen, about what the position bar takes: controls there are out of reach
+const SETTLE_MS = 300; // drawing a shorter section can move the page without the user
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 
@@ -23,6 +24,7 @@ let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
 let fretboard = null;
+let drawnAt = 0; // when the section was drawn, in ms
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -138,6 +140,7 @@ function renderSection() {
   const key = JSON.stringify([section.first, shownTrack, track, tempo(), preferences.loop]);
   if (key === shown) return;
   shown = key;
+  drawnAt = performance.now();
   renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
     (s) => { pick({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
   $("#practice-sections").hidden = song.sections.length < 2;
@@ -177,11 +180,11 @@ function showPosition() {
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
+    note?.hint, // first: the bar shows two lines while it plays
     sectionOf(song, at.measure).name,
     `compás ${song.measures[at.measure].number}`,
     `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
     note && `${stringsAndFrets(note)}, ${describe(note)}`,
-    note?.hint,
   ].filter(Boolean).join(" · ");
 }
 
@@ -204,12 +207,18 @@ const following = () => $("#practice-neck").classList.contains("is-following");
 
 /* Scrolling up to the controls rests the neck; going back to the tab while it plays brings it. */
 function watchControls() {
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) unfollow();
-    // On a short screen the row can also be below: that is not going back to the tab.
-    else if (player.playing && entry.boundingClientRect.top < BAR_PX) $("#practice-neck").classList.add("is-following");
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.at(-1).isIntersecting) resume();
+    else if (performance.now() - drawnAt > SETTLE_MS) unfollow();
   }, { rootMargin: `-${BAR_PX}px 0px 0px` });
   observer.observe($("#practice-loop"));
+}
+
+/* Follows the music again, without scrolling, if the user left the controls behind. On a short
+   screen they can also be below: that is not going back to the tab. */
+function resume() {
+  const passed = $("#practice-loop").getBoundingClientRect().top < BAR_PX;
+  if (player.playing && passed) $("#practice-neck").classList.add("is-following");
 }
 
 /* Puts the neck back under the tab, where it covers nothing. */
@@ -218,6 +227,7 @@ function unfollow() {
 }
 
 function showMeasure() {
+  $("#practice-ready").style.setProperty("--bar", `${$(".now").offsetHeight}px`); // for the scroll margins
   sheet.node(at.measure).scrollIntoView({ block: "nearest" });
 }
 
@@ -312,9 +322,8 @@ export function initPractice() {
   };
   for (const [name, step] of Object.entries(steps)) {
     $(`#practice-${name}`).addEventListener("click", () => {
+      unfollow(); // scrolling to the tab would move the button away from the pointer
       step();
-      // Scrolling to the tab would move the button away from the pointer.
-      if (!player.playing) unfollow();
     });
   }
   for (const name of ["click", "notes"]) {
@@ -329,6 +338,7 @@ export function initPractice() {
     set({ neck: neck.checked });
     $("#practice-neck").hidden = !neck.checked;
     unfollow(); // scrolling to the tab would move the box away from the pointer
+    resume();
   });
   watchControls();
   document.addEventListener("keydown", onKey);

@@ -467,17 +467,16 @@ main.wrap { padding-block: 40px 64px; }
 @media (min-width: 561px) {
   #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; min-height: 86px; border: 1px solid var(--line-2); }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__play { display: grid; }
-  #practice-ready:has(.neck.is-following:not([hidden])) .measure { scroll-margin-top: 92px; }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__text.is-playing { flex-wrap: nowrap; }
 }
-#practice-ready:has(.neck.is-following:not([hidden])) :is(.measure__btn, .note, .segmented button) { scroll-margin-top: 150px; }
+#practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-top: calc(var(--bar, 106px) + 16px); }
 /* While it plays with the neck in view, a long text does not make the bar grow over the measure. */
 .now__say { flex: none; }
 #practice-ready:has(.neck.is-following:not([hidden])) .is-playing #practice-where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .neck .legend { flex-wrap: nowrap; }
 @media (max-width: 560px) {
   .neck { padding: 10px 12px; gap: 4px; }
-  #practice-ready :is(.measure__btn, .note, .segmented button) { scroll-margin-top: 150px; } /* the bar is always there */
+  #practice-ready :is(.measure__btn, .note, .segmented button) { scroll-margin-top: calc(var(--bar, 106px) + 16px); } /* the bar is always there */
   .neck .legend { height: 40px; align-items: flex-start; } /* two lines: a long chord does not move the neck */
 }
 
