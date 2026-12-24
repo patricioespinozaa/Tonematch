@@ -5,10 +5,10 @@ Decision order:
    first because it changes the whole spectrum.
 2. Compression: narrower level range and more sustain, without clipping (the crest does not
    drop: the compressor's attack lets the peaks through).
-3. EQ: least-squares fit with models of each knob and an adaptive threshold (only moves
+3. Effects: reverb, delay and modulation. Before the EQ, because they change the spectrum too.
+4. EQ: least-squares fit with models of each knob and an adaptive threshold (only moves
    larger than 2 standard errors).
-4. Graphic EQ: what the knobs cannot correct (residual).
-5. Effects: reverb, delay and modulation.
+5. Graphic EQ: what the knobs cannot correct (residual). It is sorted with the EQ, by size.
 
 The constants in this section are validated with `tonematch evaluate`; changing them
 requires recording the result in docs/features/F0009 §11.
@@ -190,7 +190,11 @@ def _compressor(diff: ToneDiff, drive: Suggestion | None) -> Suggestion | None:
 
 
 def _eq(
-    fit: EqFit, scales: dict[str, float], after_gain: bool, significance: float = SIGNIFICANCE
+    fit: EqFit,
+    scales: dict[str, float],
+    after_gain: bool,
+    significance: float = SIGNIFICANCE,
+    low_end_masked: bool = False,
 ) -> list[tuple[float, Suggestion]]:
     out = []
     for c in CONTROLS:
@@ -206,6 +210,8 @@ def _eq(
             if abs(x) >= 3 * se and not after_gain
             else ("media" if not after_gain else "baja")
         )
+        if c == "bass" and low_end_masked:
+            conf = "baja"
         reason = (
             f"Explica ~{_n(abs(db))} dB {'de menos' if x > 0 else 'de más'} en la zona de "
             f"{CONTROL_LABEL[c]} ({_ZONE[c]})."
@@ -230,6 +236,13 @@ def _eq(
         )
     return out
 
+
+_COVERED = "los otros instrumentos de la canción tapan los graves de la guitarra."
+_UNKNOWN_BASS = (
+    f"No se puede saber si necesitas mover Bass: {_COVERED} Ajústalo de oído o compara solo "
+    "con una guitarra aislada."
+)
+_MASKED_BASS = f"El cambio de Bass es poco fiable: {_COVERED} Confírmalo de oído."
 
 _ZONE = {
     "bass": "graves, < 250 Hz",
@@ -443,27 +456,26 @@ def recommend(diff: ToneDiff, calibration: Calibration | None = None) -> Recomme
         warnings.append(
             "La referencia tiene "
             + " y ".join(s.control.lower() for s in time_fx)
-            + " distinto: el efecto cambia el balance de frecuencias medido. Ajusta primero el efecto "
-            "y vuelve a comparar; la ecualización sugerida es menos fiable."
+            + " distinto: el efecto cambia el balance de frecuencias medido. Ajusta el efecto antes "
+            "que la ecualización, que ahora es menos fiable, y vuelve a comparar."
         )
 
-    ranked: list[tuple[float, Suggestion]] = []
-    if drive:
-        ranked.append((float("inf"), drive))
-    if comp:
-        ranked.append((1e6, comp))
-    ranked += _eq(
+    eq = _eq(
         fit,
         cal.scales,
         after_gain=drive is not None,
         significance=SIGNIFICANCE_MISMATCH if diff.register_mismatch else SIGNIFICANCE,
+        low_end_masked=diff.low_end_masked,
     )
     if drive is None and not diff.register_mismatch:
-        ranked += _graphic_eq(diff, fit)
-    ranked.sort(key=lambda t: t[0], reverse=True)
-    ordered = [s for _, s in ranked] + effects
+        eq += _graphic_eq(diff, fit)
+    eq.sort(key=lambda t: t[0], reverse=True)
+    ordered = [s for s in (drive, comp) if s] + effects + [s for _, s in eq]
 
     suggestions = [Suggestion(**{**s.to_dict(), "priority": i + 1}) for i, s in enumerate(ordered)]
+    if diff.low_end_masked:
+        moved = any(s.control_id == "bass" for s in suggestions)
+        notes.append(_MASKED_BASS if moved else _UNKNOWN_BASS)
     character = {
         "drive": drive_info,
         "dynamics": {

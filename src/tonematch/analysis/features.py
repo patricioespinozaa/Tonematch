@@ -55,6 +55,8 @@ class ToneProfile:
     # v2
     curve_db: list[float] = field(default_factory=list)  # third-octave bands, normalized
     curve_noise_db: list[float] = field(default_factory=list)  # uncertainty per band
+    # More uncertainty per band if the guitar was separated from a song; empty if it was not.
+    separation_noise_db: list[float] = field(default_factory=list, repr=False)
     f0_median_hz: float | None = None
     f0_low_hz: float | None = None  # 10th percentile: low notes played
     voiced_ratio: float = 0.0
