@@ -118,7 +118,7 @@ def test_effects_title(say):
         ([3.1], "Empiezas a 3,1 dB de la referencia", "Sube otra toma"),
         ([3.1, 2.2, 1.1], "Llegaste al objetivo en la toma 3", "un 65 % más cerca"),
         ([4, 2, 3, 1.5], "Llegaste al objetivo en la toma 2", "más cerca"),
-        ([4, 1, 1.9], "Llegaste al objetivo en la toma 2, pero la última se alejó", "más cerca"),
+        ([4, 1, 1.9], "Llegaste al objetivo en la toma 2 y la última sigue dentro", "más cerca"),
         ([4, 1, 3, 2.5], "Llegaste al objetivo en la toma 2, pero la última no llega", "un 38 %"),
         ([4, 3, 4], "La última toma se alejó de la referencia", "misma distancia"),
         ([4, 3.5, 3], "Te estás acercando", "un 25 % más cerca"),

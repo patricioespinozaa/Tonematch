@@ -75,7 +75,7 @@ R-05. At 390 px wide, the table of bands MUST show the values of three takes wit
 
 ### Requirement: Iterations say if you are closer
 
-R-06. The title of Iteraciones MUST say whether the goal was reached, or whether the last take is closer or further than the first one. It MUST say so if the last take moved away.
+R-06. The title of Iteraciones MUST say whether the goal was reached, or whether the last take is closer or further than the first one. If the last take moved away from the previous one, it MUST say so, or say that it still meets the goal.
 
 #### Scenario: Goal reached
 
