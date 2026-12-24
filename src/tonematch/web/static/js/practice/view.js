@@ -14,7 +14,6 @@ import { SLOTS_PER_BEAT } from "./schema.js";
 const TEMPO_STEP = 5;
 const MAX_ERRORS_SHOWN = 5;
 const BAR_PX = 150; // top of the screen, about what the position bar takes: controls there are out of reach
-const SETTLE_MS = 300; // drawing a shorter section can move the page without the user
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 
@@ -24,7 +23,6 @@ let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
 let fretboard = null;
-let drawnAt = 0; // when the section was drawn, in ms
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -140,7 +138,6 @@ function renderSection() {
   const key = JSON.stringify([section.first, shownTrack, track, tempo(), preferences.loop]);
   if (key === shown) return;
   shown = key;
-  drawnAt = performance.now();
   renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
     (s) => { pick({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
   $("#practice-sections").hidden = song.sections.length < 2;
@@ -209,7 +206,8 @@ const following = () => $("#practice-neck").classList.contains("is-following");
 function watchControls() {
   const observer = new IntersectionObserver((entries) => {
     if (!entries.at(-1).isIntersecting) resume();
-    else if (performance.now() - drawnAt > SETTLE_MS) unfollow();
+    // At the end of the page nobody scrolled up: a shorter section made the page end sooner.
+    else if (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 1) unfollow();
   }, { rootMargin: `-${BAR_PX}px 0px 0px` });
   observer.observe($("#practice-loop"));
 }
@@ -252,6 +250,7 @@ function stop() {
   player.pause();
   renderPlay();
   showPosition(); // a count-in may have been on screen
+  if (following() && preferences.neck) showMeasure(); // the bar shows the whole text again
 }
 
 function seek(position) {
@@ -324,6 +323,7 @@ export function initPractice() {
     $(`#practice-${name}`).addEventListener("click", () => {
       unfollow(); // scrolling to the tab would move the button away from the pointer
       step();
+      resume(); // pressed with the keyboard, the button may be out of view
     });
   }
   for (const name of ["click", "notes"]) {
