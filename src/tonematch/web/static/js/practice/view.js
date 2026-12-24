@@ -23,6 +23,7 @@ let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
 let fretboard = null;
+let scrolledTo = 0; // where the page was, to know when the user scrolls up
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
 let ended = false;
 let openings = 0; // so that a slow file does not replace one opened later
@@ -200,23 +201,24 @@ function follow() {
   if (preferences.neck) showMeasure();
 }
 
-const following = () => $("#practice-neck").classList.contains("is-following");
+const following = () => preferences.neck && $("#practice-neck").classList.contains("is-following");
+
+/* The controls are above the part of the screen where they can be used. */
+const passedControls = () => $("#practice-loop").getBoundingClientRect().top < BAR_PX;
 
 /* Scrolling up to the controls rests the neck; going back to the tab while it plays brings it. */
-function watchControls() {
-  const observer = new IntersectionObserver((entries) => {
-    if (!entries.at(-1).isIntersecting) resume();
-    // At the end of the page nobody scrolled up: a shorter section made the page end sooner.
-    else if (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 1) unfollow();
-  }, { rootMargin: `-${BAR_PX}px 0px 0px` });
-  observer.observe($("#practice-loop"));
+function watchScroll() {
+  const up = window.scrollY < scrolledTo;
+  scrolledTo = window.scrollY;
+  // At the end of the page nobody scrolled up: a shorter section made the page end sooner.
+  const atEnd = scrolledTo + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  if (passedControls()) resume();
+  else if (up && !atEnd) unfollow();
 }
 
-/* Follows the music again, without scrolling, if the user left the controls behind. On a short
-   screen they can also be below: that is not going back to the tab. */
+/* Follows the music again, without scrolling, if the user left the controls behind. */
 function resume() {
-  const passed = $("#practice-loop").getBoundingClientRect().top < BAR_PX;
-  if (player.playing && passed) $("#practice-neck").classList.add("is-following");
+  if (player.playing && passedControls()) $("#practice-neck").classList.add("is-following");
 }
 
 /* Puts the neck back under the tab, where it covers nothing. */
@@ -227,6 +229,7 @@ function unfollow() {
 function showMeasure() {
   $("#practice-ready").style.setProperty("--bar", `${$(".now").offsetHeight}px`); // for the scroll margins
   sheet.node(at.measure).scrollIntoView({ block: "nearest" });
+  scrolledTo = window.scrollY; // this was not the user
 }
 
 /* ---------- controls ---------- */
@@ -250,7 +253,7 @@ function stop() {
   player.pause();
   renderPlay();
   showPosition(); // a count-in may have been on screen
-  if (following() && preferences.neck) showMeasure(); // the bar shows the whole text again
+  if (following()) showMeasure(); // the bar shows the whole text again
 }
 
 function seek(position) {
@@ -324,6 +327,7 @@ export function initPractice() {
       unfollow(); // scrolling to the tab would move the button away from the pointer
       step();
       resume(); // pressed with the keyboard, the button may be out of view
+      if (following()) showMeasure();
     });
   }
   for (const name of ["click", "notes"]) {
@@ -340,7 +344,7 @@ export function initPractice() {
     unfollow(); // scrolling to the tab would move the box away from the pointer
     resume();
   });
-  watchControls();
+  window.addEventListener("scroll", watchScroll, { passive: true });
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", (e) => { if (e.key === " ") onKey(e); });
 }
