@@ -31,6 +31,8 @@ Changes that a user of ToneMatch can notice. The format follows
 - "Practicar" view in the web interface: opens a tab from your computer and plays
   it with a metronome, a cursor, the count for each note, adjustable tempo and
   repetition. The tab never leaves the browser (F0012).
+- The Practicar view shows a fretboard that follows the tab: it lights up the strings and
+  frets that sound and outlines the next ones. The "Mástil" box hides it (F0014).
 - `tonematch tab validate` checks a tab and says which field is wrong (F0012).
 
 ### Changed

@@ -423,6 +423,7 @@
           <div class="transport__group transport__group--wide">
             <label class="check"><input type="checkbox" id="practice-click">Metrónomo</label>
             <label class="check"><input type="checkbox" id="practice-notes">Notas</label>
+            <label class="check"><input type="checkbox" id="practice-show-neck">Mástil</label>
           </div>
         </div>
         <div class="row-wrap row-wrap--center">
@@ -453,6 +454,13 @@
           <span class="legend__open">Abierta</span>
           <span>(0) Ligada: sigue sonando, no la toques</span>
           <span class="legend__more" id="practice-techniques"></span>
+        </div>
+      </section>
+      <section class="card neck" id="practice-neck" aria-label="Mástil">
+        <div id="practice-fretboard"></div>
+        <div class="legend">
+          <span><i class="neck__key"></i>Suena</span>
+          <span><i class="neck__key neck__key--next"></i><span>Sigue: <span id="practice-next"></span></span></span>
         </div>
       </section>
       <p class="muted small">Teclado: espacio toca o pausa, ← y → cambian de nota, Shift con ← o → cambia de compás.</p>

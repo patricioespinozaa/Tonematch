@@ -3,7 +3,7 @@ import { clampTempo, LOOPS } from "./song.js";
 
 const KEY = "tonematch.practice.v1";
 
-/* Returns {tempo, tab, click, notes, loop}. `tempo` is the last one that the user picked, and
+/* Returns {tempo, tab, click, notes, neck, loop}. `tempo` is the last one that the user picked, and
    `tab` the tab where they did: another tab starts at its own tempo. */
 export function loadPreferences() {
   let saved = null;
@@ -13,10 +13,11 @@ export function loadPreferences() {
     tab: typeof saved?.tab === "string" ? saved.tab : null,
     click: saved?.click !== false,
     notes: saved?.notes !== false,
+    neck: saved?.neck !== false,
     loop: LOOPS.includes(saved?.loop) ? saved.loop : "section",
   };
 }
 
-export function savePreferences({ tempo, tab, click, notes, loop }) {
-  try { localStorage.setItem(KEY, JSON.stringify({ tempo, tab, click, notes, loop })); } catch { /* not remembered */ }
+export function savePreferences({ tempo, tab, click, notes, neck, loop }) {
+  try { localStorage.setItem(KEY, JSON.stringify({ tempo, tab, click, notes, neck, loop })); } catch { /* not remembered */ }
 }
