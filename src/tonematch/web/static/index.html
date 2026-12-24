@@ -543,6 +543,7 @@
             <label class="check"><input type="checkbox" id="practice-notes">Notas</label>
             <label class="check"><input type="checkbox" id="practice-show-neck">Mástil</label>
           </div>
+          <div class="segmented" id="practice-neck-view" role="group" aria-label="Dibujo del mástil"></div>
         </div>
         <div class="row-wrap row-wrap--center">
           <span class="muted small">Repetir</span>
@@ -576,7 +577,11 @@
           </div>
         </section>
         <section class="card neck" id="practice-neck" aria-label="Mástil">
-          <div id="practice-fretboard"></div>
+          <div class="neck__drawing">
+            <div id="practice-fretboard"></div>
+            <canvas class="neck__guitar" id="practice-guitar" aria-hidden="true" hidden></canvas>
+            <p class="neck__message muted small" id="practice-neck-message" role="status" hidden></p>
+          </div>
           <div class="legend">
             <span><i class="neck__key"></i>Suena</span>
             <span><i class="neck__key neck__key--next"></i><span>Sigue: <span id="practice-next"></span></span></span>

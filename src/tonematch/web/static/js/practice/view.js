@@ -1,10 +1,10 @@
 /* View "Practicar": opens a tab and connects the controls, the player and the sheet. */
 import { $, el, wireDrop } from "../dom.js";
 import { openTab, TabFileError } from "./file.js";
-import { drawFretboard } from "./fretboard.js";
-import { fretWindow, handAt } from "./neck.js";
+import { createInstrument } from "./instrument.js";
+import { fretWindow, handAt, highestFret } from "./neck.js";
 import { Player } from "./player.js";
-import { loadPreferences, savePreferences } from "./preferences.js";
+import { loadPreferences, NECK_VIEWS, savePreferences } from "./preferences.js";
 import { describe, drawSection, stringsAndFrets, techniquesUsed } from "./sheet.js";
 import {
   clampTempo, currentNote, isStandardTuning, neighborNote, notesAt, sectionOf, syllable, trackAt,
@@ -16,13 +16,14 @@ const MAX_ERRORS_SHOWN = 5;
 const IDLE_MS = 5000; // without touching anything, the player has the hands on the guitar
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
+const NECK_VIEW_NAMES = { "2d": "Mástil 2D", neck: "Mástil 3D", guitar: "Guitarra 3D" };
 
 const preferences = loadPreferences();
 let song = null;
 let at = { measure: 0, slot: 0 };
 let track = null; // guitar that the user picked; null: the first of each section
 let sheet = null;
-let fretboard = null;
+let instrument = null;
 let scrolledTo = 0; // where the page was, to know when the user scrolls up
 let touchedAt = 0; // last time that the user did something, in ms
 let shown = ""; // what the sheet shows now, to redraw it only if it changes
@@ -55,6 +56,7 @@ async function open(getFile) {
     ended = false;
     unfollow();
     $("#practice-error").hidden = true;
+    if (preferences.neck) instrument.setView(preferences.neckView); // here, so that 3D loads only with a tab
     renderSong(file.name);
     moveTo({ measure: 0, slot: 0 });
     $("#practice-play").focus({ preventScroll: true });
@@ -119,6 +121,16 @@ function renderLoop() {
   });
 }
 
+function renderNeckView() {
+  $("#practice-neck-view").hidden = !preferences.neck;
+  renderChoice($("#practice-neck-view"), NECK_VIEWS.map((v) => [v, NECK_VIEW_NAMES[v]]), preferences.neckView, (neckView) => {
+    set({ neckView });
+    renderNeckView();
+    instrument.setView(neckView);
+    focusCurrent("#practice-neck-view");
+  });
+}
+
 function renderTempo() {
   $("#practice-tempo").textContent = String(tempo());
 }
@@ -148,7 +160,11 @@ function renderSection() {
     (id) => { track = id; renderSection(); showPosition(); focusCurrent("#practice-tracks"); });
   $("#practice-tracks").hidden = section.tracks.length < 2;
   sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, pick);
-  fretboard = drawFretboard($("#practice-fretboard"), { ...fretWindow(song, at.measure, track, preferences.loop), tuning: song.tuning });
+  instrument.setSection({
+    ...fretWindow(song, at.measure, track, preferences.loop),
+    highest: highestFret(song, at.measure, track, preferences.loop),
+    tuning: song.tuning,
+  });
 }
 
 /* The buttons of a group are drawn again after a click: keep the focus on the chosen one. */
@@ -162,7 +178,7 @@ function say(text) {
 
 function showNeck() {
   const hand = handAt(song, at, track, preferences.loop);
-  fretboard.show(hand);
+  instrument.show(hand);
   $("#practice-next").textContent = hand.next ? stringsAndFrets(hand.next) : "nada más";
 }
 
@@ -346,9 +362,13 @@ export function initPractice() {
   neck.addEventListener("change", () => {
     set({ neck: neck.checked });
     $("#practice-neck").hidden = !neck.checked;
+    renderNeckView();
+    if (neck.checked) instrument.setView(preferences.neckView);
     unfollow(); // scrolling to the tab would move the box away from the pointer
     resume();
   });
+  instrument = createInstrument({ board: $("#practice-fretboard"), canvas: $("#practice-guitar"), message: $("#practice-neck-message") });
+  renderNeckView();
   window.addEventListener("scroll", watchScroll, { passive: true });
   for (const type of ["pointermove", "pointerdown", "keydown"]) {
     window.addEventListener(type, () => { touchedAt = performance.now(); }, { passive: true });

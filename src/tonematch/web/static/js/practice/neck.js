@@ -35,9 +35,9 @@ export function handAt(song, position, preferred, loop) {
   return { held: held?.note ?? null, struck: !!held?.struck, next: nextNote(song, position, preferred, loop) };
 }
 
-/* First and last fret to draw for the section of a measure, so that the neck stays still while
-   the section plays. It starts at the nut unless the section is played further up. */
-export function fretWindow(song, measure, preferred, loop) {
+/* Frets that are shown during the section of a measure, without open strings, nor "x", which gives
+   no fret. */
+function shownFrets(song, measure, preferred, loop) {
   const { first, last } = sectionOf(song, measure);
   const track = trackAt(song, measure, preferred);
   const end = { measure: last, slot: song.measures[last].slots - 1 };
@@ -47,8 +47,16 @@ export function fretWindow(song, measure, preferred, loop) {
     heldNote(song, { measure: first, slot: 0 }, preferred, loop)?.note,
     nextNote(song, end, preferred, loop),
   ];
-  const used = notes.flatMap((n) => n?.frets ?? []).map((f) => Number(f.fret))
-    .filter((fret) => fret > 0); // without open strings, nor "x", which gives no fret
+  return notes.flatMap((n) => n?.frets ?? []).map((f) => Number(f.fret)).filter((fret) => fret > 0);
+}
+
+/* Highest of those frets, 0 if there are only open strings. */
+export const highestFret = (song, measure, preferred, loop) => Math.max(0, ...shownFrets(song, measure, preferred, loop));
+
+/* First and last fret to draw for the section of a measure, so that the neck stays still while
+   the section plays. It starts at the nut unless the section is played further up. */
+export function fretWindow(song, measure, preferred, loop) {
+  const used = shownFrets(song, measure, preferred, loop);
   const top = Math.max(MIN_FRETS, ...used);
   if (top === MIN_FRETS) return { first: 1, last: MIN_FRETS };
   return { first: Math.max(1, Math.min(Math.min(...used) - 1, top - MIN_FRETS + 1)), last: top };

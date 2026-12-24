@@ -150,6 +150,9 @@ with the arrows changes the measure.
 Under the tab, a fretboard lights up the strings and frets that sound and outlines the next
 ones with a dashed ring. Uncheck "Mástil" to hide it.
 
+Choose "Mástil 3D" or "Guitarra 3D" to see the same notes on a 3D model of an Ibanez GRX120SP. Drag
+it sideways to turn it. It needs a browser with WebGL, and no connection.
+
 Try it with the example riff, or write your own tab with the
 [format guide](examples/tabs/README.md) and check it with:
 

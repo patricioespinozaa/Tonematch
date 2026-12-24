@@ -65,7 +65,8 @@ there and to this table.
 | `web/static/` | interface (HTML/CSS/JS without a build): `app.js` starts the views and routes between them | compute audio measurements; the waveform and the playback volume serve to choose and to listen, and are never a result |
 | `web/static/js/` | one ES module per view (`upload.js`, `report.js`, `iterations.js`) and what they share (`dom.js`, `format.js`, `state.js`, `history.js`, `songs.js`, `target.js`). `charts.js` draws the charts of a report and `wording.js` writes the sentences that sum it up (F0016). `live.js` listens through `live-worklet.js`, which runs in the audio thread. `upload.js` leaves its listening card to `listen.js` (page), `player.js` (sound) and `range.js` (arithmetic) | import another view, except `upload.js` and `live.js`, which open the report; touch the DOM in `wording.js` |
 | `web/static/js/sheets/` | the song views (F0015): `list.js` ("Canciones"), `view.js` ("Ficha"), `draw.js` draws a setup, `editor.js` keeps the unsaved text and `api.js` makes the requests. Its styles are in `sheets.css` | validate a sheet; choose the starting point without `songs.js` |
-| `web/static/js/practice/` | the practice view: `file.js` opens the tab, `schema.js` validates it, `song.js` says what comes next and for how long, `player.js` sounds, `sheet.js` draws the tab, `neck.js` says what the hand holds and what comes next, `fretboard.js` draws it and `view.js` connects them | send the tab to the server; touch the DOM in `schema.js`, `song.js`, `neck.js` or `player.js` |
+| `web/static/js/practice/` | the practice view: `file.js` opens the tab, `schema.js` validates it, `song.js` says what comes next and for how long, `player.js` sounds, `sheet.js` draws the tab, `neck.js` says what the hand holds and what comes next, `instrument.js` draws it with `fretboard.js` (2D) or `guitar/` (3D) and `view.js` connects them | send the tab to the server; touch the DOM in `schema.js`, `song.js`, `neck.js` or `player.js` |
+| `web/static/vendor/three/` | Three.js, unmodified (ADR-0007); only `practice/guitar/` imports it, and it loads when 3D is chosen | be edited by hand |
 
 ## Decision flow (F0009)
 
@@ -121,7 +122,7 @@ file on the computer ──File API──▶ file.js ──▶ schema.js (errors
                                     view.js ◀── what already sounded ── player.js┤
                                        │                              (Web Audio)│
                                        ├──────────▶ sheet.js ◀───────────────────┤
-                                       └─▶ neck.js ─▶ fretboard.js (F0014)        │
+                                       └─▶ neck.js ─▶ instrument.js (F0014)       │
                                               ▲                                  │
                                               └──────────────────────────────────┘
 ```

@@ -440,6 +440,10 @@ main.wrap { padding-block: 40px 64px; }
 /* Practice: Fretboard from the design system (F0014) */
 .neck { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
 .neck__board { display: block; overflow: visible; }
+.neck__drawing { position: relative; }
+/* Over the 3D drawing, so that the neck does not grow and cover the tab. */
+.neck__guitar:not([hidden]) + .neck__message { position: absolute; inset: auto 0 0; background: var(--panel); }
+.neck__guitar { display: block; width: 100%; height: 173px; touch-action: pan-y; cursor: grab; }
 .neck__wood { fill: var(--panel-2); }
 .neck__inlay { fill: var(--line-2); }
 .neck__fret { stroke: var(--line-2); stroke-width: 2; }
@@ -462,6 +466,10 @@ main.wrap { padding-block: 40px 64px; }
 @media (min-height: 660px) {
   .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
   #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-bottom: 254px; }
+}
+/* Without 3D, its message makes the card taller. */
+@media (min-height: 660px) {
+  #practice-ready:has(.neck.is-following .neck__message:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-bottom: 300px; }
 }
 /* Playing scrolls to the tab, so the position and the pause button stay in view on any screen. */
 @media (min-width: 561px) {

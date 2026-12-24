@@ -36,6 +36,8 @@ Changes that a user of ToneMatch can notice. The format follows
   repetition. The tab never leaves the browser (F0012).
 - The Practicar view shows a fretboard that follows the tab: it lights up the strings and
   frets that sound and outlines the next ones. The "Mástil" box hides it (F0014).
+- "Mástil 3D" and "Guitarra 3D" in the Practicar view: the same notes on a 3D model of an
+  Ibanez GRX120SP, which can be turned by dragging. It works offline (F0014).
 - `tonematch tab validate` checks a tab and says which field is wrong (F0012).
 
 ### Changed
