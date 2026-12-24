@@ -178,11 +178,12 @@ function showPosition() {
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
-    note?.hint, // first: with the neck in view the bar shows two lines
+    // The note goes first: with the neck in view the bar shows two lines.
+    note && `${stringsAndFrets(note)}, ${describe(note)}`,
+    note?.hint,
     sectionOf(song, at.measure).name,
     `compás ${song.measures[at.measure].number}`,
     `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
-    note && `${stringsAndFrets(note)}, ${describe(note)}`,
   ].filter(Boolean).join(" · ");
 }
 
@@ -191,11 +192,11 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (!player.playing) return;
+  if (!newMeasure || !player.playing) return;
   // With the neck at rest the user is on the controls: scrolling at once would take them away.
   const idle = performance.now() - touchedAt > IDLE_MS;
-  if (newMeasure && (following() || !preferences.neck)) showMeasure();
-  else if (at.slot === 0 && preferences.neck && !following() && idle) follow();
+  if (following() || !preferences.neck) showMeasure();
+  else if (idle) follow();
 }
 
 /* Keeps the neck in view from now on, with the current measure above it. */

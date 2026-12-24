@@ -461,18 +461,17 @@ main.wrap { padding-block: 40px 64px; }
    leaves the block that it shares with the tab, so it does not cover the controls. */
 @media (min-height: 660px) {
   .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
-  #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-bottom: 254px; }
+  #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-block: 124px 254px; }
+  /* The bar shows two lines at most: a long text does not make it grow over the measure. */
+  #practice-ready:has(.neck.is-following:not([hidden])) #practice-where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
-/* Playing scrolls to the tab, so the position and the pause button stay in view on any screen. */
-@media (min-width: 561px) {
+/* The position and the pause button stay in view too, as they do on a phone. */
+@media (min-width: 561px) and (min-height: 660px) {
   #practice-ready:has(.neck.is-following:not([hidden])) .now { position: sticky; top: 8px; z-index: 1; min-height: 86px; border: 1px solid var(--line-2); }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__play { display: grid; }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__text { flex-wrap: nowrap; }
 }
-#practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-top: 124px; }
-/* With the neck in view, a long text does not make the bar grow over the measure. */
 .now__say { flex: none; }
-#practice-ready:has(.neck.is-following:not([hidden])) #practice-where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .neck .legend { flex-wrap: nowrap; }
 @media (max-width: 560px) {
   .neck { padding: 10px 12px; gap: 4px; }
