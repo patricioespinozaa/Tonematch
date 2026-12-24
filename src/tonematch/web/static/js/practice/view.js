@@ -17,6 +17,7 @@ const IDLE_MS = 5000; // without touching anything, the player has the hands on 
 const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 
+const tall = window.matchMedia("(min-height: 660px)"); // the neck can be sticky: the same limit as in app.css
 const preferences = loadPreferences();
 let song = null;
 let at = { measure: 0, slot: 0 };
@@ -195,12 +196,14 @@ function moveTo(position) {
   if (!newMeasure || !player.playing) return;
   // With the neck at rest the user is on the controls: scrolling at once would take them away.
   const idle = performance.now() - touchedAt > IDLE_MS;
-  if (following() || !preferences.neck) showMeasure();
+  if (following() || !preferences.neck || !tall.matches) showMeasure();
   else if (idle) follow();
 }
 
-/* Keeps the neck in view from now on, with the current measure above it. */
+/* Keeps the neck in view from now on, with the current measure above it. On a low window it cannot
+   stay in view, so the page moves only with each new measure. */
 function follow() {
+  if (!tall.matches) return;
   $("#practice-neck").classList.add("is-following");
   if (preferences.neck) showMeasure();
 }
