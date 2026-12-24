@@ -8,6 +8,7 @@ import math
 import sys
 from dataclasses import asdict
 from pathlib import Path
+from typing import TextIO
 
 from tonematch.advise.render import render_advice, render_preview
 from tonematch.advise.request import NothingToPlan, printable
@@ -38,6 +39,11 @@ from tonematch.songs.render import render_applied, render_issues, render_list, r
 DIR_HELP = f"carpeta de las fichas (por defecto ${DIR_VARIABLE} o {DEFAULT_DIR})"
 
 
+def _print(text: str, file: TextIO | None = None) -> None:
+    """Print text that quotes a file or its name, without codes that the terminal would obey."""
+    print(printable(text), file=file)
+
+
 def _calibration(args: argparse.Namespace) -> Calibration:
     if getattr(args, "no_calibration", False):
         return Calibration(profile=args.profile)
@@ -53,9 +59,9 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 def cmd_separate(args: argparse.Namespace) -> int:
     song = Path(args.song)
     out = Path(args.out) if args.out else Path(f"{song.stem}-guitarra.wav")
-    print(f"Separando la guitarra de {song.name}. Puede tardar varios minutos…", file=sys.stderr)
+    _print(f"Separando la guitarra de {song.name}. Puede tardar varios minutos…", sys.stderr)
     export_guitar(song, out)
-    print(f"Guitarra guardada en {out}")
+    _print(f"Guitarra guardada en {out}")
     return 0
 
 
@@ -83,15 +89,15 @@ def cmd_compare(args: argparse.Namespace) -> int:
         mix_segment=Segment(args.mix_start, args.mix_end),
     )
     sources = {"mine": args.mine, "reference": args.reference + args.mix}
-    print(to_markdown(result, sources))
+    _print(to_markdown(result, sources))
     if args.json:
         Path(args.json).write_text(to_json(result, sources), encoding="utf-8")
-        print(f"\nInforme JSON guardado en {args.json}")
+        _print(f"\nInforme JSON guardado en {args.json}")
         if song and result.suggestions:
             folder = ["--dir", args.dir] if args.dir else []
             words = ["tonematch", "song", "apply", args.song, *folder, "--report", args.json]
             command = " ".join(f'"{w}"' if " " in str(w) else str(w) for w in words)
-            print(f"Para guardar en la ficha los cambios que apliques: {command} --changes 1")
+            _print(f"Para guardar en la ficha los cambios que apliques: {command} --changes 1")
     return 0
 
 
@@ -151,19 +157,19 @@ def cmd_catalog(args: argparse.Namespace) -> int:
 
 def cmd_song_new(args: argparse.Namespace) -> int:
     path = create_song(args.slug, args.dir)
-    print(f"Ficha creada en {path}\nEdítala y revísala con: tonematch song validate {path}")
+    _print(f"Ficha creada en {path}\nEdítala y revísala con: tonematch song validate {path}")
     return 0
 
 
 def cmd_song_list(args: argparse.Namespace) -> int:
     songs = list_songs(args.dir)
     if not songs:
-        print(f"No hay fichas en {songs_dir(args.dir)}. Crea una con: tonematch song new <nombre>")
+        _print(f"No hay fichas en {songs_dir(args.dir)}. Crea una con: tonematch song new <nombre>")
         return 0
-    print(render_list([(slug, result.song) for slug, result in songs if result.song]))
+    _print(render_list([(slug, result.song) for slug, result in songs if result.song]))
     for slug, result in songs:
         if not result.song:
-            print(f"{slug}: no es válida. Revísala con tonematch song validate.", file=sys.stderr)
+            _print(f"{slug}: no es válida. Revísala con tonematch song validate.", sys.stderr)
     return 0
 
 
@@ -171,9 +177,9 @@ def cmd_song_show(args: argparse.Namespace) -> int:
     result = load_song(args.sheet, args.dir)
     if result.song is None:
         name = sheet_path(args.sheet, args.dir).name
-        print(render_issues(name, result.issues, None), file=sys.stderr)
+        _print(render_issues(name, result.issues, None), sys.stderr)
         return 1
-    print(render_song(result.song))
+    _print(render_song(result.song))
     return 0
 
 
@@ -191,10 +197,10 @@ def cmd_song_validate(args: argparse.Namespace) -> int:
             for path, result in results
             for issue in result.issues
         ]
-        print(json.dumps(rows, indent=2, ensure_ascii=False))
+        _print(json.dumps(rows, indent=2, ensure_ascii=False))
     else:
         texts = [render_issues(path.name, r.issues, r.song) for path, r in results]
-        print("\n\n".join(texts))
+        _print("\n\n".join(texts))
     return 1 if any(result.errors for _, result in results) else 0
 
 
@@ -204,7 +210,7 @@ def cmd_advise(args: argparse.Namespace) -> int:
         result = load_song(args.song, args.dir)
         if result.song is None:
             name = sheet_path(args.song, args.dir).name
-            print(printable(render_issues(name, result.issues, None)), file=sys.stderr)
+            _print(render_issues(name, result.issues, None), sys.stderr)
             return 1
         song = result.song
     try:
@@ -232,15 +238,14 @@ def cmd_tab_validate(args: argparse.Namespace) -> int:
     results = [(path, validate_tab_file(path)) for path in args.path]
     if args.json:
         report = [{"file": path, "errors": [asdict(e) for e in found]} for path, found in results]
-        text = json.dumps(report, indent=2, ensure_ascii=False)
-        # A lone surrogate cannot be printed; as \\udXXX it is still the same JSON.
-        print(text.encode("utf-8", "backslashreplace").decode())
+        # `printable` escapes as JSON does, so it is still the same JSON.
+        _print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         for path, found in results:
             if not found:
-                print(f"{path}: válida")
+                _print(f"{path}: válida")
                 continue
-            print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
+            _print(f"{path}: {len(found)} {'error' if len(found) == 1 else 'errores'}")
             for error in found:
                 print(f"  {_printable(str(error))}")
     return 1 if any(found for _, found in results) else 0
@@ -275,7 +280,7 @@ def cmd_song_apply(args: argparse.Namespace) -> int:
         patch_id=args.song_patch,
         folder=args.dir,
     )
-    print(render_applied(sheet_path(args.sheet, args.dir).name, result.saved, result.skipped))
+    _print(render_applied(sheet_path(args.sheet, args.dir).name, result.saved, result.skipped))
     return 0
 
 
@@ -466,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args)
     except (AudioLoadError, AnalysisError, SeparationError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        _print(f"Error: {exc}", sys.stderr)
         return 2
 
 
