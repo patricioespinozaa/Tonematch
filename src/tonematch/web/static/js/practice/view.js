@@ -51,6 +51,7 @@ async function open(getFile) {
     song = opened;
     track = null;
     ended = false;
+    unfollow();
     $("#practice-error").hidden = true;
     if (preferences.neck) instrument.setView(preferences.neckView); // here, so that 3D loads only with a tab
     renderSong(file.name);
@@ -112,7 +113,7 @@ function renderLoop() {
   renderChoice($("#practice-loop"), Object.entries(LOOP_NAMES), preferences.loop, (loop) => {
     set({ loop });
     renderLoop();
-    showNeck(); // what comes next depends on what repeats
+    redraw(); // what comes next depends on what repeats
     focusCurrent("#practice-loop");
   });
 }
@@ -144,19 +145,21 @@ function renderPlay() {
 function renderSection() {
   const section = sectionOf(song, at.measure);
   const shownTrack = trackAt(song, at.measure, track);
-  const key = JSON.stringify([section.first, shownTrack, tempo()]);
+  const key = JSON.stringify([section.first, shownTrack, tempo(), preferences.loop]);
   if (key === shown) return;
   shown = key;
   renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
-    (s) => { seek({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
+    (s) => { pick({ measure: s.first, slot: 0 }); focusCurrent("#practice-sections"); });
   $("#practice-sections").hidden = song.sections.length < 2;
   const names = new Map(song.tracks.map((t) => [t.id, t.name]));
   renderChoice($("#practice-tracks"), section.tracks.map((id) => [id, names.get(id)]), shownTrack,
     (id) => { track = id; renderSection(); showPosition(); focusCurrent("#practice-tracks"); });
   $("#practice-tracks").hidden = section.tracks.length < 2;
-  sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, seek);
+  sheet = drawSection($("#practice-sheet"), { song, section, track, tempo: tempo() }, pick);
   instrument.setSection({
-    ...fretWindow(song, at.measure, track), highest: highestFret(song, at.measure, track), tuning: song.tuning,
+    ...fretWindow(song, at.measure, track, preferences.loop),
+    highest: highestFret(song, at.measure, track, preferences.loop),
+    tuning: song.tuning,
   });
 }
 
@@ -173,6 +176,13 @@ function showNeck() {
   const hand = handAt(song, at, track, preferences.loop);
   instrument.show(hand);
   $("#practice-next").textContent = hand.next ? stringsAndFrets(hand.next) : "nada más";
+}
+
+/* After a change of settings. It leaves the text alone: a count-in may be on screen. */
+function redraw() {
+  renderSection();
+  sheet.moveTo(at);
+  showNeck();
 }
 
 function showPosition() {
@@ -197,6 +207,17 @@ function moveTo(position) {
   if (newMeasure && player.playing) showMeasure();
 }
 
+/* Keeps the neck in view from now on, with the current measure above it. */
+function follow() {
+  $("#practice-neck").classList.add("is-following");
+  if (preferences.neck) showMeasure();
+}
+
+/* Puts the neck back under the tab, where it covers nothing. */
+function unfollow() {
+  $("#practice-neck").classList.remove("is-following");
+}
+
 function showMeasure() {
   sheet.node(at.measure).scrollIntoView({ block: "nearest" });
 }
@@ -214,7 +235,7 @@ function toggle() {
   ended = false;
   player.play(at);
   renderPlay();
-  if (preferences.neck) showMeasure(); // the neck may cover it
+  follow();
 }
 
 function stop() {
@@ -230,12 +251,16 @@ function seek(position) {
   moveTo(position);
 }
 
+/* A place chosen on the tab itself. */
+function pick(position) {
+  seek(position);
+  follow();
+}
+
 function changeTempo(step) {
   set({ tempo: clampTempo(tempo() + step), tab: tabKey() });
   renderTempo();
-  renderSection();
-  sheet.moveTo(at);
-  showNeck();
+  redraw();
 }
 
 function previousMeasure() {
@@ -267,7 +292,9 @@ function onKey(event) {
   };
   if (!Object.hasOwn(actions, event.key)) return;
   event.preventDefault(); // space would also scroll, or press the focused button
-  if (event.type === "keydown") actions[event.key]();
+  if (event.type !== "keydown") return;
+  actions[event.key]();
+  if (!isSpace) follow();
 }
 
 export function initPractice() {
@@ -280,10 +307,17 @@ export function initPractice() {
   document.querySelectorAll("[data-practice-play]").forEach((b) => b.addEventListener("click", toggle));
   $("#practice-slower").addEventListener("click", () => changeTempo(-TEMPO_STEP));
   $("#practice-faster").addEventListener("click", () => changeTempo(TEMPO_STEP));
-  $("#practice-prev-measure").addEventListener("click", previousMeasure);
-  $("#practice-next-measure").addEventListener("click", nextMeasure);
-  $("#practice-prev-note").addEventListener("click", () => stepNote(-1));
-  $("#practice-next-note").addEventListener("click", () => stepNote(1));
+  const steps = {
+    "prev-measure": previousMeasure, "next-measure": nextMeasure,
+    "prev-note": () => stepNote(-1), "next-note": () => stepNote(1),
+  };
+  for (const [name, step] of Object.entries(steps)) {
+    $(`#practice-${name}`).addEventListener("click", () => {
+      step();
+      // Scrolling to the tab would move the button away from the pointer.
+      if (!player.playing) unfollow();
+    });
+  }
   for (const name of ["click", "notes"]) {
     const box = $(`#practice-${name}`);
     box.checked = preferences[name];
@@ -297,6 +331,8 @@ export function initPractice() {
     $("#practice-neck").hidden = !neck.checked;
     renderNeckView();
     if (neck.checked) instrument.setView(preferences.neckView);
+    if (player.playing) follow();
+    else unfollow();
   });
   instrument = createInstrument({ board: $("#practice-fretboard"), canvas: $("#practice-guitar"), message: $("#practice-neck-message") });
   renderNeckView();

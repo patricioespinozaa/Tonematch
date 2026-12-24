@@ -4,28 +4,6 @@ import { nextSlot, notesAt, sectionOf, trackAt } from "./song.js";
 
 const MIN_FRETS = 12; // a shorter neck would be hard to recognize
 
-/* Frets that the section of a measure uses, without open strings, nor "x", which gives no fret. */
-function usedFrets(song, measure, preferred) {
-  const { first, last } = sectionOf(song, measure);
-  const track = trackAt(song, measure, preferred);
-  return song.measures.slice(first, last + 1)
-    .flatMap((m) => m.notes.get(track))
-    .flatMap((n) => n.frets.map((f) => Number(f.fret)))
-    .filter((fret) => fret > 0);
-}
-
-/* Highest fret of the section, 0 if it only has open strings. */
-export const highestFret = (song, measure, preferred) => Math.max(0, ...usedFrets(song, measure, preferred));
-
-/* First and last fret to draw for the section of a measure, so that the neck stays still while
-   the section plays. It starts at the nut unless the section is played further up. */
-export function fretWindow(song, measure, preferred) {
-  const used = usedFrets(song, measure, preferred);
-  const top = Math.max(MIN_FRETS, ...used);
-  if (top === MIN_FRETS) return { first: 1, last: MIN_FRETS };
-  return { first: Math.max(1, Math.min(Math.min(...used) - 1, top - MIN_FRETS + 1)), last: top };
-}
-
 /* Last note that started, while it still rings. It does not look before the start of what
    repeats: what is written there is not what was just played. */
 function heldNote(song, { measure, slot }, preferred, loop) {
@@ -55,4 +33,31 @@ function nextNote(song, position, preferred, loop) {
 export function handAt(song, position, preferred, loop) {
   const held = heldNote(song, position, preferred, loop);
   return { held: held?.note ?? null, struck: !!held?.struck, next: nextNote(song, position, preferred, loop) };
+}
+
+/* Frets that are shown during the section of a measure, without open strings, nor "x", which gives
+   no fret. */
+function shownFrets(song, measure, preferred, loop) {
+  const { first, last } = sectionOf(song, measure);
+  const track = trackAt(song, measure, preferred);
+  const end = { measure: last, slot: song.measures[last].slots - 1 };
+  const notes = [
+    ...song.measures.slice(first, last + 1).flatMap((m) => m.notes.get(track)),
+    // The sections beside it are seen too: what still rings at the start and what follows the end.
+    heldNote(song, { measure: first, slot: 0 }, preferred, loop)?.note,
+    nextNote(song, end, preferred, loop),
+  ];
+  return notes.flatMap((n) => n?.frets ?? []).map((f) => Number(f.fret)).filter((fret) => fret > 0);
+}
+
+/* Highest of those frets, 0 if there are only open strings. */
+export const highestFret = (song, measure, preferred, loop) => Math.max(0, ...shownFrets(song, measure, preferred, loop));
+
+/* First and last fret to draw for the section of a measure, so that the neck stays still while
+   the section plays. It starts at the nut unless the section is played further up. */
+export function fretWindow(song, measure, preferred, loop) {
+  const used = shownFrets(song, measure, preferred, loop);
+  const top = Math.max(MIN_FRETS, ...used);
+  if (top === MIN_FRETS) return { first: 1, last: MIN_FRETS };
+  return { first: Math.max(1, Math.min(Math.min(...used) - 1, top - MIN_FRETS + 1)), last: top };
 }
