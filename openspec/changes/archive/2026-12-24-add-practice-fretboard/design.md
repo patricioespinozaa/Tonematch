@@ -73,7 +73,8 @@ both would not fit.
 | 3 | Positions in percentages and text in pixels | an SVG with `viewBox` | the numbers do not shrink on a phone |
 | 4 | Window of frets per section | the 24 frets always | on a phone a fret would be 13 px wide |
 | 5 | Always the next note, even if it repeats the position | the next different one | it would hide how many times to play it; the ring stays visible around the mark |
-| 6 | Nothing is held across the start of a loop | remember what was played | the first pass would show a note that nobody played |
+| 6 | Muted and open strings have a column each | one place for both | when one follows the other, both can be read |
+| 7 | Nothing is held across the start of a loop | remember what was played | the first pass would show a note that nobody played |
 
 ## Risks / Trade-offs
 
@@ -82,4 +83,4 @@ both would not fit.
 - [The format accepts frets up to 99] → the neck grows up to the highest one; no note is moved or
   left out.
 - [On later passes of a loop, the tail of its last note is not shown] → it only happens if the loop
-  starts with a silence; see decision 6.
+  starts with a silence; see decision 7.

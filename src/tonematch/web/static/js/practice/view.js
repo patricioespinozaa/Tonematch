@@ -135,7 +135,7 @@ function renderPlay() {
 function renderSection() {
   const section = sectionOf(song, at.measure);
   const shownTrack = trackAt(song, at.measure, track);
-  const key = JSON.stringify([section.first, shownTrack, tempo(), preferences.loop]);
+  const key = JSON.stringify([section.first, shownTrack, track, tempo(), preferences.loop]);
   if (key === shown) return;
   shown = key;
   renderChoice($("#practice-sections"), song.sections.map((s) => [s, s.name]), section,
@@ -206,7 +206,8 @@ const following = () => $("#practice-neck").classList.contains("is-following");
 function watchControls() {
   const observer = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) unfollow();
-    else if (player.playing) $("#practice-neck").classList.add("is-following");
+    // On a short screen the row can also be below: that is not going back to the tab.
+    else if (player.playing && entry.boundingClientRect.top < BAR_PX) $("#practice-neck").classList.add("is-following");
   }, { rootMargin: `-${BAR_PX}px 0px 0px` });
   observer.observe($("#practice-loop"));
 }
@@ -327,8 +328,7 @@ export function initPractice() {
   neck.addEventListener("change", () => {
     set({ neck: neck.checked });
     $("#practice-neck").hidden = !neck.checked;
-    if (player.playing) follow();
-    else unfollow();
+    unfollow(); // scrolling to the tab would move the box away from the pointer
   });
   watchControls();
   document.addEventListener("keydown", onKey);

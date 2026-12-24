@@ -9,6 +9,7 @@ const HEIGHT = BOTTOM + 32;
 const INLAYS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
 const MARK_R = 10;
 const RING_R = 12; // the next note stays visible around the one that sounds
+const BESIDE = 2; // spaces before the first fret: names and muted strings, then open strings
 
 const stringY = (string) => TOP + GAP * (string - 1);
 
@@ -23,30 +24,30 @@ function label(x, y, name, text) {
   return shape("text", { x, y, class: name, "text-anchor": "middle", "dominant-baseline": "central" }, text);
 }
 
-/* Draws the frets `first` to `last` in `container` and returns {show(hand)}. The space before the
-   first one is for open and muted strings; at rest it shows the `tuning`, from 6th to 1st. */
+/* Draws the frets `first` to `last` in `container` and returns {show(hand)}. Before the first
+   one go the muted strings, over their names in `tuning` (from 6th to 1st), and the open ones. */
 export function drawFretboard(container, { first, last, tuning }) {
-  const cells = last - first + 2;
+  const cells = last - first + 1 + BESIDE;
   const at = (cell) => `${((cell / cells) * 100).toFixed(3)}%`;
-  const center = (fret) => at(fret === "x" || Number(fret) === 0 ? 0.5 : Number(fret) - first + 1.5);
+  const center = (fret) => at(fret === "x" ? 0.5 : Number(fret) === 0 ? 1.5 : Number(fret) - first + BESIDE + 0.5);
   const line = (name, x1, y1, x2, y2) => shape("line", { class: name, x1, y1, x2, y2 });
 
   const root = shape("svg", { class: "neck__board", width: "100%", height: HEIGHT, "aria-hidden": "true" });
-  root.append(shape("rect", { class: "neck__wood", x: at(1), y: TOP - 8, width: at(cells - 1), height: BOTTOM - TOP + 16 }));
+  root.append(shape("rect", { class: "neck__wood", x: at(BESIDE), y: TOP - 8, width: at(cells - BESIDE), height: BOTTOM - TOP + 16 }));
   for (let fret = first; fret <= last; fret++) {
     const inlay = INLAYS.includes(fret);
     const dots = !inlay ? [] : fret % 12 === 0 ? [1.5, 3.5] : [2.5];
     root.append(...dots.map((row) => shape("circle", { class: "neck__inlay", cx: center(fret), cy: TOP + GAP * row, r: 4 })));
-    const wire = at(fret - first + 2);
+    const wire = at(fret - first + BESIDE + 1);
     root.append(line("neck__fret", wire, TOP - 8, wire, BOTTOM + 8));
     if (inlay || (fret === first && first > 1)) root.append(label(center(fret), BOTTOM + 22, "neck__number", fret));
   }
-  root.append(line(first === 1 ? "neck__nut" : "neck__fret", at(1), TOP - 8, at(1), BOTTOM + 8));
+  root.append(line(first === 1 ? "neck__nut" : "neck__fret", at(BESIDE), TOP - 8, at(BESIDE), BOTTOM + 8));
 
   const strings = Array.from({ length: STRINGS }, (_, i) => {
     const y = stringY(i + 1);
     root.append(label(at(0.5), y, "neck__name", tuning[STRINGS - 1 - i]));
-    return root.appendChild(line("neck__string", at(1), y, "100%", y));
+    return root.appendChild(line("neck__string", at(BESIDE), y, "100%", y));
   });
   const marks = root.appendChild(shape("g"));
   container.replaceChildren(root);
