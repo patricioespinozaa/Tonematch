@@ -7,9 +7,11 @@ picked here is never sent, so the audio, the file names and the calibration stay
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
+from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
 from tonematch.catalog.loader import Catalog, UnknownName
@@ -27,6 +29,8 @@ REPORT_FIELDS = (
     "effects",
     "suggestions",
 )
+TEXT_FIELDS = ("warnings", "notes")  # sentences of the report, which can name a file
+HIDDEN_FILE = "(archivo)"
 SONG_FIELDS = ("title", "artist", "tuning", "tempo", "technique")
 SECTION_FIELDS = ("name", "role", "pickup", "amp", "chain", "tweaks")
 
@@ -203,6 +207,20 @@ def printable(text: str) -> str:
     )
 
 
+def _without_files(texts: list[str], sources: Mapping[str, Any]) -> list[str]:
+    """Hide the names of the compared files: the notes of `compare --mix` name the song."""
+    paths = [sources["mine"], *sources["reference"]]
+    # With the rules of both systems: a report can come from another one, and on Linux a
+    # name can have a backslash.
+    kinds = (str, lambda p: PurePosixPath(p).name, lambda p: PureWindowsPath(p).name)
+    names = {kind(path) for path in paths for kind in kinds} - {""}
+    if not names:
+        return texts
+    # Longest first: a name can be part of another one.
+    options = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return [re.sub(rf"(?<!\w)(?:{options})(?!\w)", HIDDEN_FILE, text) for text in texts]
+
+
 def catalog_text(catalog: Catalog) -> str:
     """Return the catalog as text, one block per line. Stable, so the API can cache it."""
     lines = []
@@ -236,8 +254,11 @@ def build_request(
         reported = report["device"]["patch"]
         patch = _starting_patch(reported, section, catalog)
         suggestions = {s["control_id"]: s["action"] for s in report["suggestions"]}
+        picked = {k: report[k] for k in REPORT_FIELDS}
+        for key in TEXT_FIELDS:
+            picked[key] = _without_files(picked[key], report["sources"])
         data = {
-            "report": {k: report[k] for k in REPORT_FIELDS},
+            "report": picked,
             "patch": [b.to_dict() for b in patch],
             "song": None,
         }
