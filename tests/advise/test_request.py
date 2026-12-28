@@ -40,6 +40,18 @@ def test_files_named_in_the_notes_are_hidden(report, catalog):
     assert sent["warnings"] == ["Revisa (archivo) y (archivo). Sube Bass."]
 
 
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [("/m/AC\\DC demo.mp3", "AC\\DC demo.mp3"), ("/m/demo.mp3/", "demo.mp3")],
+)
+def test_unusual_paths_are_hidden_whole(report, catalog, path, name):
+    report["sources"]["reference"] = [path]
+    report["notes"] = [f"La guitarra de {name} se separó de la mezcla."]
+    assert json.loads(build_request(report, catalog).data)["report"]["notes"] == [
+        "La guitarra de (archivo) se separó de la mezcla."
+    ]
+
+
 def test_a_short_file_name_does_not_break_the_words(report, catalog):
     report["sources"]["mine"] = "a"
     report["notes"] = ["Baja a la mitad."]

@@ -51,9 +51,10 @@ in it and not the name of its file.
 | test | file | fails before the fix | passes after |
 |---|---|---|---|
 | `test_files_named_in_the_notes_are_hidden` | `tests/advise/test_request.py` | yes | yes |
+| `test_unusual_paths_are_hidden_whole` | `tests/advise/test_request.py` | yes | yes |
 | `test_advice_never_carries_a_file_name` | `tests/test_service.py` | yes | yes |
 
-The second one uses a complete report, so a new field or note that names a file fails there.
+The last one uses a complete report, so a new field or note that names a file fails there.
 
 ## 6. Impact
 

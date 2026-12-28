@@ -11,6 +11,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
+from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
 from tonematch.catalog.loader import Catalog, UnknownName
@@ -209,7 +210,10 @@ def printable(text: str) -> str:
 def _without_files(texts: list[str], sources: Mapping[str, Any]) -> list[str]:
     """Hide the names of the compared files: the notes of `compare --mix` name the song."""
     paths = [sources["mine"], *sources["reference"]]
-    names = {name for path in paths for name in (path, re.split(r"[/\\]", path)[-1]) if name}
+    # With the rules of both systems: a report can come from another one, and on Linux a
+    # name can have a backslash.
+    kinds = (str, lambda p: PurePosixPath(p).name, lambda p: PureWindowsPath(p).name)
+    names = {kind(path) for path in paths for kind in kinds} - {""}
     if not names:
         return texts
     # Longest first: a name can be part of another one.
