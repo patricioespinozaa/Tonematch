@@ -18,6 +18,7 @@ const EXAMPLE = "riff-de-ejemplo.json";
 const LOOP_NAMES = { measure: "Compás", section: "Sección", song: "Canción", none: "No repetir" };
 const NECK_VIEW_NAMES = { "2d": "Mástil 2D", neck: "Mástil 3D", guitar: "Guitarra 3D" };
 
+const tall = window.matchMedia("(min-height: 660px)"); // the neck can be sticky: the same limit as in app.css
 const preferences = loadPreferences();
 let song = null;
 let at = { measure: 0, slot: 0 };
@@ -194,13 +195,13 @@ function showPosition() {
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
-    // The note goes first: with the neck in view the bar shows two lines.
+    // The note goes first: with the neck in view this text shows two lines.
     note && `${stringsAndFrets(note)}, ${describe(note)}`,
     note?.hint,
     sectionOf(song, at.measure).name,
-    `compás ${song.measures[at.measure].number}`,
-    `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
   ].filter(Boolean).join(" · ");
+  const beat = Math.floor(at.slot / SLOTS_PER_BEAT) + 1;
+  $("#practice-place").textContent = `compás ${song.measures[at.measure].number} · tiempo ${beat}`;
 }
 
 function moveTo(position) {
@@ -208,15 +209,17 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (!newMeasure || !player.playing) return;
+  if (!player.playing) return;
   // With the neck at rest the user is on the controls: scrolling at once would take them away.
   const idle = performance.now() - touchedAt > IDLE_MS;
-  if (following() || !preferences.neck) showMeasure();
-  else if (idle) follow();
+  if (idle && tall.matches) $("#practice-neck").classList.add("is-following");
+  if (newMeasure && (following() || !preferences.neck || !tall.matches)) showMeasure();
 }
 
-/* Keeps the neck in view from now on, with the current measure above it. */
+/* Keeps the neck in view from now on, with the current measure above it. On a low window it cannot
+   stay in view, so the page moves only with each new measure. */
 function follow() {
+  if (!tall.matches) return;
   $("#practice-neck").classList.add("is-following");
   if (preferences.neck) showMeasure();
 }

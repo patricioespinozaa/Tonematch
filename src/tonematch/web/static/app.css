@@ -466,7 +466,7 @@ main.wrap { padding-block: 40px 64px; }
 @media (min-height: 660px) {
   .neck.is-following { position: sticky; bottom: 8px; z-index: 1; border-color: var(--line-2); }
   #practice-ready:has(.neck.is-following:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-block: 124px 254px; }
-  /* The bar shows two lines at most: a long text does not make it grow over the measure. */
+  /* The note takes two lines at most: a long hint does not make the bar grow over the measure. */
   #practice-ready:has(.neck.is-following:not([hidden])) #practice-where { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   /* Without 3D, its message makes the card taller. */
   #practice-ready:has(.neck.is-following .neck__message:not([hidden])) :is(.measure, .measure__btn, .note, .segmented button) { scroll-margin-bottom: 300px; }
@@ -477,10 +477,14 @@ main.wrap { padding-block: 40px 64px; }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__play { display: grid; }
   #practice-ready:has(.neck.is-following:not([hidden])) .now__text { flex-wrap: nowrap; }
 }
-.now__say { flex: none; }
+.now__say, .now__place { flex: none; }
 .neck .legend { flex-wrap: nowrap; }
 @media (max-width: 560px) {
   .neck { padding: 10px 12px; gap: 4px; }
+  /* One line for the beat and the place, so the bar keeps its height during the count-in. */
+  .now__text { flex: 1; column-gap: 12px; }
+  .now__place { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+  #practice-where { flex: 1 0 100%; }
   #practice-ready :is(.measure__btn, .note, .segmented button) { scroll-margin-top: 150px; } /* the bar is always there */
   .neck .legend { height: 40px; align-items: flex-start; } /* two lines: a long chord does not move the neck */
 }
