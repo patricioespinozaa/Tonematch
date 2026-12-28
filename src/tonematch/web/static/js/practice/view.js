@@ -142,7 +142,6 @@ function renderPlay() {
     button.querySelector("[data-icon=pause]").toggleAttribute("hidden", !player.playing);
   }
   // Reading every sixteenth note aloud would cover the metronome.
-  $("#practice-now").classList.toggle("is-playing", player.playing);
   $("#practice-now").setAttribute("aria-live", player.playing ? "off" : "polite");
 }
 
@@ -195,11 +194,12 @@ function showPosition() {
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
-    note?.hint, // first: the bar shows two lines while it plays
+    // The note goes first: with the neck in view the bar shows two lines.
+    note && `${stringsAndFrets(note)}, ${describe(note)}`,
+    note?.hint,
     sectionOf(song, at.measure).name,
     `compás ${song.measures[at.measure].number}`,
     `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
-    note && `${stringsAndFrets(note)}, ${describe(note)}`,
   ].filter(Boolean).join(" · ");
 }
 
@@ -208,11 +208,11 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (!player.playing) return;
+  if (!newMeasure || !player.playing) return;
   // With the neck at rest the user is on the controls: scrolling at once would take them away.
   const idle = performance.now() - touchedAt > IDLE_MS;
-  if (newMeasure && (following() || !preferences.neck)) showMeasure();
-  else if (at.slot === 0 && preferences.neck && !following() && idle) follow();
+  if (following() || !preferences.neck) showMeasure();
+  else if (idle) follow();
 }
 
 /* Keeps the neck in view from now on, with the current measure above it. */
@@ -248,7 +248,6 @@ function unfollow() {
 }
 
 function showMeasure() {
-  $("#practice-ready").style.setProperty("--bar", `${$(".now").offsetHeight}px`); // for the scroll margins
   sheet.node(at.measure).scrollIntoView({ block: "nearest" });
   scrolledTo = window.scrollY; // this was not the user
 }
@@ -274,7 +273,6 @@ function stop() {
   player.pause();
   renderPlay();
   showPosition(); // a count-in may have been on screen
-  if (following()) showMeasure(); // the bar shows the whole text again
 }
 
 function seek(position) {
@@ -345,9 +343,7 @@ export function initPractice() {
   };
   for (const [name, step] of Object.entries(steps)) {
     $(`#practice-${name}`).addEventListener("click", () => {
-      unfollow(); // scrolling to the tab would move the button away from the pointer
       step();
-      resume(); // pressed with the keyboard, the button may be out of view
       if (following()) showMeasure();
     });
   }
@@ -364,12 +360,16 @@ export function initPractice() {
     $("#practice-neck").hidden = !neck.checked;
     renderNeckView();
     if (neck.checked) instrument.setView(preferences.neckView);
-    unfollow(); // scrolling to the tab would move the box away from the pointer
     resume();
   });
   instrument = createInstrument({ board: $("#practice-fretboard"), canvas: $("#practice-guitar"), message: $("#practice-neck-message") });
   renderNeckView();
   window.addEventListener("scroll", watchScroll, { passive: true });
+  // Scrolling to the tab would move a control away from the pointer. Before it acts, rest the neck,
+  // unless it was pressed with the keyboard and is out of view.
+  $("#practice-controls").addEventListener("click", (event) => {
+    if (!passedControls() && !event.target.closest("[data-practice-play]")) unfollow();
+  }, { capture: true });
   for (const type of ["pointermove", "pointerdown", "keydown"]) {
     window.addEventListener(type, () => { touchedAt = performance.now(); }, { passive: true });
   }
