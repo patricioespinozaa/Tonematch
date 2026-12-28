@@ -179,13 +179,13 @@ function showPosition() {
   const note = notesAt(song, at.measure, track).find((n) => n.slot === at.slot);
   say(`Di «${syllable(at.slot)}»`);
   $("#practice-where").textContent = [
-    // The note goes first: with the neck in view the bar shows two lines.
+    // The note goes first: with the neck in view this text shows two lines.
     note && `${stringsAndFrets(note)}, ${describe(note)}`,
     note?.hint,
     sectionOf(song, at.measure).name,
-    `compás ${song.measures[at.measure].number}`,
-    `tiempo ${Math.floor(at.slot / SLOTS_PER_BEAT) + 1}`,
   ].filter(Boolean).join(" · ");
+  const beat = Math.floor(at.slot / SLOTS_PER_BEAT) + 1;
+  $("#practice-place").textContent = `compás ${song.measures[at.measure].number} · tiempo ${beat}`;
 }
 
 function moveTo(position) {
@@ -193,11 +193,11 @@ function moveTo(position) {
   at = position;
   renderSection();
   showPosition();
-  if (!newMeasure || !player.playing) return;
+  if (!player.playing) return;
   // With the neck at rest the user is on the controls: scrolling at once would take them away.
   const idle = performance.now() - touchedAt > IDLE_MS;
-  if (following() || !preferences.neck || !tall.matches) showMeasure();
-  else if (idle) follow();
+  if (idle && tall.matches) $("#practice-neck").classList.add("is-following");
+  if (newMeasure && (following() || !preferences.neck || !tall.matches)) showMeasure();
 }
 
 /* Keeps the neck in view from now on, with the current measure above it. On a low window it cannot

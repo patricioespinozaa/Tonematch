@@ -59,10 +59,10 @@ tab, and `text` for what comes next. Amber is not used, because in the tab it me
 
 A tab opens with the fretboard under it. Playing, moving with the keyboard or picking a place on the
 tab makes it sticky at the bottom and scrolls to the current measure. With the fretboard in
-view, the position bar shows two lines at most, with the note before its place in the song. The other controls put it back,
+view, the position bar always shows the measure and the beat, and two lines at most for the note. The other controls put it back,
 because scrolling would move them away from the pointer, and so does scrolling up to the controls: the
-page does not follow the music until the user goes back to the tab or a new measure starts
-after 5 seconds without touching anything. It never leaves the block that it shares with
+page does not follow the music until the user goes back to the tab or touches nothing for 5 seconds.
+Then the fretboard comes back, and the page scrolls when a new measure starts. It never leaves the block that it shares with
 the tab, so it does not cover the controls. On screens lower than 660 px it is never sticky, because
 both would not fit.
 
