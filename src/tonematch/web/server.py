@@ -65,6 +65,8 @@ STATIC_FILES = {
     "/js/player.js": "js/player.js",
     "/js/range.js": "js/range.js",
     "/js/practice/file.js": "js/practice/file.js",
+    "/js/practice/fretboard.js": "js/practice/fretboard.js",
+    "/js/practice/neck.js": "js/practice/neck.js",
     "/js/practice/player.js": "js/practice/player.js",
     "/js/practice/preferences.js": "js/practice/preferences.js",
     "/js/practice/schema.js": "js/practice/schema.js",
