@@ -59,6 +59,8 @@ Changes that a user of ToneMatch can notice. The format follows
   covered, the report says that Bass cannot be judged (B0003).
 - A different delay, reverb or modulation is suggested before the EQ changes, as the
   warning of the report says (B0006).
+- `tonematch advise` no longer sends the names of the songs used with `compare --mix`
+  (B0005).
 
 ## [0.3.0] - 2026-11-30
 
