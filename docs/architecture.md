@@ -39,6 +39,7 @@ there and to this table.
 | `analysis/dynamics.py` | onsets, sustain, range, tail (RT60), dry gaps | — |
 | `analysis/effects.py` | onset autocorrelation (delay), modulation in long notes | — |
 | `analysis/features.py` | `ToneProfile`: gathers all the measurements | know about amplifier controls |
+| `analysis/separated.py` | `ToneProfile` of a guitar separated from a song, with more uncertainty where the rest of the song is louder (B0003) | know which model separated it |
 | `analysis/compare.py` | `ToneDiff`: reference − mine, median of refs, uncertainty, register | suggest changes |
 | `recommend/eq_model.py` | shape of each knob and robust fit with selection | decide the order or write text |
 | `recommend/calibration.py` | dB per 10 points for each knob: sweep and learning; persistence | read audio |
@@ -73,8 +74,8 @@ there and to this table.
 ```
 profile (mine) ──┐
 profiles (refs) ─┴─▶ compare: median, σ = my noise ⊕ refs noise ⊕ disagreement, weights by register
-                      └─▶ engine: Gain (crest+sustain) → Compressor → EQ fit (σ ×1.5 if the
-                          effects differ) → graphic EQ (residual) → effects → notes/warnings
+                      └─▶ engine: Gain (crest+sustain) → Compressor → effects → EQ fit (σ ×1.5 if
+                          the effects differ) → graphic EQ (residual) → notes/warnings
                             └─▶ device: each suggestion → block · parameter · value (catalog + patch)
 ```
 
